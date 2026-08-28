@@ -1,10 +1,14 @@
 using Portail3R.Components;
+using Portail3R.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+// Ajout du service d'activité
+builder.Services.AddSingleton<ActivityService>();
 
 var app = builder.Build();
 

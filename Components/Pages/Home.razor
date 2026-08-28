@@ -1,7 +1,19 @@
 ﻿@page "/"
 
+@using Portail3R.Services
+@inject ActivityService ActivityService
+
 <PageTitle>Home</PageTitle>
 
-<h1>Hello, world!</h1>
+@foreach (var activity in ActivityService.GetActivities())
+{
+    <div class="mb-5">
+        <h3>@activity.Name</h3>
 
-Welcome to your new app.
+        <p>@activity.Description</p>
+
+        <a href="@($"/register/{activity.Id}")">
+            S'inscrire
+        </a>
+    </div>
+}
