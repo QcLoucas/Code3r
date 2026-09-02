@@ -1,0 +1,55 @@
+﻿@page "/register/{ActivityId:int}"
+
+@using Portail3R.Services
+@using Portail3R.Models
+@inject ActivityService ActivityService
+
+<PageTitle>Inscription @activity?.Name</PageTitle>
+
+<h1>Inscription @activity?.Name</h1>
+
+@if (activity is null)
+{
+    <p>Activité introuvable.</p>
+}
+else
+{
+    // Form d'inscription
+    <EditForm Model="model" OnValidSubmit="Submit">
+        <div class="d-flex justify-content-between">
+            <label>Prénom</label>
+            <InputText @bind-Value="model.FirstName" />
+        </div>
+
+        <div class="d-flex justify-content-between">
+            <label>Nom</label>
+            <InputText @bind-Value="model.LastName" />
+        </div>
+
+        <div class="d-flex justify-content-between">
+            <label>Courriel</label>
+            <InputText @bind-Value="model.Email" />
+        </div>
+
+        <button type="submit">S'inscrire</button>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int ActivityId { get; set; }
+    
+    private Activity? activity;
+    private ActivityRegister model = new();
+
+    protected override void OnInitialized()
+    {
+        activity = ActivityService.GetActivity(ActivityId);
+    }
+
+    // Gestion du bouton Submit
+    private void Submit()
+    {
+        ActivityService.Register(ActivityId, model);
+    }
+}

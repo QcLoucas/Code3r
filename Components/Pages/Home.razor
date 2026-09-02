@@ -1,32 +1,41 @@
 ﻿@page "/"
 
-@rendermode InteractiveServer
-@inject NavigationManager Navigation
+@using Portail3R.Services
+@inject ActivityService ActivityService
 
-<!-- frame: Board -->
-<div class="frame board-8d5c6c9aa656">
-  <!-- frame: Board -->
-  <div class="frame board-940f7e4d873d">
-    <!-- frame: Board -->
-    <div class="frame board-940fdde8a167">
-      <!-- rect: Rectangle -->
-      <div class="shape rect rectangle-940f7e4d873e">
-      </div>
-      <!-- rect: Rectangle -->
-      <div class="shape rect rectangle-940f7e4d873f">
-        <p>places : 100/100</p>
-      </div>
-      <!-- rect: Rectangle -->
-      <button @onclick="ChangerDePage" class="btn shape rect rectangle-940f7e4d8740">
-      </button>
-      </div>
+<PageTitle>Home</PageTitle>
+
+<div>
+    <h1>Activité Trois-Rivières</h1>
+
+    <div>
+        <iframe
+            src="https://www.google.com/maps/embed/v1/view?key=YOUR_API_KEY&center=46.3538028,-72.5480013&zoom=13"
+            width="100%"
+            height="500"
+            style="border:0;"
+            loading="lazy"
+            allowfullscreen
+            referrerpolicy="strict-origin-when-cross-origin">
+        </iframe>
     </div>
-  </div>
-  
 
-@code {
-    private void ChangerDePage()
+
+    <main>
+    @foreach (var activity in ActivityService.GetActivities())
     {
-        Navigation.NavigateTo("/counter");
+        <div class="mb-5">
+            <h3>@activity.Name</h3>
+
+            <p>@activity.Description</p>
+
+            <a href="@($"/register/{activity.Id}")">
+                S'inscrire
+            </a>
+        </div>
     }
-}
+    </main>
+
+
+</div>
+
