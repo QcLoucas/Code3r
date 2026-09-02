@@ -2,8 +2,12 @@ using Portail3R.Models;
 
 namespace Portail3R.Services;
 
+/*
+    Classe qui contient la logique permettant de gérer les activités et les inscriptions
+*/
 public class ActivityService
 {
+    // =========      TEMPORAIRE -> FAUSSE BASE DE DONNÉE ==========
     private readonly List<Activity> activities =
     [
         new Activity
@@ -25,22 +29,25 @@ public class ActivityService
             Description = "Learn how to prepare simple meals."
         }
     ];
+    // =============================================================
 
+    // On liste les activités
     public List<Activity> GetActivities()
     {
         return activities;
     }
 
+    // On trouve l'activité en question
     public Activity? GetActivity(int id)
     {
         return activities.FirstOrDefault(a => a.Id == id);
     }
 
-    public void Register(int activityId, ActivityRegistrationModel model)
+    // On sauvegarde le formulaire remplie par l'utilisateur
+    public void Register(int activityId, ActivityRegister model)
     {
-        // sauvegarder le form
         Console.WriteLine(
-            $"Registration: {model.FirstName} {model.LastName} for activity {activityId}"
+            $"Inscription pour : {model.FirstName} {model.LastName} for activity {activityId}"
         );
     }
 }

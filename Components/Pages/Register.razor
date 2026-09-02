@@ -4,9 +4,9 @@
 @using Portail3R.Models
 @inject ActivityService ActivityService
 
-<PageTitle>Inscription -> @activity?.Name</PageTitle>
+<PageTitle>Inscription @activity?.Name</PageTitle>
 
-<h1>Inscription -> @activity?.Name</h1>
+<h1>Inscription @activity?.Name</h1>
 
 @if (activity is null)
 {
@@ -14,6 +14,7 @@
 }
 else
 {
+    // Form d'inscription
     <EditForm Model="model" OnValidSubmit="Submit">
         <div class="d-flex justify-content-between">
             <label>Prénom</label>
@@ -39,13 +40,14 @@ else
     public int ActivityId { get; set; }
     
     private Activity? activity;
-    private ActivityRegistrationModel model = new();
+    private ActivityRegister model = new();
 
     protected override void OnInitialized()
     {
         activity = ActivityService.GetActivity(ActivityId);
     }
 
+    // Gestion du bouton Submit
     private void Submit()
     {
         ActivityService.Register(ActivityId, model);

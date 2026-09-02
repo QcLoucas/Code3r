@@ -1,5 +1,6 @@
 using Portail3R.Components;
 using Portail3R.Services;
+// using Portail3R.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,6 +10,9 @@ builder.Services.AddRazorComponents()
 
 // Ajout du service d'activité
 builder.Services.AddSingleton<ActivityService>();
+
+// Ajout du contexte BD
+
 
 var app = builder.Build();
 
