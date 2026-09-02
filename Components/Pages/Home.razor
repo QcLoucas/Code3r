@@ -24,8 +24,13 @@
     <main>
     @foreach (var activity in ActivityService.GetActivities())
     {
-        <div class="mb-5">
-            <h3>@activity.Name</h3>
+        <div class="mb-5 text-center">
+        <div class="card" style="width: 23rem;">
+          <div class="card-body border border-3">
+            <img src="..." style="width = 300; height= 200;" class="card-img-top" alt="Cette activité n'a pas d'image">
+            <h5 class="card-title">@activity.Name</h5>
+          </div>
+        </div>
 
             <p>@activity.Description</p>
 
