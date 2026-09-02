@@ -22,23 +22,20 @@
 
 
     <main>
+    <div class="d-flex flex-wrap gap-3" >
     @foreach (var activity in ActivityService.GetActivities())
     {
-        <div class="mb-5 text-center">
-        <div class="card" style="width: 23rem;">
-          <div class="card-body border border-3">
-            <img src="..." style="width = 300; height= 200;" class="card-img-top" alt="Cette activité n'a pas d'image">
+        <div class="card " style="width: 23rem;">
+          <img src="..." class="card-img-top" alt="...">
+          <div class="card-body text-center border border-3">
             <h5 class="card-title">@activity.Name</h5>
+            <p class="card-text">@activity.Description</p>
+            <h6 class="border border-success-subtle border-3 bg-success-subtle rounded-5 w-50 mx-auto">Places: 100/100</h6>
+            <a href="@($"/register/{activity.Id}")" class="btn btn-primary">détails</a>
           </div>
-        </div>
-
-            <p>@activity.Description</p>
-
-            <a href="@($"/register/{activity.Id}")">
-                S'inscrire
-            </a>
-        </div>
+          </div>
     }
+    </div>
     </main>
 
 
