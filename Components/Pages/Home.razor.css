@@ -1,0 +1,126 @@
+
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  min-width: 100%;
+  padding: 0;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100vw;
+  min-height: 100vh;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.text-node { background-clip: text !important; -webkit-background-clip: text !important; }
+
+/* Board */
+.board-8d5c6c9aa656 {
+  position: relative;
+  width: 100%;
+  background: #FFFFFFFF;
+  overflow: hidden;
+  display: flex;
+  align-items: start;
+  align-content: space-evenly;
+  justify-content: start;
+  gap: 25px;
+  padding-inline-start: 25px;
+  padding-inline-end: 25px;
+  padding-block-start: 25px;
+  padding-block-end: 25px;
+  z-index: 0;
+  flex-direction: row;
+  flex-wrap: wrap;
+  flex-grow: 1;
+}
+
+/* Board */
+.board-940f7e4d873d {
+  position: relative;
+  height: 100%;
+  display: grid;
+  align-items: start;
+  align-content: stretch;
+  justify-items: start;
+  justify-content: stretch;
+  gap: 25px;
+  padding-inline-start: 25px;
+  padding-inline-end: 25px;
+  padding-block-start: 25px;
+  padding-block-end: 25px;
+  flex: 1;
+  grid-template-rows: 1fr 1fr;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  flex-shrink: 0;
+  align-self: start;
+}
+
+/* Board */
+.board-940fdde8a167 {
+  position: relative;
+  border: 2px solid #9a9a9aFF;
+  border-start-start-radius: 11px;
+  border-start-end-radius: 11px;
+  border-end-start-radius: 11px;
+  border-end-end-radius: 11px;
+  display: grid;
+  align-items: start;
+  align-content: stretch;
+  justify-items: start;
+  justify-content: stretch;
+  row-gap: 10px;
+  grid-template-rows: 2fr 1fr 1fr;
+  grid-template-columns: 1fr;
+  grid-auto-flow: column;
+  min-height: 200px;
+  min-block-size: 200px;
+  align-self: stretch;
+  justify-self: stretch;
+}
+
+/* Rectangle */
+.rectangle-940f7e4d8740 {
+  background: #547fffFF;
+  border-start-start-radius: 5px;
+  border-start-end-radius: 5px;
+  border-end-start-radius: 5px;
+  border-end-end-radius: 5px;
+  min-width: 0px;
+  min-inline-size: 0px;
+  align-self: stretch;
+  justify-self: stretch;
+  grid-column: 1;
+  grid-row: 3;
+}
+
+/* Rectangle */
+.rectangle-940f7e4d873f {
+  background: #c7ffc7FF;
+  border: 1px solid #9ec49dFF;
+  border-start-start-radius: 50px;
+  border-start-end-radius: 50px;
+  border-end-start-radius: 50px;
+  border-end-end-radius: 50px;
+  align-self: stretch;
+  justify-self: stretch;
+  grid-column: 1;
+  grid-row: 2;
+}
+
+/* Rectangle */
+.rectangle-940f7e4d873e {
+  background: #B1B2B5FF;
+  align-self: stretch;
+  justify-self: stretch;
+  grid-column: 1;
+  grid-row: 1;
+}

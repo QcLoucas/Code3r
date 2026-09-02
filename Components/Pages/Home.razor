@@ -1,7 +1,32 @@
 ﻿@page "/"
 
-<PageTitle>Home</PageTitle>
+@rendermode InteractiveServer
+@inject NavigationManager Navigation
 
-<h1>Hello, world!</h1>
+<!-- frame: Board -->
+<div class="frame board-8d5c6c9aa656">
+  <!-- frame: Board -->
+  <div class="frame board-940f7e4d873d">
+    <!-- frame: Board -->
+    <div class="frame board-940fdde8a167">
+      <!-- rect: Rectangle -->
+      <div class="shape rect rectangle-940f7e4d873e">
+      </div>
+      <!-- rect: Rectangle -->
+      <div class="shape rect rectangle-940f7e4d873f">
+        <p>places : 100/100</p>
+      </div>
+      <!-- rect: Rectangle -->
+      <button @onclick="ChangerDePage" class="btn shape rect rectangle-940f7e4d8740">
+      </button>
+      </div>
+    </div>
+  </div>
+  
 
-Welcome to your new app.
+@code {
+    private void ChangerDePage()
+    {
+        Navigation.NavigateTo("/counter");
+    }
+}
