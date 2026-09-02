@@ -1,0 +1,25 @@
+@rendermode InteractiveServer
+
+<nav>
+    <div class="d-flex justify-content-end pe-3">
+        <button class="btn btn-danger rounded-4" @onclick="ToggleMenu">☰</button>
+    </div>
+
+    @if (isOpen)
+    {
+        <div class="d-flex justify-content-end flex-row">
+            <a href="#section1">Section 1</a>
+            <a href="#section2">Section 2</a>
+            <a href="#section3">Section 3</a>
+        </div>
+    }
+</nav>
+
+@code {
+    private bool isOpen = false;
+
+    private void ToggleMenu()
+    {
+        isOpen = !isOpen;
+    }
+}
