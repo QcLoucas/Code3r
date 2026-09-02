@@ -3,6 +3,9 @@ using Portail3R.Components;
 using Portail3R.Data;
 using Portail3R.Services;
 
+// dotnet user-secrets init
+// dotnet user-secrets set "ConnectionStrings:EngagementCitoyen" "Server=cours.cegep3r.info;Port=3306;Database=a2026_420517ri_gr2-eq1;User ID=1372735;Password=1372735;"
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
