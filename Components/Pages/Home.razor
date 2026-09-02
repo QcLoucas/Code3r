@@ -1,42 +1,163 @@
 ﻿@page "/"
 @rendermode InteractiveServer
 @inject IJSRuntime JS
-@implements IAsyncDisposable
+@inject ActiviteRepository Activites
 <PageTitle>Home</PageTitle>
 
 <h1>Hello, world!</h1>
 
 
 <!-- Button trigger inscription modal -->
-<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#exampleModal">
-    Formulaire d'inscription
+<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#activityCreationModal">
+    Créer une activité
 </button>
 
+
 <!-- Inscription Modal -->
-<div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+<div class="modal fade" id="activityCreationModal" tabindex="-1" aria-labelledby="activityCreationModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h1 class="modal-title fs-5" id="exampleModalLabel">Modal title</h1>
+                <h1 class="modal-title fs-5" id="activityCreationModalLabel">Formulaire de création d'activité</h1>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
-                *FORMULAIRE ICI*
+            <form @onsubmit="SubmitActivity" @onsubmit:preventDefault="true">
+                <div class="modal-body">
+                    <div class="mb-3">
 
-                <div class="mb-3">
-                    <label for="adresse" class="form-label">
-                        Adresse complète
-                    </label>
+                        <label for="nom" class="form-label">Nom de l'activité</label>
+                        <input id="nom" type="text" class="form-control" placeholder="Entrez le nom de l'activité"
+                               @bind="nom" @bind:event="oninput" required />
 
-                    <input id="adresse" type="text" class="form-control" placeholder="Entrez votre adresse"
-                           @bind="adresse" />
+                        <label for="adresse" class="form-label mt-3">Adresse complète</label>
+                        <input id="adresse" type="text" class="form-control" placeholder="Entrez votre adresse"
+                               @bind="adresse" @bind:event="oninput" required />
+
+                           <label for="dateActivite" class="form-label mt-3">Date de l'activité</label>
+                           <input id="dateActivite" type="date" class="form-control" min="@DateMin"
+                               @bind="dateActivite" required />
+                           @if (!string.IsNullOrEmpty(dateError))
+                           {
+                            <div class="text-danger mt-1">@dateError</div>
+                           }
+
+
+                           <label for="dateFinActivite" class="form-label mt-3">Date de fin de l'activité</label>
+                           <input id="dateFinActivite" type="date" class="form-control" min="@DateMin"
+                               @bind="dateFinActivite" required />
+                           @if (!string.IsNullOrEmpty(dateError))
+                           {
+                            <div class="text-danger mt-1">@dateError</div>
+                           }
+
+                        <div class="row mt-3">
+                            <div class="col">
+                                <label for="heureDebut" class="form-label">Heure de début</label>
+                                <input id="heureDebut" type="time" class="form-control" @bind="heureDebut" required />
+                            </div>
+                            <div class="col">
+                                <label for="heureFin" class="form-label">Heure de fin</label>
+                                <input id="heureFin" type="time" class="form-control" @bind="heureFin" required />
+                            </div>
+                        </div>
+                        <label for="nombreParticipants" class="form-label mt-3">Nombre de participants</label>
+                        <input id="nombreParticipants" type="number" class="form-control" min="1"
+                               placeholder="Entrez le nombre de participants" @bind="nombreParticipants" required />
+
+                        <label for="description" class="form-label">Description</label>
+                        <textarea id="description" class="form-control" rows="4"
+                                  placeholder="Décrivez votre activité" @bind="description" @bind:event="oninput" required></textarea>
+                    </div>
                 </div>
+                <div class="modal-footer">
+                    @if (!string.IsNullOrEmpty(successMessage))
+                    {
+                        <div class="text-success me-auto">@successMessage</div>
+                    }
+                    @if (!string.IsNullOrEmpty(dbError))
+                    {
+                        <div class="text-danger me-auto">@dbError</div>
+                    }
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">S'inscrire</button>
+                </div>
+            </form>
+</div>
+</div>
+</div>
+
+
 
 @code {
-
+    private string description = "";
+    private string nom = "";
     private string adresse = "";
+    private DateOnly? dateActivite;
+    private DateOnly? dateFinActivite;
+
+    private TimeOnly? heureDebut;
+    private TimeOnly? heureFin;
+    private int? nombreParticipants;
+    private string? dateError;
+    private string? dbError;
+    private string? successMessage;
+    private string DateMin => DateTime.Today.ToString("yyyy-MM-dd");
 
     private DotNetObjectReference<Home>? dotNetHelper;
+
+    private async Task SubmitActivity()
+    {
+        dateError = null;
+        dbError = null;
+        successMessage = null;
+
+        // Relit la valeur du champ après la sélection Canada Post, avant l'insertion.
+        adresse = await JS.InvokeAsync<string>("addressCompleteInterop.getValue", "adresse");
+        if (string.IsNullOrWhiteSpace(adresse))
+        {
+            dbError = "Veuillez sélectionner ou entrer une adresse.";
+            return;
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        if (!dateActivite.HasValue || dateActivite.Value < today)
+        {
+            dateError = "La date de l'activité ne peut pas être dans le passé.";
+            return;
+        }
+
+        if (!dateFinActivite.HasValue || dateFinActivite.Value < dateActivite.Value)
+        {
+            dateError = "La date de fin doit être égale ou postérieure à la date de début.";
+            return;
+        }
+
+        if (!heureDebut.HasValue || !heureFin.HasValue || nombreParticipants is null || nombreParticipants < 1)
+        {
+            dbError = "Veuillez remplir tous les champs obligatoires.";
+            return;
+        }
+
+        var debut = dateActivite.Value.ToDateTime(heureDebut.Value);
+        var fin = dateFinActivite.Value.ToDateTime(heureFin.Value);
+        if (fin <= debut)
+        {
+            dateError = "L'heure de fin doit être postérieure à l'heure de début.";
+            return;
+        }
+
+        try
+        {
+            await Activites.AjouterAsync(nom, description, debut, fin, adresse, nombreParticipants.Value);
+            successMessage = "L'activité a été ajoutée avec succès.";
+        }
+        catch (Exception ex)
+        {
+            dbError = "Impossible d'ajouter l'activité à la base de données. " + ex.Message;
+        }
+    }
+
+
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -51,30 +172,24 @@
             );
         }
     }
-
-    [JSInvokable]
-    public void AdresseSelectionnee(string adresseComplete)
-    {
-        adresse = adresseComplete;
-
-        StateHasChanged();
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        dotNetHelper?.Dispose();
-    }
-
 }
-</div>
-<div class="modal-footer">
-    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-    <button type="button" class="btn btn-primary">Save changes</button>
-</div>
-</div>
-</div>
+
+<div class="mt-4">
+
+
+<iframe class="map-top"
+    width="598"
+    height="450"
+    style="border:0"
+    loading="lazy"
+    referrerpolicy="strict-origin-when-cross-origin"
+    src="https://www.google.com/maps/embed/v1/place?key=AIzaSyDLIpETBcTjTUzqKv80XthA03A5dEyo5LM
+    &q=3500+Rue+de+Courval,+Trois-Rivières,+QC+G8Z+1T2,+CANADA" allowfullscreen></iframe>
 </div>
 
-Welcome to your new app.
 
-<link rel="stylesheet" type="text/css" href="http://ws1.postescanada-canadapost.ca/css/addresscomplete-2.50.min.css?key=yd53-gt52-xf89-ey99" /><script type="text/javascript" src="http://ws1.postescanada-canadapost.ca/js/addresscomplete-2.50.min.js?key=yd53-gt52-xf89-ey99"></script>
+
+<link rel="stylesheet" type="text/css"
+      href="http://ws1.postescanada-canadapost.ca/css/addresscomplete-2.50.min.css?key=yd53-gt52-xf89-ey99" />
+<script type="text/javascript"
+        src="http://ws1.postescanada-canadapost.ca/js/addresscomplete-2.50.min.js?key=yd53-gt52-xf89-ey99"></script>

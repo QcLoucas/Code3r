@@ -1,5 +1,10 @@
 window.addressCompleteInterop = {
 
+    getValue: function (elementId) {
+        var input = document.getElementById(elementId);
+        return input ? input.value : "";
+    },
+
     init: function (dotNetHelper, apiKey) {
 
         var fields = [
@@ -47,6 +52,7 @@ window.addressCompleteInterop = {
             if (input) {
                 input.value = adresseComplete;
                 input.dispatchEvent(new Event("input", { bubbles: true }));
+                input.dispatchEvent(new Event("change", { bubbles: true }));
             }
 
             dotNetHelper.invokeMethodAsync(
