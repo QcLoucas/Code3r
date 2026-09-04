@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Portail3R.Components;
 using Portail3R.Data;
 using Portail3R.Services;
+using GoogleMapsComponents;
+
 
 // dotnet user-secrets init
 // dotnet user-secrets set "ConnectionStrings:EngagementCitoyen" "Server=cours.cegep3r.info;Port=3306;Database=a2026_420517ri_gr2-eq1;User ID=1372735;Password=1372735;"
@@ -14,6 +16,9 @@ builder.Services.AddRazorComponents()
 
 // Ajout du service d'activité
 builder.Services.AddSingleton<ActivityService>();
+
+// Service Google Maps
+builder.Services.AddBlazorGoogleMaps("AIzaSyCIAEQSi9DmQNZ8R-hk-ZBh3-GYU-r3lZk");
 
 // Ajout du contexte BD
 var connectionString =
