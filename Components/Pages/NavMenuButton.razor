@@ -1,0 +1,36 @@
+@rendermode InteractiveServer
+
+<nav>
+    <div class="fixed-top d-flex justify-content-end pe-3 pt-3" style="z-index: 1060;">
+        <button class="btn rounded-5 bg-dark text-white" @onclick="ToggleMenu">☰</button>
+    </div>
+
+    @if (isOpen)
+    {
+        <div class="fixed-top m-2 p-3 pt-5 row flex-column align-items-end gap-3 rounded-5 bg-dark text-white fw-bold text-white" style="z-index: 1050;">
+            <div class="col-auto">
+                <a class="text-white text-decoration-none" href="#section1" @onclick="CloseMenu">Carte interactive</a>
+            </div>
+            <div class="col-auto">
+                <a class="text-white text-decoration-none" href="#section2" @onclick="CloseMenu">Activités à venir</a>
+            </div>
+            <div class="col-auto">
+                <a class="text-white text-decoration-none" href="#section3" @onclick="CloseMenu">À propos</a>
+            </div>
+        </div>
+    }
+</nav>
+
+@code {
+    private bool isOpen = false;
+
+    private void ToggleMenu()
+    {
+        isOpen = !isOpen;
+    }
+
+    private void CloseMenu()
+    {
+        isOpen = false;
+    }
+}

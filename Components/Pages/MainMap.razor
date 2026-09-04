@@ -1,0 +1,34 @@
+@rendermode InteractiveServer
+
+@using GoogleMapsComponents
+@using GoogleMapsComponents.Maps
+
+<div class="rounded-5" style="height: 500px; width: 100%;">
+    <GoogleMap @ref="@mapRef" Id="myMap" Options="@mapOptions" OnAfterInit="@OnMapInit"></GoogleMap>
+</div>
+
+@code {
+    private GoogleMap? mapRef;
+    private MapOptions mapOptions = default!;
+
+    protected override void OnInitialized()
+    {
+        mapOptions = new MapOptions()
+        {
+            Zoom = 13,
+            Center = new LatLngLiteral(46.3432, -72.5430), // Trois-Rivières
+            MapTypeId = MapTypeId.Roadmap
+        };
+    }
+
+    private async Task OnMapInit()
+    {
+        // Example: Add a marker after the map initializes
+        <!-- var marker = await Marker.CreateAsync(mapRef.JsRuntime, new MarkerOptions()
+        {
+            Position = new LatLngLiteral(46.3432, -72.5430),
+            Map = mapRef!.InteropObject,
+            Title = "Trois-Rivières"
+        }); -->
+    }
+}
