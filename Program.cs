@@ -4,6 +4,7 @@ using Portail3R.Data;
 using Portail3R.Services;
 using GoogleMapsComponents;
 
+
 // dotnet user-secrets init
 // dotnet user-secrets set "ConnectionStrings:EngagementCitoyen" "Server=cours.cegep3r.info;Port=3306;Database=a2026_420517ri_gr2-eq1;User ID=1372735;Password=1372735;"
 
