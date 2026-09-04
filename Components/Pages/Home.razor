@@ -29,7 +29,12 @@
           <img src="..." class="card-img-top" alt="...">
           <div class="card-body text-center border border-3">
             <h5 class="card-title">@activity.Name</h5>
-            <p class="card-text">@activity.Description</p>
+            @if (activity.Description.Length > 50){
+            <p class="card-text">@activity.Description.Substring(0, 50)... </p>
+            } 
+            else{
+            <p class="card-text">@activity.Description </p>
+            }
             <h6 class="border border-success-subtle border-3 bg-success-subtle rounded-5 w-50 mx-auto">Places: 100/100</h6>
             <a href="@($"/register/{activity.Id}")" class="btn btn-primary">Voir les détails</a>
           </div>
