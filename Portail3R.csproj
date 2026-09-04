@@ -6,4 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="BlazorGoogleMaps" Version="4.16.0" />
+  </ItemGroup>
+
 </Project>

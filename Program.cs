@@ -1,5 +1,6 @@
 using Portail3R.Components;
 using Portail3R.Services;
+using GoogleMapsComponents;
 // using Portail3R.Data;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +11,9 @@ builder.Services.AddRazorComponents()
 
 // Ajout du service d'activité
 builder.Services.AddSingleton<ActivityService>();
+
+// Service Google Maps
+builder.Services.AddBlazorGoogleMaps("AIzaSyCIAEQSi9DmQNZ8R-hk-ZBh3-GYU-r3lZk");
 
 // Ajout du contexte BD
 

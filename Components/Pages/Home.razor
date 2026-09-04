@@ -4,50 +4,56 @@
 @using Portail3R.Services
 @inject ActivityService ActivityService
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Accueil</PageTitle>
 
+<!-- Menu de navigation -->
 <NavMenuButton />
 
-<!-- Section principale -->
-<section id="section1 class="mb-2">
-    <div class="vh-100 w-100">
-        <h1 class="text-center m-5 pb-5 titre">Activité</h1>
-        <p class="text-center">Brève démonstration des différentes activités que la ville de Trois-Rivières a a offrir.</p>
-
-        <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d74098.93476773289!2d-72.61475136134409!3d46.35513820297086!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x4cc7c8cfcf1f467d%3A0xb9d6b0325e28c3d2!2sTrois-Rivi%C3%A8res%2C%20QC!5e0!3m2!1sfr!2sca!4v1788378389005!5m2!1sfr!2sca"
-        height="500"
-        class="w-100 rounded-5"
-        style="border:0;"allowfullscreen="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<!-- Carte Interactive -->
+<section id="section1" class="mb-2">
+    <div class="vh-100 w-100 py-3">
+        <h1 class="titre text-center mb-2 bg-info p-2 bg-opacity-50 rounded-5 mb-5">Carte Interactive</h1>
+        <p class="text-center">Brève démonstration des différentes activités que la ville de Trois-Rivières a à offrir.</p>
+        <MainMap />
     </div>
 </section>
 
-
 <!-- Liste activités -->
 <section id="section2">
-    <h1 class="titre text-center mb-2">Activité à venir</h1>
-    @foreach (var activity in ActivityService.GetActivities())
-    {
-        <div class="mb-5">
-            <h2>@activity.Name</h2>
+    <div class="vh-100 w-100 p-3">
+        <h1 class="titre text-center mb-2 bg-info p-2 bg-opacity-50 rounded-5 mb-5">Activité à venir</h1>
+        @foreach (var activity in ActivityService.GetActivities())
+        {
+            <div class="mb-5">
+                <h2>@activity.Name</h2>
 
-            <p>@activity.Description</p>
-            
-            <a href="@($"/register/{activity.Id}")">
-                S'inscrire
-            </a>
-        </div>
-    }
+                <p>@activity.Description</p>
+                
+                <a href="@($"/register/{activity.Id}")">
+                    S'inscrire
+                </a>
+            </div>
+        }
+    </div>
 </section>
-
 
 <!-- À propos -->
 <section id="section3">
-    <h1 class="titre text-center">À propos</h1>
-    <p>bref...</p>
+    <div class="vh-100 w-100 p-3">
+        <h1 class="titre text-center mb-2 bg-info p-2 bg-opacity-50 rounded-5 mb-5">À propos</h1>
+        <p>
+            Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+            Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+            Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+        </p>
+    </div>
 </section>
 
+<!-- Logo de la ville -->
+<img src="Logo_de_Trois-Rivières_2022.png" class="img-fluid rounded-5 d-block mx-auto" alt="Logo de la ville de Trois-Rivières" style="max-width: 200px;" />
+
 <!-- Footer -->
-<footer class="bg-dark">
-    <p class="text-light text-center">© 2024 Code3R. Tous droits nous sont réservés.</p>
+<footer class="bg-dark p-4">
+    <p class="text-light text-center fw-bold">© 2026 Code3R. Tous droits nous sont réservés.</p>
 </footer>
 
