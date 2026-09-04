@@ -1,0 +1,44 @@
+@page "/admin/activites/{IdActivite:uint}/export"
+
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.JSInterop
+@using System.Text
+@using Portail3R.Data
+
+@inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
+@inject IJSRuntime JS
+
+<h3>Exporter les inscriptions</h3>
+
+@* @if (chargement)
+{
+    <p>Chargement...</p>
+}
+else if (activiteIntrouvable)
+{
+    <div class="alert alert-danger">
+        L'activité demandée est introuvable.
+    </div>
+}
+else
+{
+    <p>
+        Cliquez sur le bouton ci-dessous pour exporter les inscriptions
+        confirmées de l'activité.
+    </p>
+
+    <button class="btn btn-success"
+            @onclick="ExporterCsv"
+            disabled="@exportationEnCours">
+        @(exportationEnCours
+            ? "Exportation..."
+            : "Exporter en CSV")
+    </button>
+
+    @if (!string.IsNullOrWhiteSpace(message))
+    {
+        <div class="alert alert-info mt-3">
+            @message
+        </div>
+    }
+} *@
