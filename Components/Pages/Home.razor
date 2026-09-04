@@ -1,7 +1,9 @@
 ﻿@page "/"
 
 @using Portail3R.Services
+@using Portail3R.Data
 @inject ActivityService ActivityService
+@inject EngagementCitoyenDbContext Db
 
 <PageTitle>Home</PageTitle>
 
@@ -23,20 +25,20 @@
 
     <main>
     <div class="d-flex flex-wrap gap-3" >
-    @foreach (var activity in ActivityService.GetActivities())
+    @foreach (var activity in Db.Activites)
     {
         <div class="card " style="width: 23rem;">
           <img src="..." class="card-img-top" alt="...">
           <div class="card-body text-center border border-3">
-            <h5 class="card-title">@activity.Name</h5>
+            <h5 class="card-title">@activity.Nom</h5>
             @if (activity.Description.Length > 50){
             <p class="card-text">@activity.Description.Substring(0, 50)... </p>
             } 
             else{
             <p class="card-text">@activity.Description </p>
             }
-            <h6 class="border border-success-subtle border-3 bg-success-subtle rounded-5 w-50 mx-auto">Places: 100/100</h6>
-            <a href="@($"/register/{activity.Id}")" class="btn btn-primary">Voir les détails</a>
+            <h6 class="border border-success-subtle border-3 bg-success-subtle rounded-5 w-50 mx-auto">Places: /@activity.NombrePlaces</h6>
+            <a href="@($"/register/{activity.IdActivite}")" class="btn btn-primary">Voir les détails</a>
           </div>
           </div>
     }
