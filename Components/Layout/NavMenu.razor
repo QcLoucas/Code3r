@@ -1,30 +1,94 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">Portail3R</a>
+﻿@rendermode InteractiveServer
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+<nav class="menu-nav">
+        <button
+            @ref="menuButton"
+            class="menu-toggle btn rounded-circle bg-dark text-white mt-5"
+            @onclick="ToggleMenu"
+            aria-label="@(isOpen ? "Fermer le menu" : "Ouvrir le menu")"
+        >@(isOpen ? "X" : "☰")</button>
+
+    <div
+            @ref="menuElement"
+            class="menu @(isOpen ? "menu-open" : "menu-closed") bg-dark text-white mt-5"
+        >
+        
+            <div class="d-flex justify-content-between">
+                <!-- Logo de la ville -->
+                <a href="https://www.v3r.net/" target="https://www.v3r.net/" rel="noopener noreferrer">
+                <img
+                    src="/images/Logo_de_Trois-Rivières_2022.png"
+                    class="bg-white img-fluid ms-3 rounded-1"
+                    alt="Logo de la ville de Trois-Rivières"
+                    style="max-height: 100px;"
+                />
+                </a>
+
+                <!-- Liens de navigation -->
+                <div class="row flex-column align-items-end gap-4 h4 fw-bold me-1">
+                    <div class="col-auto">
+                        <a class="text-white text-decoration-none" href="#section1" @onclick='() => NavigateToSection("section1")' @onclick:preventDefault="true">Carte interactive</a>
+                    </div>
+                    <div class="col-auto">
+                        <a class="text-white text-decoration-none" href="#section2" @onclick='() => NavigateToSection("section2")' @onclick:preventDefault="true">Liste d'activité</a>
+                    </div>
+                    <div class="col-auto">
+                        <a class="text-white text-decoration-none" href="#section3" @onclick='() => NavigateToSection("section3")' @onclick:preventDefault="true">Calendrier</a>
+                    </div>
+                </div>
+            </div>
     </div>
-</div>
+</nav>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+@code {
+    private bool isOpen = false;
+    private bool animationPending;
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
-        </div>
+    private ElementReference menuElement;
+    private ElementReference menuButton;
+    private ElementReference animationTarget;
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="counter">
-                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Counter
-            </NavLink>
-        </div>
+    private async Task ToggleMenu()
+    {
+        if (isOpen)
+        {
+            await CloseMenu();
+            return;
+        }
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="weather">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Weather
-            </NavLink>
-        </div>
-    </nav>
-</div>
+        await JS.InvokeVoidAsync("menuFlip.capture", menuButton);
 
+        isOpen = true;
+        animationTarget = menuElement;
+        animationPending = true;
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task CloseMenu()
+    {
+        await JS.InvokeVoidAsync("menuFlip.cancel", menuElement);
+
+        isOpen = false;
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task NavigateToSection(string sectionId)
+    {
+        await CloseMenu();
+        Navigation.NavigateTo($"#{sectionId}");
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (animationPending)
+        {
+            animationPending = false;
+            await JS.InvokeVoidAsync("menuFlip.play", menuElement, animationTarget);
+        }
+    }
+
+}
