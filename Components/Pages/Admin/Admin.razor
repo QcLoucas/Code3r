@@ -76,6 +76,8 @@
                         <label for="description" class="form-label">Description</label>
                         <textarea id="description" class="form-control" rows="4"
                                   placeholder="Décrivez votre activité" @bind="description" @bind:event="oninput" required></textarea>
+                        <label for="Image" class="form-label">Image d'acceuil</label>
+                        <InputFile id="Image" class="form-control" OnChange="HandleImageUpload" required/>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -241,7 +243,20 @@
         successMessage = null;
     }
 
+    // Téléchargement de l'image
+    protected async Task HandleImageUpload(InputFileChangeEventArgs e){
 
+        // Generation du nom unique de l'image
+        var filename = Guid.NewGuid().ToString() + Path.GetExtension(e.File.Name);
+        var filePath = Path.Combine("wwwroot", "images", "activite", filename);
+
+        // Max size des images
+        using var image = e.File.OpenReadStream(maxAllowedSize : 1024 * 1024 * 5);
+        // on peut resize avec SixLabors
+
+        //Sauvegarder l'image
+        using var fileStream = new FileStream(filePath ,FileMode.Create);
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
