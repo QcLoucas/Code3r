@@ -14,9 +14,10 @@
 
 <!-- Menu de navigation -->
 <NavMenu />
+<!-- <Calendar /> -->
 
 <!-- Carte Interactive -->
-<section id="section1" class="mb-2">
+<section id="section1">
     <div class="vh-100 w-100 py-3">
         <h2 class="text-center mt-5">Trois-Rivières</h2>
         <h1 class="titre text-center mb-5">événements</h1>
@@ -26,7 +27,7 @@
 
 <!-- Liste activités -->
 <section id="section2">
-        <h1 class="titre ps-5 w-100 mb-5 p-3 mx-auto">Toutes nos activités</h1>
+    <h1 class="titre mb-4 pt-5 text-center">Nos activités</h1>
     <div class="d-flex justify-content-around flex-wrap gap-3" >
     @if (activites == null)
     {
@@ -36,41 +37,45 @@
     else{
         @foreach (var activity in activites)
         {
-            <div class="card " style="width: 23rem;">
-            <img src="..." class="card-img-top" alt="...">
-            <div class="card-body text-center border border-3">
-                <h5 class="card-title">@activity.Nom</h5>
-                @if (activity.Description.Length > 50){
-                <p class="card-text">@activity.Description.Substring(0, 50)... </p>
-                } 
-                else{
-                <p class="card-text">@activity.Description </p>
-                }
-                <h6 class="border border-success-subtle border-3 bg-success-subtle rounded-5 w-50 mx-auto">Places:@(@activity.NombrePlaces-(activity.Inscriptions?.Count ?? 0))/@activity.NombrePlaces</h6>
-                @if ((@activity.NombrePlaces-(activity.Inscriptions?.Count ?? 0)) <= 0){
-                    <a href="@($"/register/{activity.IdActivite}")" class="btn btn-secondary disabled">Voir les détails</a>
-                } 
-                else{
-                    <a href="@($"/register/{activity.IdActivite}")" class="btn btn-primary">Voir les détails</a>
-                }
+            <div class="rounded-4 bg-white shadow-lg mb-3" style="width: 23rem;">
+                <img src="/images/R.jpg" class="card-img-top rounded-top-4" alt="...">
+                <div class="text-center pt-4">
+                    <h5 class="text-secondary mb-0">dans 30 jours</h5>
+                    <h4 class="fw-bold">@activity.Nom</h4>
+                    @if (activity.Description.Length > 50){
+                    <p class="mb-5">@activity.Description.Substring(0, 50)... </p>
+                    }
+                    else{
+                    <p class="mb-5">@activity.Description </p>
+                    }
+                    
+                    <div class="d-flex align-items-center justify-content-around bg-primary-subtle rounded-bottom-4">
+                        <div class="px-2 col py-4">
+                            <h5>places</h5>
+                            <h4 class="fw-bold">@(@activity.NombrePlaces-(activity.Inscriptions?.Count ?? 0))/@activity.NombrePlaces</h4>
+                        </div>
+
+                        @if ((@activity.NombrePlaces-(activity.Inscriptions?.Count ?? 0)) <= 0){
+                            <div class="px-2 col py-4 btn disabled rounded-0">
+                                <a href="@($"/register/{activity.IdActivite}")" class="h5 text-decoration-none fst-italic">aucune place restante</a>
+                            </div>
+                        } 
+                        else{
+                            <div class="px-2 col py-4">
+                                <a href="@($"/register/{activity.IdActivite}")" class="btn btn-success h5 fw-bold text-decoration-none p-3">S'inscrire</a>
+                            </div>
+                        }
+
+                        <div class="px-2 col py-4 h-100">
+                            <h5 class="">12 déc. 2026</h5>
+                            <h5 class="fw-bold">15h30</h5>
+                        </div>
+                    </div>
+                </div>
             </div>
-            </div>
-            
         }
     }
-    </div>
-</section>
-
-<!-- À propos -->
-<section id="section3">
-    <div class="vh-100 w-100 py-3">
-        <h1 class="titre ps-5 w-100 mb-5 p-3 mx-auto">Section</h1>
-        <p>
-            Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
-            Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
-            Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
-        </p>
-    </div>
+        </div>
 </section>
 
     @code {
