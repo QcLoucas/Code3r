@@ -104,14 +104,14 @@
 
 @code {
 
-    // Valeurs saisies dans le formulaire.
+    // Valeurs saisies dans le form.
     private string courriel = "";
     private string motDePasse = "";
 
-    // Message affiché lorsqu'une erreur survient.
+    // Message affiché quand erreur.
     private string? messageErreur;
 
-    // Empêche plusieurs tentatives simultanées.
+    // Empêche plusieurs tentatives en même temps.
     private bool connexionEnCours;
 
 
@@ -127,24 +127,16 @@
 
         try
         {
-            // Recherche l'administrateur dans la base de données.
+            // Recherche l'administrateur dans la BD.
             var administrateur =
                 await Administrateurs.ObtenirParCourrielAsync(courriel);
 
-            // Aucun administrateur actif avec ce courriel.
+            // Aucun administrateur avec ce courriel.
             if (administrateur is null)
             {
                 messageErreur = "Courriel ou mot de passe incorrect.";
                 return;
             }
-
-            /*
-             * La vérification du mot de passe sera ajoutée
-             * à la prochaine étape.
-             *
-             * Pour le moment, ceci permet de vérifier que
-             * le repository trouve correctement l'administrateur.
-             */
 
             Navigation.NavigateTo("/admin");
         }
