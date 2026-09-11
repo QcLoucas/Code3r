@@ -50,18 +50,18 @@ app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
 // test
-// app.MapGet("/test-bd", async (
-//     IDbContextFactory<EngagementCitoyenDbContext> contextFactory) =>
-// {
-//     await using var dbContext =
-//         await contextFactory.CreateDbContextAsync();
+app.MapGet("/test-bd", async (
+    IDbContextFactory<EngagementCitoyenDbContext> contextFactory) =>
+ {
+     await using var dbContext =
+         await contextFactory.CreateDbContextAsync();
 
-//     var connexionReussie =
-//         await dbContext.Database.CanConnectAsync();
+     var connexionReussie =
+         await dbContext.Database.CanConnectAsync();
 
-//     return connexionReussie
-//         ? Results.Ok("Connexion MySQL réussie!")
-//         : Results.Problem("Impossible de joindre MySQL.");
-// });
+     return connexionReussie
+         ? Results.Ok("Connexion MySQL réussie!")
+         : Results.Problem("Impossible de joindre MySQL.");
+ });
 
 app.Run();

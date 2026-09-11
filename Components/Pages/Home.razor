@@ -1,8 +1,14 @@
 ﻿@page "/"
 
+@using Portail3R.Data.Entities
+@using Microsoft.EntityFrameworkCore
 @using Portail3R.Components.Layout
 @using Portail3R.Services
+@using Portail3R.Data
+@using Portail3R.Models
 @inject ActivityService ActivityService
+@inject EngagementCitoyenDbContext Db
+@inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 
 <PageTitle>Accueil</PageTitle>
 
@@ -22,18 +28,38 @@
 <section id="section2">
     <div class="vh-100 w-100 py-3">
         <h1 class="titre ps-5 w-100 mb-5 p-3 mx-auto">Toutes nos activités</h1>
-        @foreach (var activity in ActivityService.GetActivities())
-        {
-            <div class="mb-5">
-                <h2>@activity.Name</h2>
+    <div class="d-flex justify-content-around flex-wrap gap-3" >
+    @if (activites == null)
+    {
 
-                <p>@activity.Description</p>
-                
-                <a href="@($"/register/{activity.Id}")">
-                    S'inscrire
-                </a>
+        <p><em>Chargement des activités...</em></p>
+    }
+    else{
+        @foreach (var activity in activites)
+        {
+            <div class="card " style="width: 23rem;">
+            <img src="..." class="card-img-top" alt="...">
+            <div class="card-body text-center border border-3">
+                <h5 class="card-title">@activity.Nom</h5>
+                @if (activity.Description.Length > 50){
+                <p class="card-text">@activity.Description.Substring(0, 50)... </p>
+                } 
+                else{
+                <p class="card-text">@activity.Description </p>
+                }
+                <h6 class="border border-success-subtle border-3 bg-success-subtle rounded-5 w-50 mx-auto">Places:@(@activity.NombrePlaces-(activity.Inscriptions?.Count ?? 0))/@activity.NombrePlaces</h6>
+                @if ((@activity.NombrePlaces-(activity.Inscriptions?.Count ?? 0)) <= 0){
+                    <a href="@($"/register/{activity.IdActivite}")" class="btn btn-secondary disabled">Voir les détails</a>
+                } 
+                else{
+                    <a href="@($"/register/{activity.IdActivite}")" class="btn btn-primary">Voir les détails</a>
+                }
             </div>
+            </div>
+            
         }
+    }
+    </div>
     </div>
 </section>
 
@@ -49,4 +75,16 @@
     </div>
 </section>
 
+    @code {
+    // Généré la liste des activités pour chaque événement
+    private List<Activite> activites;
 
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        
+        activites = await context.Activites
+            .Include(a => a.Inscriptions)
+            .ToListAsync();
+    }
+}
