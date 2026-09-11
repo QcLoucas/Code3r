@@ -1,0 +1,293 @@
+@page "/admin"
+
+@rendermode InteractiveServer
+@inject IJSRuntime JS
+@inject ActiviteRepository Activites
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+     crossorigin=""/>
+      <!-- Make sure you put this AFTER Leaflet's CSS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+     crossorigin=""></script>
+
+<PageTitle> Admin </PageTitle>
+
+
+<!-- Button trigger inscription modal -->
+<div class="container vh-100">
+<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#activityCreationModal">
+    Créer une activité
+</button>
+</div>
+
+<!-- Inscription Modal -->
+<div class="modal fade" id="activityCreationModal" tabindex="-1" aria-labelledby="activityCreationModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="activityCreationModalLabel">Formulaire de création d'activité</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form @onsubmit="SubmitActivity" @onsubmit:preventDefault="true">
+                <div class="modal-body">
+                    <div class="mb-3">
+
+                        <label for="nom" class="form-label">Nom de l'activité</label>
+                        <input id="nom" type="text" class="form-control" placeholder="Entrez le nom de l'activité"
+                               @bind="nom" @bind:event="oninput" required />
+
+                        <label for="adresse" class="form-label mt-3">Adresse complète</label>
+                        <input id="adresse" type="text" class="form-control" placeholder="Entrez votre adresse"
+                               @bind="adresse" @bind:event="oninput" required />
+
+                           <label for="dateActivite" class="form-label mt-3">Date de l'activité</label>
+                           <input id="dateActivite" type="date" class="form-control" min="@DateMin"
+                               @bind="dateActivite" required />
+                           @if (!string.IsNullOrEmpty(dateError))
+                           {
+                            <div class="text-danger mt-1">@dateError</div>
+                           }
+
+
+                           <label for="dateFinActivite" class="form-label mt-3">Date de fin de l'activité</label>
+                           <input id="dateFinActivite" type="date" class="form-control" min="@DateMin"
+                               @bind="dateFinActivite" required />
+                           @if (!string.IsNullOrEmpty(dateError))
+                           {
+                            <div class="text-danger mt-1">@dateError</div>
+                           }
+
+                        <div class="row mt-3">
+                            <div class="col">
+                                <label for="heureDebut" class="form-label">Heure de début</label>
+                                <input id="heureDebut" type="time" class="form-control" @bind="heureDebut" required />
+                            </div>
+                            <div class="col">
+                                <label for="heureFin" class="form-label">Heure de fin</label>
+                                <input id="heureFin" type="time" class="form-control" @bind="heureFin" required />
+                            </div>
+                        </div>
+                        <label for="nombreParticipants" class="form-label mt-3">Nombre de participants</label>
+                        <input id="nombreParticipants" type="number" class="form-control" min="1"
+                               placeholder="Entrez le nombre de participants" @bind="nombreParticipants" required />
+
+                        <label for="description" class="form-label">Description</label>
+                        <textarea id="description" class="form-control" rows="4"
+                                  placeholder="Décrivez votre activité" @bind="description" @bind:event="oninput" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    @if (!string.IsNullOrEmpty(successMessage))
+                    {
+                        <div class="text-success me-auto">@successMessage</div>
+                    }
+                    @if (!string.IsNullOrEmpty(dbError))
+                    {
+                        <div class="text-danger me-auto">@dbError</div>
+                    }
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                        @if (isSubmitting)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                            <span role="status">Envoi en cours...</span>
+                        }
+                        else
+                        {
+                            <span>S'inscrire</span>
+                        }
+                    </button>
+                </div>
+            </form>
+</div>
+</div>
+</div>
+
+
+
+@code {
+    // Valeurs saisies dans le formulaire de creation d'une activite.
+    private string description = "";
+    private string nom = "";
+    private string adresse = "";
+    private DateOnly? dateActivite;
+    private DateOnly? dateFinActivite;
+
+    private TimeOnly? heureDebut;
+    private TimeOnly? heureFin;
+    private int? nombreParticipants;
+
+    // Messages affiches a l'utilisateur apres une validation ou une operation en base de donnees.
+    private string? dateError;
+    private string? dbError;
+    private string? successMessage;
+    private bool isSubmitting;
+
+    // Date minimale autorisee par les champs de date du formulaire.
+    private string DateMin => DateTime.Today.ToString("yyyy-MM-dd");
+
+    // Reference utilisee pour permettre a JavaScript d'appeler le composant Blazor.
+    private DotNetObjectReference<Admin>? dotNetHelper;
+
+    // Valide le formulaire, puis demande au repository d'enregistrer l'activite.
+    private async Task SubmitActivity()
+    {
+        // Evite plusieurs envois si le bouton est clique plusieurs fois.
+        if (isSubmitting)
+        {
+            return;
+        }
+
+        isSubmitting = true;
+
+        // Efface les anciens messages avant de traiter la nouvelle soumission.
+        dateError = null;
+        dbError = null;
+        successMessage = null;
+
+        // Relit la valeur du champ après la sélection Canada Post, avant l'insertion.
+        try
+        {
+            adresse = await JS.InvokeAsync<string>("addressCompleteInterop.getValue", "adresse");
+        }
+        catch (Exception ex)
+        {
+            dbError = "Impossible de récupérer l'adresse. " + ex.Message;
+            isSubmitting = false;
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(adresse))
+        {
+            dbError = "Veuillez sélectionner ou entrer une adresse.";
+            isSubmitting = false;
+            return;
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        // Une activite ne peut pas commencer avant la date du jour.
+        if (!dateActivite.HasValue || dateActivite.Value < today)
+        {
+            dateError = "La date de l'activité ne peut pas être dans le passé.";
+            isSubmitting = false;
+            return;
+        }
+
+        // La date de fin doit etre le meme jour ou apres la date de debut.
+        if (!dateFinActivite.HasValue || dateFinActivite.Value < dateActivite.Value)
+        {
+            dateError = "La date de fin doit être égale ou postérieure à la date de début.";
+            isSubmitting = false;
+            return;
+        }
+
+        // Verifie que les heures et le nombre de places obligatoires sont presents.
+        if (!heureDebut.HasValue || !heureFin.HasValue || nombreParticipants is null || nombreParticipants < 1)
+        {
+            dbError = "Veuillez remplir tous les champs obligatoires.";
+            isSubmitting = false;
+            return;
+        }
+
+        // Assemble les dates et heures separees en deux DateTime complets.
+        var debut = dateActivite.Value.ToDateTime(heureDebut.Value);
+        var fin = dateFinActivite.Value.ToDateTime(heureFin.Value);
+
+        // Controle que l'activite ne se termine pas avant ou au meme moment que son debut.
+        if (fin <= debut)
+        {
+            dateError = "L'heure de fin doit être postérieure à l'heure de début.";
+            isSubmitting = false;
+            return;
+        }
+
+        try
+        {
+            // Enregistre l'activite dans la base de donnees par l'intermediaire du repository.
+            await Activites.AjouterAsync(nom, description, debut, fin, adresse, nombreParticipants.Value);
+            successMessage = "L'activité a été ajoutée avec succès.";
+
+            // Ferme le modal uniquement apres une insertion reussie.
+            await JS.InvokeVoidAsync("activityModalInterop.close", "activityCreationModal");
+
+            // Vide le formulaire pour preparer la prochaine creation d'activite.
+            ResetForm();
+            isSubmitting = false;
+        }
+        catch (Exception ex)
+        {
+            // Affiche l'erreur sans interrompre le composant Blazor.
+            dbError = "Impossible d'ajouter l'activité à la base de données. " + ex.Message;
+            isSubmitting = false;
+        }
+    }
+
+    // Remet a zero les valeurs et les messages du formulaire.
+    private void ResetForm()
+    {
+        description = "";
+        nom = "";
+        adresse = "";
+        dateActivite = null;
+        dateFinActivite = null;
+        heureDebut = null;
+        heureFin = null;
+        nombreParticipants = null;
+        dateError = null;
+        dbError = null;
+        successMessage = null;
+    }
+
+
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Cree une reference du composant utilisable par le code JavaScript.
+            dotNetHelper = DotNetObjectReference.Create(this);
+
+            // Initialise l'autocompletion AddressComplete sur le champ d'adresse.
+            await JS.InvokeVoidAsync(
+                "addressCompleteInterop.init",
+                dotNetHelper,
+                "BH74-GT79-NN57-JD18"
+            );
+        }
+    }
+}
+
+<script>
+    // Ferme un modal Bootstrap en utilisant son instance existante.
+    window.activityModalInterop = {
+        close: function (modalId) {
+            const modalElement = document.getElementById(modalId);
+            if (!modalElement || !window.bootstrap) {
+                return;
+            }
+
+            const modal = bootstrap.Modal.getInstance(modalElement);
+            if (modal) {
+                modal.hide();
+            }
+        }
+    };
+</script>
+
+
+
+
+
+<!-- Charge une version locale du script AddressComplete, si ce fichier existe dans wwwroot. -->
+<script src="lib/bootstrap/dist/js/addresscomplete.js"></script>
+
+<!-- Charge la feuille de style officielle du champ d'autocompletion d'adresses. -->
+<link rel="stylesheet" type="text/css"
+      href="http://ws1.postescanada-canadapost.ca/css/addresscomplete-2.50.min.css?key=yd53-gt52-xf89-ey99" />
+
+<!-- Charge la bibliotheque JavaScript de Postes Canada qui fournit l'autocompletion d'adresses. -->
+<script type="text/javascript"
+        src="http://ws1.postescanada-canadapost.ca/js/addresscomplete-2.50.min.js?key=yd53-gt52-xf89-ey99"></script>

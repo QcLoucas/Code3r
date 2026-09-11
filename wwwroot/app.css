@@ -1,5 +1,17 @@
+@font-face {
+    font-family: 'TitrePrincipale';
+    src: url('/fonts/Cocogoose-Pro-Regular-trial.ttf') format('opentype');
+    font-weight: normal;
+    font-style: normal;
+}
+
+.titre {
+    font-family: TitrePrincipale;
+}
+
 html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    background-color: rgba(3, 90, 3, 0.2);
 }
 
 a, .btn-link {

@@ -2,6 +2,7 @@
 
 @using Portail3R.Data.Entities
 @using Microsoft.EntityFrameworkCore
+@using Portail3R.Components.Layout
 @using Portail3R.Services
 @using Portail3R.Data
 @using Portail3R.Models
@@ -9,22 +10,50 @@
 @inject EngagementCitoyenDbContext Db
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Accueil</PageTitle>
 
-<div>
-    <h1>Activité Trois-Rivières</h1>
+<!-- Menu de navigation -->
+<NavMenu />
 
-    <div>
-        <iframe
-            src="https://www.google.com/maps/embed/v1/view?key=YOUR_API_KEY&center=46.3538028,-72.5480013&zoom=13"
-            width="100%"
-            height="500"
-            style="border:0;"
-            loading="lazy"
-            allowfullscreen
-            referrerpolicy="strict-origin-when-cross-origin">
-        </iframe>
+<!-- Carte Interactive -->
+<section id="section1" class="mb-2">
+    <div class="vh-100 w-100 py-3">
+        <h2 class="text-center mt-5">Trois-Rivières</h2>
+        <h1 class="titre text-center mb-5">événements</h1>
+        <MainMap />
     </div>
+</section>
+
+<!-- Liste activités -->
+<section id="section2">
+    <div class="vh-100 w-100 py-3">
+        <h1 class="titre ps-5 w-100 mb-5 p-3 mx-auto">Toutes nos activités</h1>
+        @foreach (var activity in ActivityService.GetActivities())
+        {
+            <div class="mb-5">
+                <h2>@activity.Name</h2>
+
+                <p>@activity.Description</p>
+                
+                <a href="@($"/register/{activity.Id}")">
+                    S'inscrire
+                </a>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- À propos -->
+<section id="section3">
+    <div class="vh-100 w-100 py-3">
+        <h1 class="titre ps-5 w-100 mb-5 p-3 mx-auto">Section</h1>
+        <p>
+            Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+            Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+            Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+        </p>
+    </div>
+</section>
 
 
     <main>
