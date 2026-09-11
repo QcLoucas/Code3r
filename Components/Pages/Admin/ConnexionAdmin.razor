@@ -1,0 +1,162 @@
+@page "/connexion-admin"
+
+@rendermode InteractiveServer
+
+@inject AdministrateurRepository Administrateurs
+@inject NavigationManager Navigation
+
+<PageTitle>Connexion administrateur</PageTitle>
+
+<div class="container mt-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-md-6 col-lg-4">
+
+            <h1 class="text-center mb-4">
+                Administration
+            </h1>
+
+            <div class="card shadow">
+
+                <div class="card-body p-4">
+
+                    <h2 class="h4 text-center mb-4">
+                        Connexion
+                    </h2>
+
+                    <form @onsubmit="Connexion" @onsubmit:preventDefault="true">
+
+                        <!-- Courriel -->
+                        <div class="mb-3">
+
+                            <label for="courriel" class="form-label">
+                                Courriel
+                            </label>
+
+                            <input id="courriel"
+                                   type="email"
+                                   class="form-control"
+                                   placeholder="Entrez votre courriel"
+                                   @bind="courriel"
+                                   @bind:event="oninput"
+                                   required />
+
+                        </div>
+
+                        <!-- Mot de passe -->
+                        <div class="mb-3">
+
+                            <label for="motDePasse" class="form-label">
+                                Mot de passe
+                            </label>
+
+                            <input id="motDePasse"
+                                   type="password"
+                                   class="form-control"
+                                   placeholder="Entrez votre mot de passe"
+                                   @bind="motDePasse"
+                                   required />
+
+                        </div>
+
+                        <!-- Message d'erreur -->
+                        @if (!string.IsNullOrEmpty(messageErreur))
+                        {
+                            <div class="alert alert-danger">
+                                @messageErreur
+                            </div>
+                        }
+
+                        <!-- Bouton connexion -->
+                        <div class="d-grid">
+
+                            <button type="submit"
+                                    class="btn btn-primary"
+                                    disabled="@connexionEnCours">
+
+                                @if (connexionEnCours)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2"></span>
+                                    <span>Connexion...</span>
+                                }
+                                else
+                                {
+                                    <span>Se connecter</span>
+                                }
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+@code {
+
+    // Valeurs saisies dans le formulaire.
+    private string courriel = "";
+    private string motDePasse = "";
+
+    // Message affiché lorsqu'une erreur survient.
+    private string? messageErreur;
+
+    // Empêche plusieurs tentatives simultanées.
+    private bool connexionEnCours;
+
+
+    private async Task Connexion()
+    {
+        if (connexionEnCours)
+        {
+            return;
+        }
+
+        connexionEnCours = true;
+        messageErreur = null;
+
+        try
+        {
+            // Recherche l'administrateur dans la base de données.
+            var administrateur =
+                await Administrateurs.ObtenirParCourrielAsync(courriel);
+
+            // Aucun administrateur actif avec ce courriel.
+            if (administrateur is null)
+            {
+                messageErreur = "Courriel ou mot de passe incorrect.";
+                return;
+            }
+
+            /*
+             * La vérification du mot de passe sera ajoutée
+             * à la prochaine étape.
+             *
+             * Pour le moment, ceci permet de vérifier que
+             * le repository trouve correctement l'administrateur.
+             */
+
+            Navigation.NavigateTo("/admin");
+        }
+        catch (Exception ex)
+        {
+            messageErreur =
+                "Une erreur est survenue lors de la connexion. " +
+                ex.Message;
+        }
+        finally
+        {
+            connexionEnCours = false;
+        }
+    }
+}
