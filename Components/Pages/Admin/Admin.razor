@@ -77,7 +77,7 @@
                         <textarea id="description" class="form-control" rows="4"
                                   placeholder="Décrivez votre activité" @bind="description" @bind:event="oninput" required></textarea>
                         <label for="Image" class="form-label">Image d'acceuil</label>
-                        <InputFile id="Image" class="form-control" OnChange="HandleImageUpload" required/>
+                        <InputFile id="Image" class="form-control" OnChange="HandleImageUpload" accept=".png" required/>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -125,6 +125,8 @@
     private string? dateError;
     private string? dbError;
     private string? successMessage;
+    private IBrowserFile? selectedImage;
+    private string? imageUrl;
     private bool isSubmitting;
 
     // Date minimale autorisee par les champs de date du formulaire.
@@ -194,6 +196,14 @@
             return;
         }
 
+        //Vérifie que l'image a été téléchargée.
+        if (selectedImage is null)
+        {
+            dbError = "Veuillez télécharger une image pour l'activité.";
+            isSubmitting = false;
+            return;
+        }
+
         // Assemble les dates et heures separees en deux DateTime complets.
         var debut = dateActivite.Value.ToDateTime(heureDebut.Value);
         var fin = dateFinActivite.Value.ToDateTime(heureFin.Value);
@@ -208,6 +218,9 @@
 
         try
         {
+            // enregistre l'image sur le serveur et obtient l'URL pour la base de données.
+            imageUrl = await SaveImageAsync(selectedImage);
+
             // Enregistre l'activite dans la base de donnees par l'intermediaire du repository.
             await Activites.AjouterAsync(nom, description, debut, fin, adresse, nombreParticipants.Value);
             successMessage = "L'activité a été ajoutée avec succès.";
@@ -221,6 +234,16 @@
         }
         catch (Exception ex)
         {
+            if (!string.IsNullOrEmpty(imageUrl))
+            {
+                //suprime l'image enrigistré si l'insertion en base de donnée a échoué pour eviter d'avoir des images orphelines.
+                var savedImagePath = Path.Combine("wwwroot", imageUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+                if (File.Exists(savedImagePath))
+                {
+                    File.Delete(savedImagePath);
+                }
+            }
+
             // Affiche l'erreur sans interrompre le composant Blazor.
             dbError = "Impossible d'ajouter l'activité à la base de données. " + ex.Message;
             isSubmitting = false;
@@ -238,24 +261,38 @@
         heureDebut = null;
         heureFin = null;
         nombreParticipants = null;
+        selectedImage = null;
+        imageUrl = null;
         dateError = null;
         dbError = null;
         successMessage = null;
     }
 
-    // Téléchargement de l'image
-    protected async Task HandleImageUpload(InputFileChangeEventArgs e){
+    // Conserve le fichier sélectionné; l'écriture est faite après validation du formulaire.
+    protected Task HandleImageUpload(InputFileChangeEventArgs e)
+    {
+        selectedImage = e.File;
+        imageUrl = null;
+        return Task.CompletedTask;
+    }
 
-        // Generation du nom unique de l'image
-        var filename = Guid.NewGuid().ToString() + Path.GetExtension(e.File.Name);
-        var filePath = Path.Combine("wwwroot", "images", "activite", filename);
+    // Enregistre l'image sur le serveur et retourne l'URL pour la base de données.
+    private async Task<string> SaveImageAsync(IBrowserFile file)
+    {
+        const long maxFileSize = 1024 * 1024 * 5;
 
-        // Max size des images
-        using var image = e.File.OpenReadStream(maxAllowedSize : 1024 * 1024 * 5);
-        // on peut resize avec SixLabors
+        var extension = Path.GetExtension(file.Name);
+        var filename = $"{Guid.NewGuid():N}{extension}";
+        var directory = Path.Combine("wwwroot", "images", "activite");
+        var filePath = Path.Combine(directory, filename);
 
-        //Sauvegarder l'image
-        using var fileStream = new FileStream(filePath ,FileMode.Create);
+        Directory.CreateDirectory(directory);
+
+        await using var image = file.OpenReadStream(maxFileSize);
+        await using var fileStream = new FileStream(filePath, FileMode.CreateNew);
+        await image.CopyToAsync(fileStream);
+
+        return $"/images/activite/{filename}";
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
