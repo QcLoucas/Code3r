@@ -18,6 +18,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddSingleton<ActivityService>();
 builder.Services.AddScoped<ActiviteRepository>();
 builder.Services.AddScoped<AdministrateurRepository>();
+builder.Services.AddScoped<InscriptionRepository>();
 
 // Service Google Maps
 builder.Services.AddBlazorGoogleMaps("AIzaSyCIAEQSi9DmQNZ8R-hk-ZBh3-GYU-r3lZk");
