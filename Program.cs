@@ -18,6 +18,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddSingleton<ActivityService>();
 builder.Services.AddScoped<ActiviteRepository>();
 builder.Services.AddScoped<AdministrateurRepository>();
+builder.Services.AddScoped<InscriptionRepository>();
 builder.Services.Configure<MailjetOptions>(builder.Configuration.GetSection("Mailjet"));
 builder.Services.AddScoped<MailjetEmailService>();
 

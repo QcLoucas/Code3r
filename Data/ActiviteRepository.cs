@@ -13,15 +13,16 @@ public sealed class ActiviteRepository(IConfiguration configuration)
         DateTime dateHeureDebut,
         DateTime dateHeureFin,
         string lieu,
-        int nombrePlaces)
+        int nombrePlaces,
+        string? urlImage)
     {
         const string sql = """
             INSERT INTO `a2026_420517ri_gr2-eq1`.activite
                 (nom, description, date_heure_debut, date_heure_fin, lieu,
-                 nombre_places, id_administrateur)
+                 nombre_places, url_image, id_administrateur)
             VALUES
                 (@nom, @description, @dateHeureDebut, @dateHeureFin, @lieu,
-                 @nombrePlaces, 1);
+                 @nombrePlaces, @urlImage, 1);
             """;
 
         await using var connection = new MySqlConnection(connectionString);
@@ -34,6 +35,7 @@ public sealed class ActiviteRepository(IConfiguration configuration)
         command.Parameters.AddWithValue("@dateHeureFin", dateHeureFin);
         command.Parameters.AddWithValue("@lieu", lieu);
         command.Parameters.AddWithValue("@nombrePlaces", nombrePlaces);
+        command.Parameters.AddWithValue("@urlImage", string.IsNullOrWhiteSpace(urlImage) ? DBNull.Value : urlImage);
 
         await command.ExecuteNonQueryAsync();
     }

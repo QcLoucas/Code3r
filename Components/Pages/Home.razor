@@ -29,7 +29,8 @@
 
 <!-- Liste activités -->
 <section id="section2">
-    <h1 class="titre mb-4 pt-5 text-center">Nos activités</h1>
+        <h1 class="titre ps-5 w-100 mb-5 p-3 mx-auto">Toutes nos activités</h1>
+
     <div class="d-flex justify-content-around flex-wrap gap-3" >
     @if (activites == null)
     {
@@ -40,16 +41,21 @@
         @foreach (var activity in activites)
         {
             <div class="rounded-4 bg-white shadow-lg mb-3" style="width: 23rem;">
-                <img src="/images/R.jpg" class="card-img-top rounded-top-4" alt="...">
+            @if (activity.UrlImage == null){
+            <img src="/images/Logo-V3R-carre-2022.svg" class="card-img-top rounded-top-4" alt="..." height="200px">
+            }
+            else{
+            <img src="@activity.UrlImage" class="card-img-top rounded-top-4" alt="Aucune image enrigistrée" height="200px">
+            }
+
                 <div class="text-center pt-4">
                     <h5 class="text-secondary mb-0">dans 30 jours</h5>
                     <h4 class="fw-bold">@activity.Nom</h4>
-                    @if (activity.Description.Length > 50){
-                    <p class="mb-5">@activity.Description.Substring(0, 50)... </p>
-                    }
-                    else{
-                    <p class="mb-5">@activity.Description </p>
-                    }
+                    <p class="mb-5">
+                        @(activity.Description?.Length > 50
+                            ? activity.Description[..50] + "..."
+                            : activity.Description ?? "")
+                    </p>
                     
                     <div class="d-flex align-items-center justify-content-around bg-primary-subtle rounded-bottom-4">
                         <div class="px-2 col py-4">
@@ -81,8 +87,8 @@
 </section>
 
     @code {
-    // Généré la liste des activités pour chaque événement
-    private List<Activite> activites;
+    // Généré la liste des inscriptions pour chaque activités
+    private List<Activite> activites = new();
 
     protected override async Task OnInitializedAsync()
     {
