@@ -3,6 +3,7 @@
 @rendermode InteractiveServer
 @inject IJSRuntime JS
 @inject ActiviteRepository Activites
+@inject MailjetEmailService Mailjet
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
@@ -20,6 +21,49 @@
 <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#activityCreationModal">
     Créer une activité
 </button>
+<button type="button" class="btn btn-outline-primary ms-2" data-bs-toggle="modal" data-bs-target="#emailTestModal">
+    Tester l'envoi de courriel
+</button>
+</div>
+
+<div class="modal fade" id="emailTestModal" tabindex="-1" aria-labelledby="emailTestModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="emailTestModalLabel">Tester l'envoi de courriel</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <form @onsubmit="SendTestEmail" @onsubmit:preventDefault="true">
+                <div class="modal-body">
+                    <label for="testEmail" class="form-label">Adresse courriel destinataire</label>
+                    <input id="testEmail" type="email" class="form-control" @bind="testEmail"
+                           placeholder="exemple@domaine.ca" required />
+                    @if (!string.IsNullOrEmpty(emailError))
+                    {
+                        <div class="text-danger mt-2">@emailError</div>
+                    }
+                    @if (!string.IsNullOrEmpty(emailSuccess))
+                    {
+                        <div class="text-success mt-2">@emailSuccess</div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary" disabled="@isSendingEmail">
+                        @if (isSendingEmail)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                            <span>Envoi en cours...</span>
+                        }
+                        else
+                        {
+                            <span>Envoyer le test</span>
+                        }
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 
 <!-- Inscription Modal -->
@@ -124,6 +168,10 @@
     private string? dbError;
     private string? successMessage;
     private bool isSubmitting;
+    private string testEmail = "";
+    private string? emailError;
+    private string? emailSuccess;
+    private bool isSendingEmail;
 
     // Date minimale autorisee par les champs de date du formulaire.
     private string DateMin => DateTime.Today.ToString("yyyy-MM-dd");
@@ -241,6 +289,32 @@
         successMessage = null;
     }
 
+    private async Task SendTestEmail()
+    {
+        if (isSendingEmail)
+        {
+            return;
+        }
+
+        isSendingEmail = true;
+        emailError = null;
+        emailSuccess = null;
+
+        try
+        {
+            await Mailjet.SendTestEmailAsync(testEmail);
+            emailSuccess = "Le courriel de test a été envoyé avec succès.";
+        }
+        catch (Exception ex)
+        {
+            emailError = ex.Message;
+        }
+        finally
+        {
+            isSendingEmail = false;
+        }
+    }
+
 
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -291,3 +365,6 @@
 <!-- Charge la bibliotheque JavaScript de Postes Canada qui fournit l'autocompletion d'adresses. -->
 <script type="text/javascript"
         src="http://ws1.postescanada-canadapost.ca/js/addresscomplete-2.50.min.js?key=yd53-gt52-xf89-ey99"></script>
+
+
+        
