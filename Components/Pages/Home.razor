@@ -51,12 +51,11 @@
                 <div class="text-center pt-4">
                     <h5 class="text-secondary mb-0">dans 30 jours</h5>
                     <h4 class="fw-bold">@activity.Nom</h4>
-                    @if (activity.Description.Length > 50){
-                    <p class="mb-5">@activity.Description.Substring(0, 50)... </p>
-                    }
-                    else{
-                    <p class="mb-5">@activity.Description </p>
-                    }
+                    <p class="mb-5">
+                        @(activity.Description?.Length > 50
+                            ? activity.Description[..50] + "..."
+                            : activity.Description ?? "")
+                    </p>
                     
                     <div class="d-flex align-items-center justify-content-around bg-primary-subtle rounded-bottom-4">
                         <div class="px-2 col py-4">
@@ -89,7 +88,7 @@
 
     @code {
     // Généré la liste des inscriptions pour chaque activités
-    private List<Activite> activites;
+    private List<Activite> activites = new();
 
     protected override async Task OnInitializedAsync()
     {
