@@ -67,6 +67,9 @@ public partial class EngagementCitoyenDbContext : DbContext
                 .HasMaxLength(100)
                 .HasColumnName("nom");
             entity.Property(e => e.NombrePlaces).HasColumnName("nombre_places");
+            entity.Property(e => e.UrlImage)
+                .HasMaxLength(100)
+                .HasColumnName("url_image");
             entity.Property(e => e.Statut)
                 .HasDefaultValueSql("'ouverte'")
                 .HasColumnType("enum('ouverte','complete','terminee','annulee')")

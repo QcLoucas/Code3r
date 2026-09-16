@@ -8,7 +8,7 @@ CREATE DATABASE IF NOT EXISTS Code3R
 USE Code3R;
 
 -- Si vous avez besoin de reconstruire la base du début : 
-/*
+
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS journal_audit;
 DROP TABLE IF EXISTS consentement;
@@ -17,7 +17,6 @@ DROP TABLE IF EXISTS activite;
 DROP TABLE IF EXISTS administrateur;
 DROP TABLE IF EXISTS citoyen;
 SET FOREIGN_KEY_CHECKS = 1;
-*/
 
 CREATE TABLE citoyen
 (
@@ -72,6 +71,7 @@ CREATE TABLE activite
     date_creation       DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     date_modification   DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
                         ON UPDATE CURRENT_TIMESTAMP(6),
+    url_image           VARCHAR(100) NULL,
 
     CONSTRAINT pk_activite PRIMARY KEY (id_activite),
     CONSTRAINT fk_activite_administrateur
