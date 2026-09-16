@@ -27,6 +27,7 @@
 <!-- Liste activités -->
 <section id="section2">
         <h1 class="titre ps-5 w-100 mb-5 p-3 mx-auto">Toutes nos activités</h1>
+
     <div class="d-flex justify-content-around flex-wrap gap-3" >
     @if (activites == null)
     {
@@ -37,7 +38,12 @@
         @foreach (var activity in activites)
         {
             <div class="card " style="width: 23rem;">
-            <img src="..." class="card-img-top" alt="...">
+            @if (activity.UrlImage == null){
+            <img src="/images/Logo_de_Trois-Rivières_2022.png" class="card-img-top" alt="..." width="100" height="200">
+            }
+            else{
+                <img src="@activity.UrlImage" class="card-img-top" alt="..." width="100" height="200">
+            }
             <div class="card-body text-center border border-3">
                 <h5 class="card-title">@activity.Nom</h5>
                 @if (activity.Description.Length > 50){

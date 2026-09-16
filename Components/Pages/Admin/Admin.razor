@@ -222,7 +222,7 @@
             imageUrl = await SaveImageAsync(selectedImage);
 
             // Enregistre l'activite dans la base de donnees par l'intermediaire du repository.
-            await Activites.AjouterAsync(nom, description, debut, fin, adresse, nombreParticipants.Value);
+            await Activites.AjouterAsync(nom, description, debut, fin, adresse, nombreParticipants.Value, imageUrl);
             successMessage = "L'activité a été ajoutée avec succès.";
 
             // Ferme le modal uniquement apres une insertion reussie.
