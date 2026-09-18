@@ -1,4 +1,5 @@
 ﻿@page "/"
+@rendermode InteractiveServer
 
 @using Portail3R.Data.Entities
 @using Microsoft.EntityFrameworkCore
@@ -9,6 +10,7 @@
 @inject ActivityService ActivityService
 @inject EngagementCitoyenDbContext Db
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
+
 
 <PageTitle>Accueil</PageTitle>
 
@@ -30,7 +32,7 @@
 <!-- Liste activités -->
 <section id="section2">
         <h1 class="titre ps-5 w-100 mb-5 p-3 mx-auto">Toutes nos activités</h1>
-
+        <input type="search" class="form-control w-50 mx-auto mb-5" placeholder="Rechercher une activité..." @bind="searchTerm" @bind:event="oninput" />
     <div class="d-flex justify-content-around flex-wrap gap-3" >
     @if (activites == null)
     {
@@ -40,7 +42,9 @@
     else{
         @foreach (var activity in activites)
         {
-            <div class="rounded-4 bg-white shadow-lg mb-3" style="width: 23rem;">
+            @if (string.IsNullOrEmpty(searchTerm) || activity.Nom.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+            {
+                <div class="rounded-4 bg-white shadow-lg mb-3" style="width: 23rem;">
             @if (activity.UrlImage == null){
             <img src="/images/Logo-V3R-carre-2022.svg" class="card-img-top rounded-top-4" alt="..." height="200px">
             }
@@ -81,6 +85,7 @@
                     </div>
                 </div>
             </div>
+            } 
         }
     }
         </div>
@@ -98,4 +103,8 @@
             .Include(a => a.Inscriptions)
             .ToListAsync();
     }
+
+    // Barre de recherche pour filtrer les activités
+    private string searchTerm = "";
+
 }
