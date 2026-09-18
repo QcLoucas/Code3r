@@ -3,10 +3,7 @@
 @using Portail3R.Data.Entities
 @using Microsoft.EntityFrameworkCore
 @using Portail3R.Components.Layout
-@using Portail3R.Services
 @using Portail3R.Data
-@using Portail3R.Models
-@inject ActivityService ActivityService
 @inject EngagementCitoyenDbContext Db
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 
@@ -15,20 +12,19 @@
 <!-- Menu de navigation -->
 <NavMenu />
 
-<!-- Carte Interactive -->
+<!-- Section home -->
 <section id="section1">
     <div class="vh-100 w-100 py-3">
         <h2 class="text-center mt-5">Trois-Rivières</h2>
         <h1 class="titre text-center mb-5">événements</h1>
-        <MainMap />
     </div>
 </section>
 
-<!-- ActivityDates="myDates" -->
+<!-- Calendrier -->
 <Calendar @rendermode="InteractiveServer"  />
 
 <!-- Liste activités -->
-<section id="section2">
+<section id="section2" class="py-2">
         <h1 class="titre ps-5 w-100 mb-5 p-3 mx-auto">Toutes nos activités</h1>
 
     <div class="d-flex justify-content-around flex-wrap gap-3" >
@@ -75,8 +71,8 @@
                         }
 
                         <div class="px-2 col py-4 h-100">
-                            <h5 class="">12 déc. 2026</h5>
-                            <h5 class="fw-bold">15h30</h5>
+                            <h5 class="">@activity.DateHeureDebut.ToString("dd MMM yyyy")</h5>
+                            <h5 class="fw-bold">@activity.DateHeureDebut.ToString("HH'h'mm")</h5>
                         </div>
                     </div>
                 </div>
@@ -85,10 +81,16 @@
     }
         </div>
 </section>
+   
+<!-- Carte Interactive -->
+<section id="section3" class="py-5 vh-100">
+    <MainMap />
+</section>
 
-    @code {
-    // Généré la liste des inscriptions pour chaque activités
-    private List<Activite> activites = new();
+
+@code {
+    // Généré la liste des activités pour chaque événement
+    private List<Activite> activites;
 
     protected override async Task OnInitializedAsync()
     {

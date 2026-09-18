@@ -27,7 +27,7 @@
         };
     }
 
-    private async Task OnMapInit()
+    private Task OnMapInit()
     {
         // Example: Add a marker after the map initializes
         <!-- var marker = await Marker.CreateAsync(mapRef.JsRuntime, new MarkerOptions()
@@ -36,5 +36,7 @@
             Map = mapRef!.InteropObject,
             Title = "Trois-Rivières"
         }); -->
+
+        return Task.CompletedTask;
     }
 }

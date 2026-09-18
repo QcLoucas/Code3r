@@ -1,55 +1,91 @@
-﻿@page "/register/{ActivityId:int}"
+@page "/register/{ActivityId:int}"
 
-@using Portail3R.Services
+@rendermode InteractiveServer
+
+@using Microsoft.EntityFrameworkCore
+@using Portail3R.Data.Entities
 @using Portail3R.Models
-@inject ActivityService ActivityService
+@inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 
-<PageTitle>Inscription @activity?.Name</PageTitle>
+<PageTitle>Inscription</PageTitle>
 
-<h1>Inscription @activity?.Name</h1>
+<BackButton />
 
-@if (activity is null)
-{
-    <p>Activité introuvable.</p>
-}
-else
-{
-    // Form d'inscription
-    <EditForm Model="model" OnValidSubmit="Submit">
-        <div class="d-flex justify-content-between">
-            <label>Prénom</label>
-            <InputText @bind-Value="model.FirstName" />
-        </div>
+<section>
+    <div class="vh-100 w-100 py-3">
+        @if (activity is null)
+        {
+            <p class="text-center mt-5">Activite introuvable.</p>
+        }
+        else
+        {
+            <h2 class="text-center mt-5">INSCRIPTION</h2>
+            <h1 class="titre text-center mb-5">@activity.Nom</h1>
+            <div class="d-flex justify-content-center gap-4">
+                <h5 class="fw-bold">@activity.DateHeureDebut.ToString("dd MMM yyyy")</h5>
+                <h5 class="fw-bold">@activity.DateHeureDebut.ToString("HH'h'mm")</h5>
+            </div>
+            <p class="text-center">@activity.Description</p>
 
-        <div class="d-flex justify-content-between">
-            <label>Nom</label>
-            <InputText @bind-Value="model.LastName" />
-        </div>
 
-        <div class="d-flex justify-content-between">
-            <label>Courriel</label>
-            <InputText @bind-Value="model.Email" />
-        </div>
 
-        <button type="submit">S'inscrire</button>
-    </EditForm>
-}
+            @if (PlacesRestantes <= 0)
+            {
+                <div class="px-2 col py-4 btn disabled rounded-0">
+                    <span class="h5 fst-italic">Aucune place restante</span>
+                </div>
+            }
+            else
+            {
+                <EditForm Model="model" OnValidSubmit="Submit" class="px-4">
+                    <div class="d-flex justify-content-between">
+                        <label>Prénom</label>
+                        <InputText @bind-Value="model.FirstName" />
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <label>Nom</label>
+                        <InputText @bind-Value="model.LastName" />
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <label>Courriel</label>
+                        <InputText @bind-Value="model.Email" />
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-4 mt-4">
+                        <h4 class="fw-bold text-center">@PlacesRestantes/@activity.NombrePlaces</h4>
+                        <button type="submit" class="btn btn-success">S'inscrire</button>
+                    </div>
+
+                </EditForm>
+            }
+        }
+    </div>
+</section>
 
 @code {
     [Parameter]
     public int ActivityId { get; set; }
-    
-    private Activity? activity;
+
+    private Activite? activity;
     private ActivityRegister model = new();
 
-    protected override void OnInitialized()
+    private int PlacesRestantes => activity is null
+        ? 0
+        : (int)activity.NombrePlaces - activity.Inscriptions.Count;
+
+    protected override async Task OnInitializedAsync()
     {
-        activity = ActivityService.GetActivity(ActivityId);
+        await using var context = await DbFactory.CreateDbContextAsync();
+
+        activity = await context.Activites
+            .Include(a => a.Inscriptions)
+            .FirstOrDefaultAsync(a => a.IdActivite == (uint)ActivityId);
     }
 
-    // Gestion du bouton Submit
     private void Submit()
     {
-        ActivityService.Register(ActivityId, model);
+        
     }
 }
