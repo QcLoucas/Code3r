@@ -3,12 +3,11 @@
 -- Projet d'integration pour la ville de Trois-Rivières - Code3R
 
 CREATE DATABASE IF NOT EXISTS Code3R
-    CHARACTER SET utf8mb4 -- pour des accents, des emojis ou plusieurs langues
+    CHARACTER SET utf8mb4; -- pour des accents, des emojis ou plusieurs langues
     
 USE Code3R;
 
 -- Si vous avez besoin de reconstruire la base du début : 
-
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS journal_audit;
 DROP TABLE IF EXISTS consentement;
@@ -160,4 +159,3 @@ CREATE INDEX ix_inscription_activite_statut
 
 CREATE INDEX ix_journal_audit_date_action
     ON journal_audit(date_action);
-

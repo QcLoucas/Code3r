@@ -8,7 +8,8 @@
             class="menu-toggle btn rounded-circle bg-dark text-white mt-5"
             @onclick="ToggleMenu"
             aria-label="@(isOpen ? "Fermer le menu" : "Ouvrir le menu")"
-        >@(isOpen ? "X" : "☰")</button>
+        >@(isOpen ? "X" : "☰")
+        </button>
 
     <div
             @ref="menuElement"
@@ -29,13 +30,13 @@
                 <!-- Liens de navigation -->
                 <div class="row flex-column align-items-end gap-4 h4 fw-bold me-1">
                     <div class="col-auto">
-                        <a class="text-white text-decoration-none" href="#section1" @onclick='() => NavigateToSection("section1")' @onclick:preventDefault="true">Carte interactive</a>
+                        <a class="text-white text-decoration-none" href="#section1" @onclick='() => NavigateToSection("section1")' @onclick:preventDefault="true">Home</a>
                     </div>
                     <div class="col-auto">
                         <a class="text-white text-decoration-none" href="#section2" @onclick='() => NavigateToSection("section2")' @onclick:preventDefault="true">Liste d'activité</a>
                     </div>
                     <div class="col-auto">
-                        <a class="text-white text-decoration-none" href="#section3" @onclick='() => NavigateToSection("section3")' @onclick:preventDefault="true">Calendrier</a>
+                        <a class="text-white text-decoration-none" href="#section3" @onclick='() => NavigateToSection("section3")' @onclick:preventDefault="true">Carte Interactive</a>
                     </div>
                     <div class="col-auto">
                         <a class="text-white text-decoration-none"  href="/connexion-admin"> Administration </a>

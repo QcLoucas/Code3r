@@ -1,0 +1,12 @@
+@inject NavigationManager Navigation
+
+<button type="button" @onclick="GoBack" class="p-3 fixed-top start-0 w-25 bg-transparent rounded-4">
+    <i class="bi bi-arrow-left"></i>
+</button>
+
+@code {
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/");
+    }
+}
