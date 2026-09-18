@@ -1,12 +1,17 @@
 ﻿@page "/register/{ActivityId:int}"
 
-@using Portail3R.Services
+@rendermode InteractiveServer
+@using Microsoft.EntityFrameworkCore
+@using Portail3R.Data
+@using Portail3R.Data.Entities
 @using Portail3R.Models
-@inject ActivityService ActivityService
+@inject InscriptionRepository InscriptionRepository
+@inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
+@inject MailjetEmailService MailjetEmailService
 
-<PageTitle>Inscription @activity?.Name</PageTitle>
+<PageTitle>Inscription @activity?.Nom</PageTitle>
 
-<h1>Inscription @activity?.Name</h1>
+<h1>Inscription @activity?.Nom</h1>
 
 @if (activity is null)
 {
@@ -14,42 +19,119 @@
 }
 else
 {
-    // Form d'inscription
-    <EditForm Model="model" OnValidSubmit="Submit">
-        <div class="d-flex justify-content-between">
-            <label>Prénom</label>
-            <InputText @bind-Value="model.FirstName" />
-        </div>
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#registrationModal">
+        S'inscrire à l'activité
+    </button>
 
-        <div class="d-flex justify-content-between">
-            <label>Nom</label>
-            <InputText @bind-Value="model.LastName" />
-        </div>
+    <div class="modal fade" id="registrationModal" tabindex="-1" aria-labelledby="registrationModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="registrationModalLabel">Inscription à l'activité</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
 
-        <div class="d-flex justify-content-between">
-            <label>Courriel</label>
-            <InputText @bind-Value="model.Email" />
-        </div>
+                <EditForm Model="model" FormName="registration-form" OnValidSubmit="SubmitAsync">
+                    <div class="modal-body">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
 
-        <button type="submit">S'inscrire</button>
-    </EditForm>
+                        <div class="mb-3">
+                            <label for="firstName" class="form-label">Prénom</label>
+                            <InputText id="firstName" class="form-control" @bind-Value="model.FirstName" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="lastName" class="form-label">Nom</label>
+                            <InputText id="lastName" class="form-control" @bind-Value="model.LastName" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Courriel</label>
+                            <InputText id="email" type="email" class="form-control" @bind-Value="model.Email" />
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(message))
+                        {
+                            <div class="alert @messageCssClass mb-0" role="alert">
+                                @message
+                            </div>
+                        }
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                            @(isSubmitting ? "Inscription en cours..." : "Confirmer l'inscription")
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+        </div>
+    </div>
 }
 
 @code {
     [Parameter]
     public int ActivityId { get; set; }
     
-    private Activity? activity;
+    private Activite? activity;
     private ActivityRegister model = new();
+    private string? message;
+    private string messageCssClass = "alert-success";
+    private bool isSubmitting;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        activity = ActivityService.GetActivity(ActivityId);
+        await using var context = await DbFactory.CreateDbContextAsync();
+        activity = await context.Activites
+            .FirstOrDefaultAsync(a => a.IdActivite == (uint)ActivityId);
     }
 
     // Gestion du bouton Submit
-    private void Submit()
+    private async Task SubmitAsync()
     {
-        ActivityService.Register(ActivityId, model);
+        if (isSubmitting)
+        {
+            return;
+        }
+
+        isSubmitting = true;
+        message = null;
+        messageCssClass = "alert-success";
+
+        try
+        {
+            var registration = await InscriptionRepository.InscrireCitoyenAsync(
+                (uint)ActivityId,
+                model.FirstName,
+                model.LastName,
+                model.Email);
+
+            message = registration.Message;
+
+            if (registration.IsNewRegistration)
+            {
+                try
+                {
+                    await MailjetEmailService.SendRegistrationEmailAsync(registration);
+                    message += " Un courriel de confirmation a été envoyé.";
+                }
+                catch (Exception)
+                {
+                    messageCssClass = "alert-warning";
+                    message += " L'inscription est enregistrée, mais le courriel n'a pas pu être envoyé.";
+                }
+            }
+        }
+        catch (Exception)
+        {
+            messageCssClass = "alert-danger";
+            message = "L'inscription est impossible pour le moment. Veuillez réessayer.";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
     }
 }

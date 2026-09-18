@@ -3,6 +3,16 @@ using Portail3R.Data.Entities;
 
 namespace Portail3R.Data;
 
+public sealed record RegistrationResult(
+    bool IsNewRegistration,
+    string RecipientEmail,
+    string ActivityName,
+    string? ActivityDescription,
+    DateTime ActivityStart,
+    DateTime ActivityEnd,
+    string ActivityLocation,
+    string Message);
+
 public class InscriptionRepository
 {
     private readonly IDbContextFactory<EngagementCitoyenDbContext> _contextFactory;
@@ -82,6 +92,89 @@ public class InscriptionRepository
         }
 
         return "Erreur!";
+    }
+
+    public async Task<RegistrationResult> InscrireCitoyenAsync(
+        uint idActivite,
+        string prenom,
+        string nom,
+        string courriel)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+        await using var transaction = await context.Database.BeginTransactionAsync();
+
+        courriel = courriel.Trim().ToLowerInvariant();
+
+        var activite = await context.Activites
+            .FirstOrDefaultAsync(a => a.IdActivite == idActivite)
+            ?? throw new InvalidOperationException("L'activité demandée est introuvable.");
+
+        var citoyen = await context.Citoyens
+            .FirstOrDefaultAsync(c => c.Courriel == courriel);
+
+        if (citoyen is null)
+        {
+            citoyen = new Citoyen
+            {
+                Prenom = prenom.Trim(),
+                Nom = nom.Trim(),
+                Courriel = courriel
+            };
+
+            context.Citoyens.Add(citoyen);
+            await context.SaveChangesAsync();
+        }
+
+        var inscription = await context.Inscriptions
+            .FirstOrDefaultAsync(i =>
+                i.IdCitoyen == citoyen.IdCitoyen &&
+                i.IdActivite == idActivite);
+
+        if (inscription is not null && inscription.Statut == "confirmee")
+        {
+            return new RegistrationResult(
+                false,
+                citoyen.Courriel,
+                activite.Nom,
+                activite.Description,
+                activite.DateHeureDebut,
+                activite.DateHeureFin,
+                activite.Lieu,
+                "Vous êtes déjà inscrit à cette activité!");
+        }
+
+        var message = "Vous êtes maintenant inscrit à cette activité!";
+
+        if (inscription is not null && inscription.Statut == "annulee")
+        {
+            inscription.Statut = "confirmee";
+            inscription.DateAnnulation = null;
+            inscription.DateInscription = DateTime.Now;
+            message = "Vous êtes maintenant réinscrit à cette activité!";
+        }
+        else
+        {
+            context.Inscriptions.Add(new Inscription
+            {
+                IdCitoyen = citoyen.IdCitoyen,
+                IdActivite = idActivite,
+                Statut = "confirmee",
+                DateInscription = DateTime.Now
+            });
+        }
+
+        await context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return new RegistrationResult(
+            true,
+            citoyen.Courriel,
+            activite.Nom,
+            activite.Description,
+            activite.DateHeureDebut,
+            activite.DateHeureFin,
+            activite.Lieu,
+            message);
     }
 
     // Désinscrit un citoyen d'une activité.
