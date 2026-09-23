@@ -2,46 +2,31 @@
 
 @rendermode InteractiveServer
 
-@using GoogleMapsComponents
-@using GoogleMapsComponents.Maps
 
-<section class="vh-100">
-    <div class="map-container">
-        <GoogleMap @ref="@mapRef" Id="myMap" Options="@mapOptions" OnAfterInit="@OnMapInit"></GoogleMap>
-    </div>
-</section>
+ <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+     crossorigin=""/>
+      <!-- Make sure you put this AFTER Leaflet's CSS -->
+ <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+     crossorigin=""></script>
 
 
-@code {
-    private GoogleMap? mapRef;
-    private MapOptions mapOptions = default!;
+ <div id="map"></div>
+<style>
+    #map { height: 580px; }
+</style>
+<script>
+    var map = L.map('map').setView([46.342869, -72.585811], 13);
 
-    protected override void OnInitialized()
-    {
-        mapOptions = new MapOptions()
-        {
-            Zoom = 13,
-            Center = new LatLngLiteral(46.3432, -72.5430), // Trois-Rivières
-            MapTypeId = MapTypeId.Roadmap,
-            DisableDefaultUI = true,
-            MapTypeControl = false,
-            ZoomControl = false,
-            StreetViewControl = false,
-            RotateControl = false,
-            ScaleControl = false,
-        };
-    }
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
 
-    private Task OnMapInit()
-    {
-        // Example: Add a marker after the map initializes
-        <!-- var marker = await Marker.CreateAsync(mapRef.JsRuntime, new MarkerOptions()
-        {
-            Position = new LatLngLiteral(46.3432, -72.5430),
-            Map = mapRef!.InteropObject,
-            Title = "Trois-Rivières"
-        }); -->
+    var cegep = L.marker([46.358328, -72.566935]).addTo(map);
+    cegep.bindPopup("<b>Cégep de Trois-rivières</b><br><a href='https://www.cegeptr.qc.ca' target='_blank'>Site web</a>"); //.openPopup() pour que le popup soit ouvert par défaut
 
-        return Task.CompletedTask;
-    }
-}
+</script>
+
+
+
