@@ -105,14 +105,14 @@
 
 @code {
 
-    // Valeurs saisies dans le form.
+    <!-- Valeurs saisies dans le form -->
     private string courriel = "";
     private string motDePasse = "";
 
-    // Message affiché quand erreur.
+    <!-- Message affiché quand erreur -->
     private string? messageErreur;
 
-    // Empêche plusieurs tentatives en même temps.
+    <!-- Empêche plusieurs tentatives en même temps -->
     private bool connexionEnCours;
 
 
@@ -128,11 +128,11 @@
 
         try
         {
-            // Recherche l'administrateur dans la BD.
+            <!-- Recherche l'administrateur dans la BD -->
             var administrateur =
                 await Administrateurs.ObtenirParCourrielAsync(courriel);
 
-            // Aucun administrateur avec ce courriel.
+            <!-- Aucun administrateur avec ce courriel -->
             if (administrateur is null)
             {
                 messageErreur = "Courriel ou mot de passe incorrect.";
