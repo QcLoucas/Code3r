@@ -4,21 +4,24 @@
 @using Microsoft.EntityFrameworkCore
 @using Portail3R.Data
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
+@rendermode InteractiveServer
 
 <!-- Liste activités -->
-<section id="section2" class="py-2">
+<section id="section2">
         <h1 class="titre ps-5 w-100 mb-5 p-3 mx-auto">Toutes nos activités</h1>
-
+        <input type="search" class="form-control w-50 mx-auto mb-5" placeholder="Rechercher une activité..." @bind="searchTerm" @bind:event="oninput" />
     <div class="d-flex justify-content-around flex-wrap gap-3" >
     @if (activites == null)
     {
 
         <p><em>Chargement des activités...</em></p>
     }
-    else {
+    else{
         @foreach (var activity in activites)
         {
-            <div class="rounded-4 bg-white shadow-lg mb-3" style="width: 23rem;">
+            @if (string.IsNullOrEmpty(searchTerm) || activity.Nom.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+            {
+                <div class="rounded-4 bg-white shadow-lg mb-3" style="width: 23rem;">
             @if (activity.UrlImage == null){
             <img src="/images/Logo-V3R-carre-2022.svg" class="card-img-top rounded-top-4" alt="..." height="200px">
             }
@@ -53,19 +56,20 @@
                         }
 
                         <div class="px-2 col py-4 h-100">
-                            <h5 class="">@activity.DateHeureDebut.ToString("dd MMM yyyy")</h5>
-                            <h5 class="fw-bold">@activity.DateHeureDebut.ToString("HH'h'mm")</h5>
+                            <h5 class="">12 déc. 2026</h5>
+                            <h5 class="fw-bold">15h30</h5>
                         </div>
                     </div>
                 </div>
             </div>
+            } 
         }
     }
-    </div>
+        </div>
 </section>
 
-@code {
-    // Généré la liste des activités pour chaque événement
+    @code {
+    // Généré la liste des inscriptions pour chaque activités
     private List<Activite> activites = new();
 
     protected override async Task OnInitializedAsync()
@@ -76,4 +80,9 @@
             .Include(a => a.Inscriptions)
             .ToListAsync();
     }
+
+    // Barre de recherche pour filtrer les activités
+    private string searchTerm = "";
+
 }
+
