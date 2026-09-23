@@ -1,103 +1,93 @@
 ﻿@page "/"
+@rendermode InteractiveServer
 
 @using Portail3R.Data.Entities
 @using Microsoft.EntityFrameworkCore
-@using Portail3R.Components.Layout
 @using Portail3R.Data
-@inject EngagementCitoyenDbContext Db
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 
 <PageTitle>Accueil</PageTitle>
 
-<!-- Menu de navigation -->
-<NavMenu />
-
-<!-- Section home -->
-<section id="section1">
-    <div class="vh-100 w-100 py-3">
-        <h2 class="text-center mt-5">Trois-Rivières</h2>
-        <h1 class="titre text-center mb-5">événements</h1>
-    </div>
-</section>
-
-<!-- Calendrier -->
-<Calendar @rendermode="InteractiveServer"  />
-
-<!-- Liste activités -->
-<section id="section2" class="py-2">
-        <h1 class="titre ps-5 w-100 mb-5 p-3 mx-auto">Toutes nos activités</h1>
-
-    <div class="d-flex justify-content-around flex-wrap gap-3" >
-    @if (activites == null)
+<section class="vh-100">
+    @if (prochainesActivites == null)
     {
-
-        <p><em>Chargement des activités...</em></p>
+        <p class="text-center"><em>Chargement des activités...</em></p>
     }
-    else{
-        @foreach (var activity in activites)
+    else if (!prochainesActivites.Any())
+    {
+        <p class="text-center">Aucune activité à venir pour le moment.</p>
+    }
+    else
+    {
+        <!-- Sélecteur de dates -->
+        <div class="d-flex flex-column">
+            @foreach (var activite in prochainesActivites)
+            {
+                <span class="@(activite.IdActivite == selectedActivite?.IdActivite ? "h2 fw-bold text-decoration-underline" : "h3 text-secondary")"
+                    style="cursor: pointer;"
+                    @onclick="() => SelectionnerActivite(activite)">
+                    @activite.DateHeureDebut.ToString("dd MMM", new System.Globalization.CultureInfo("fr-CA"))
+                </span>
+            }
+        </div>
+
+        <!-- Carte de l'activité sélectionnée -->
+        @if (selectedActivite != null)
         {
-            <div class="rounded-4 bg-white shadow-lg mb-3" style="width: 23rem;">
-            @if (activity.UrlImage == null){
-            <img src="/images/Logo-V3R-carre-2022.svg" class="card-img-top rounded-top-4" alt="..." height="200px">
+            @if (selectedActivite.UrlImage == null)
+            {
+                <img src="/images/Logo-V3R-carre-2022.svg" class="card-img-top rounded-top-4" alt="..." height="200px">
             }
-            else{
-            <img src="@activity.UrlImage" class="card-img-top rounded-top-4" alt="Aucune image enrigistrée" height="200px">
+            else
+            {
+                <img src="@selectedActivite.UrlImage" class="card-img-top rounded-top-4" alt="Aucune image enregistrée" height="200px">
             }
-
-                <div class="text-center pt-4">
-                    <h5 class="text-secondary mb-0">dans 30 jours</h5>
-                    <h4 class="fw-bold">@activity.Nom</h4>
-                    <p class="mb-5">
-                        @(activity.Description?.Length > 50
-                            ? activity.Description[..50] + "..."
-                            : activity.Description ?? "")
-                    </p>
-                    
-                    <div class="d-flex align-items-center justify-content-around bg-primary-subtle rounded-bottom-4">
-                        <div class="px-2 col py-4">
-                            <h5>places</h5>
-                            <h4 class="fw-bold">@(@activity.NombrePlaces-(activity.Inscriptions?.Count ?? 0))/@activity.NombrePlaces</h4>
-                        </div>
-
-                        @if ((@activity.NombrePlaces-(activity.Inscriptions?.Count ?? 0)) <= 0){
-                            <div class="px-2 col py-4 btn disabled rounded-0">
-                                <a href="@($"/register/{activity.IdActivite}")" class="h5 text-decoration-none fst-italic">aucune place restante</a>
-                            </div>
-                        } 
-                        else{
-                            <div class="px-2 col py-4">
-                                <a href="@($"/register/{activity.IdActivite}")" class="btn btn-success h5 fw-bold text-decoration-none p-3">S'inscrire</a>
-                            </div>
-                        }
-
-                        <div class="px-2 col py-4 h-100">
-                            <h5 class="">@activity.DateHeureDebut.ToString("dd MMM yyyy")</h5>
-                            <h5 class="fw-bold">@activity.DateHeureDebut.ToString("HH'h'mm")</h5>
-                        </div>
-                    </div>
-                </div>
-            </div>
         }
     }
-        </div>
 </section>
-   
-<!-- Carte Interactive -->
-<section id="section3" class="py-5 vh-100">
-    <MainMap />
-</section>
-
 
 @code {
-    // Généré la liste des activités pour chaque événement
-    private List<Activite> activites;
+    private List<Activite> prochainesActivites = [];
+    private Activite? selectedActivite;
 
     protected override async Task OnInitializedAsync()
     {
-        using var context = DbFactory.CreateDbContext();
-        
-        activites = await context.Activites
-            .Include(a => a.Inscriptions)
-            .ToListAsync();
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+
+            prochainesActivites = await context.Activites
+                .AsNoTracking()
+                .Include(a => a.Inscriptions)
+                .Where(a => a.DateHeureDebut >= DateTime.UtcNow)
+                .OrderBy(a => a.DateHeureDebut)
+                .Take(3)
+                .ToListAsync();
+
+            selectedActivite = prochainesActivites.FirstOrDefault();
+        }
+        catch
+        {
+            prochainesActivites = [];
+            selectedActivite = null;
+        }
+    }
+
+    private void SelectionnerActivite(Activite activite)
+    {
+        selectedActivite = activite;
+    }
+
+    private static string ObtenirDelaiTexte(DateTime date)
+    {
+        var jours = (date.Date - DateTime.Now.Date).Days;
+
+        return jours switch
+        {
+            < 0 => "déjà passée",
+            0 => "aujourd'hui",
+            1 => "demain",
+            _ => $"dans {jours} jours"
+        };
     }
 }

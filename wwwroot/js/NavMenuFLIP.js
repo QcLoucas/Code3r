@@ -5,8 +5,7 @@ window.menuFlip = {
         const rect = element.getBoundingClientRect();
 
         this.first = {
-            rect,
-            opacity: getComputedStyle(element).opacity
+            rect
         };
     },
 
@@ -26,24 +25,19 @@ window.menuFlip = {
         const deltaY = first.rect.top - last.top;
         const scaleX = first.rect.width / last.width;
         const scaleY = first.rect.height / last.height;
-        const opacity = getComputedStyle(element).opacity;
-
         this.cancel(element);
 
         element.animate(
             [
                 {
-                    opacity: first.opacity,
                     transform: `translate(${deltaX}px, ${deltaY}px) scale(${scaleX}, ${scaleY})`,
                     offset: 0
                 },
                 {
-                    opacity,
                     transform: `translate(${deltaX}px, ${deltaY}px) scale(${scaleX}, ${scaleY})`,
                     offset: 0.56
                 },
                 {
-                    opacity,
                     transform: "none",
                     offset: 1
                 }

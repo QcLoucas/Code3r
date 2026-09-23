@@ -1,11 +1,16 @@
+@page "/carte"
+
 @rendermode InteractiveServer
 
 @using GoogleMapsComponents
 @using GoogleMapsComponents.Maps
 
-<div class="map-container">
-    <GoogleMap @ref="@mapRef" Id="myMap" Options="@mapOptions" OnAfterInit="@OnMapInit"></GoogleMap>
-</div>
+<section class="vh-100">
+    <div class="map-container">
+        <GoogleMap @ref="@mapRef" Id="myMap" Options="@mapOptions" OnAfterInit="@OnMapInit"></GoogleMap>
+    </div>
+</section>
+
 
 @code {
     private GoogleMap? mapRef;

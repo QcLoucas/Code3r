@@ -1,98 +1,22 @@
 ﻿@rendermode InteractiveServer
-@inject IJSRuntime JS
-@inject NavigationManager Navigation
 
-<nav class="menu-nav">
-        <button
-            @ref="menuButton"
-            class="menu-toggle btn rounded-circle bg-dark text-white mt-5"
-            @onclick="ToggleMenu"
-            aria-label="@(isOpen ? "Fermer le menu" : "Ouvrir le menu")"
-        >@(isOpen ? "X" : "☰")
-        </button>
-
-    <div
-            @ref="menuElement"
-            class="menu @(isOpen ? "menu-open" : "menu-closed") bg-dark text-white mt-5"
-        >
-        
-            <div class="d-flex justify-content-between">
-                <!-- Logo de la ville -->
-                <a href="https://www.v3r.net/" target="https://www.v3r.net/" rel="noopener noreferrer">
-                <img
-                    src="/images/Logo-V3R-carre-2022.svg"
-                    class="bg-white img-fluid ms-3 rounded-1"
-                    alt="Logo de la ville de Trois-Rivières"
-                    style="max-height: 100px;"
-                />
-                </a>
-
-                <!-- Liens de navigation -->
-                <div class="row flex-column align-items-end gap-4 h4 fw-bold me-1">
-                    <div class="col-auto">
-                        <a class="text-white text-decoration-none" href="#section1" @onclick='() => NavigateToSection("section1")' @onclick:preventDefault="true">Home</a>
-                    </div>
-                    <div class="col-auto">
-                        <a class="text-white text-decoration-none" href="#section2" @onclick='() => NavigateToSection("section2")' @onclick:preventDefault="true">Liste d'activité</a>
-                    </div>
-                    <div class="col-auto">
-                        <a class="text-white text-decoration-none" href="#section3" @onclick='() => NavigateToSection("section3")' @onclick:preventDefault="true">Carte Interactive</a>
-                    </div>
-                    <div class="col-auto">
-                        <a class="text-white text-decoration-none"  href="/connexion-admin"> Administration </a>
-                    </div>
-                </div>
+<FlipButton MenuClass="floating-menu-right navigation-menu"
+              ToggleClass="menu-toggle btn rounded-circle bg-dark text-white"
+              PanelClass="menu bg-dark text-white rounded-5 ms-3"
+              OpenLabel="Ouvrir le menu"
+              CloseLabel="Fermer le menu">
+    <ToggleContent Context="isMenuOpen">@(isMenuOpen ? "✕" : "☰")</ToggleContent>
+    <ChildContent>
+        <div class="row flex-column gap-4 h1 fw-bold me-1">
+            <div class="col-auto">
+                <a class="text-white text-decoration-none" href="/activites">Liste d'activité</a>
             </div>
-    </div>
-</nav>
-
-@code {
-    private bool isOpen = false;
-    private bool animationPending;
-
-    private ElementReference menuElement;
-    private ElementReference menuButton;
-    private ElementReference animationTarget;
-
-    private async Task ToggleMenu()
-    {
-        if (isOpen)
-        {
-            await CloseMenu();
-            return;
-        }
-
-        await JS.InvokeVoidAsync("menuFlip.capture", menuButton);
-
-        isOpen = true;
-        animationTarget = menuElement;
-        animationPending = true;
-
-        await InvokeAsync(StateHasChanged);
-    }
-
-    private async Task CloseMenu()
-    {
-        await JS.InvokeVoidAsync("menuFlip.cancel", menuElement);
-
-        isOpen = false;
-
-        await InvokeAsync(StateHasChanged);
-    }
-
-    private async Task NavigateToSection(string sectionId)
-    {
-        await CloseMenu();
-        Navigation.NavigateTo($"#{sectionId}");
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (animationPending)
-        {
-            animationPending = false;
-            await JS.InvokeVoidAsync("menuFlip.play", menuElement, animationTarget);
-        }
-    }
-
-}
+            <div class="col-auto">
+                <a class="text-white text-decoration-none" href="/carte" >Carte Interactive</a>
+            </div>
+            <div class="col-auto">
+                <a class="text-white text-decoration-none"  href="/connexion-admin"> Administration </a>
+            </div>
+        </div>
+    </ChildContent>
+</FlipButton>
