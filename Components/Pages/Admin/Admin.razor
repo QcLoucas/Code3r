@@ -367,7 +367,7 @@
         await using var fileStream = new FileStream(filePath, FileMode.CreateNew);
         await image.CopyToAsync(fileStream);
 
-        return $"/images/activite/{filename}";
+        return $"{filename}";
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
