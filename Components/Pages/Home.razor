@@ -47,7 +47,7 @@
 </section>
 
 @code {
-    private List<Activite> prochainesActivites = [];
+    private List<Activite> prochainesActivites = new();
     private Activite? selectedActivite;
 
     protected override async Task OnInitializedAsync()
@@ -68,7 +68,7 @@
         }
         catch
         {
-            prochainesActivites = [];
+            prochainesActivites = new();
             selectedActivite = null;
         }
     }
@@ -82,12 +82,21 @@
     {
         var jours = (date.Date - DateTime.Now.Date).Days;
 
-        return jours switch
+        if (jours < 0)
         {
-            < 0 => "déjà passée",
-            0 => "aujourd'hui",
-            1 => "demain",
-            _ => $"dans {jours} jours"
-        };
+            return "déjà passée";
+        }
+
+        if (jours == 0)
+        {
+            return "aujourd'hui";
+        }
+
+        if (jours == 1)
+        {
+            return "demain";
+        }
+
+        return $"dans {jours} jours";
     }
 }
