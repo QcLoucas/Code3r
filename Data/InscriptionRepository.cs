@@ -213,3 +213,5 @@ public class InscriptionRepository
         return "Vous etes desinscrit de cette activité!";
     }
 }
+
+                    
