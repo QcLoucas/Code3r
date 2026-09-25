@@ -200,6 +200,7 @@
         dbError = null;
         successMessage = null;
 
+        /*
         // Relit la valeur du champ après la sélection Canada Post, avant l'insertion.
         try
         {
@@ -211,6 +212,7 @@
             isSubmitting = false;
             return;
         }
+        */
 
         if (string.IsNullOrWhiteSpace(adresse))
         {
@@ -372,6 +374,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        /*
         if (firstRender)
         {
             // Cree une reference du composant utilisable par le code JavaScript.
@@ -384,6 +387,7 @@
                 "BH74-GT79-NN57-JD18"
             );
         }
+        */
     }
 }
 
@@ -408,7 +412,7 @@
 
 
 
-<!-- Charge une version locale du script AddressComplete, si ce fichier existe dans wwwroot. -->
+@* <!-- Charge une version locale du script AddressComplete, si ce fichier existe dans wwwroot. -->
 <script src="lib/bootstrap/dist/js/addresscomplete.js"></script>
 
 <!-- Charge la feuille de style officielle du champ d'autocompletion d'adresses. -->
@@ -418,6 +422,6 @@
 <!-- Charge la bibliotheque JavaScript de Postes Canada qui fournit l'autocompletion d'adresses. -->
 <script type="text/javascript"
         src="http://ws1.postescanada-canadapost.ca/js/addresscomplete-2.50.min.js?key=yd53-gt52-xf89-ey99"></script>
-
+ *@
 
         

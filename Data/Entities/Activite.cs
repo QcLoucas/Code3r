@@ -17,6 +17,8 @@ public partial class Activite
 
     public string Lieu { get; set; } = null!;
 
+    public string? Coordonnees { get; set; }
+
     public uint NombrePlaces { get; set; }
 
     public string Statut { get; set; } = null!;

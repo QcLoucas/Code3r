@@ -21,6 +21,11 @@ builder.Services.AddScoped<AdministrateurRepository>();
 builder.Services.AddScoped<InscriptionRepository>();
 builder.Services.Configure<MailjetOptions>(builder.Configuration.GetSection("Mailjet"));
 builder.Services.AddScoped<MailjetEmailService>();
+builder.Services.AddHttpClient<AdressesToCoordsService>(client =>
+{
+    client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("Portail3R/1.0");
+});
 
 // Service Google Maps
 builder.Services.AddBlazorGoogleMaps("AIzaSyCIAEQSi9DmQNZ8R-hk-ZBh3-GYU-r3lZk");
@@ -34,7 +39,11 @@ var connectionString =
 builder.Services.AddDbContextFactory<EngagementCitoyenDbContext>(options =>
     options.UseMySql(
         connectionString,
-        new MySqlServerVersion(new Version(8, 0, 40))));
+        new MySqlServerVersion(new Version(8, 0, 40)),
+        mySqlOptions => mySqlOptions.EnableRetryOnFailure(
+            maxRetryCount: 5,
+            maxRetryDelay: TimeSpan.FromSeconds(10),
+            errorNumbersToAdd: null)));
 
 var app = builder.Build();
 

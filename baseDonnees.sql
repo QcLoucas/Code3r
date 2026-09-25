@@ -63,6 +63,7 @@ CREATE TABLE activite
     date_heure_debut    DATETIME(6) NOT NULL,
     date_heure_fin      DATETIME(6) NOT NULL,
     lieu                VARCHAR(200) NOT NULL,
+    coordonnees         VARCHAR(60) NULL,
     nombre_places       INT UNSIGNED NOT NULL,
     statut              ENUM('ouverte', 'complete', 'terminee', 'annulee')
                         NOT NULL DEFAULT 'ouverte',

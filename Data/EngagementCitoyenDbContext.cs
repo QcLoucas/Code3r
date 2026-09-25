@@ -63,6 +63,9 @@ public partial class EngagementCitoyenDbContext : DbContext
             entity.Property(e => e.Lieu)
                 .HasMaxLength(200)
                 .HasColumnName("lieu");
+            entity.Property(e => e.Coordonnees)
+                .HasMaxLength(60)
+                .HasColumnName("coordonnees");
             entity.Property(e => e.Nom)
                 .HasMaxLength(100)
                 .HasColumnName("nom");
