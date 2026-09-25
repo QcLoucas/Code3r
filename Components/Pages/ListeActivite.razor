@@ -10,11 +10,16 @@
 <section id="section2">
         <h1 class="titre ps-5 w-100 mb-5 p-3 mx-auto">Toutes nos activités</h1>
         <input type="search" class="form-control w-50 mx-auto mb-5" placeholder="Rechercher une activité..." @bind="searchTerm" @bind:event="oninput" />
+        <div class="d-flex justify-content-around flex-wrap gap-3">
+        <button class="btn btn-primary mb-5" @onclick="AffichageCalendrier">dates</button>
+        <button class="btn btn-primary mb-5" @onclick="AffichageEmplacement">Emplacement</button>
+        <button class="btn btn-primary mb-5" @onclick="AffichageInterets">Interets</button>
+                <button class="btn btn-primary mb-5" @onclick="AffichagePublic">public</button>
+        </div>
     <div class="d-flex justify-content-around flex-wrap gap-3" >
     @if (activites == null)
     {
-
-        <p><em>Chargement des activités...</em></p>
+        <p><em>Il n'y a aucune activité à afficher.</em></p>
     }
     else{
         @foreach (var activity in activites)
@@ -40,7 +45,7 @@
                     
                     <div class="d-flex align-items-center justify-content-around bg-primary-subtle rounded-bottom-4">
                         <div class="px-2 col py-4">
-                            <h5>places</h5>
+                            <h5>Places disponibles</h5>
                             <h4 class="fw-bold">@(@activity.NombrePlaces-(activity.Inscriptions?.Count ?? 0))/@activity.NombrePlaces</h4>
                         </div>
 
@@ -80,7 +85,19 @@
             .Include(a => a.Inscriptions)
             .ToListAsync();
     }
+    private void AffichageCalendrier()
+    {
 
+    }
+    private void AffichageEmplacement()
+    {
+    }
+    private void AffichageInterets()
+    {
+    }
+    private void AffichagePublic()
+    {
+    }
     // Barre de recherche pour filtrer les activités
     private string searchTerm = "";
 
