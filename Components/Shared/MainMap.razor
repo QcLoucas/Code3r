@@ -1,7 +1,11 @@
 @page "/carte"
 
 @rendermode InteractiveServer
-
+@using System.Globalization
+@using Microsoft.EntityFrameworkCore
+@using Portail3R.Data.Entities
+@inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
+@inject IJSRuntime JS
 
  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
@@ -12,21 +16,115 @@
      crossorigin=""></script>
 
 
- <div id="map"></div>
+<div class="map-container">
+    <div id="map"></div>
+    @if (isLoading)
+    {
+        <div class="map-loading" role="status">
+            <div class="spinner-border text-primary" aria-hidden="true"></div>
+            <span>Chargement des activités...</span>
+        </div>
+    }
+    else if (loadingError is not null)
+    {
+        <div class="alert alert-danger mt-2" role="alert">@loadingError</div>
+    }
+</div>
 <style>
+    .map-container { position: relative; }
     #map { height: 580px; }
+    .map-loading {
+        align-items: center;
+        background: rgba(255, 255, 255, 0.9);
+        display: flex;
+        gap: 0.75rem;
+        inset: 0;
+        justify-content: center;
+        position: absolute;
+        z-index: 1000;
+    }
 </style>
-<script>
-    var map = L.map('map').setView([46.342869, -72.585811], 13);
 
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(map);
+@code {
+    private readonly List<MapActivity> mapActivities = new();
+    private bool mapInitialized;
+    private bool isLoading = true;
+    private string? loadingError;
 
-    var cegep = L.marker([46.358328, -72.566935]).addTo(map);
-    cegep.bindPopup("<b>Cégep de Trois-rivières</b><br><a href='https://www.cegeptr.qc.ca' target='_blank'>Site web</a>"); //.openPopup() pour que le popup soit ouvert par défaut
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || mapInitialized)
+        {
+            return;
+        }
 
-</script>
+        mapInitialized = true;
+        await JS.InvokeVoidAsync("activityMap.initialize");
+
+        try
+        {
+            await LoadActivitiesAsync();
+            await JS.InvokeVoidAsync("activityMap.addMarkers", mapActivities);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or DbUpdateException)
+        {
+            loadingError = "Les activités n'ont pas pu être chargées.";
+            Console.Error.WriteLine(exception);
+        }
+        finally
+        {
+            isLoading = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task LoadActivitiesAsync()
+    {
+        await using var context = await DbFactory.CreateDbContextAsync();
+        var activities = await context.Activites
+            .AsNoTracking()
+            .Where(activity => activity.Coordonnees != null)
+            .OrderBy(activity => activity.DateHeureDebut)
+            .ToListAsync();
+
+        foreach (var activity in activities)
+        {
+            if (!TryParseCoordinates(activity.Coordonnees, out var latitude, out var longitude))
+            {
+                continue;
+            }
+
+            mapActivities.Add(new MapActivity(
+                activity.Nom,
+                activity.Lieu,
+                latitude,
+                longitude));
+        }
+    }
+
+    private static bool TryParseCoordinates(
+        string? coordinates,
+        out decimal latitude,
+        out decimal longitude)
+    {
+        latitude = 0;
+        longitude = 0;
+
+        var values = coordinates?
+            .Trim()
+            .Trim('[', ']')
+            .Split(',', 2, StringSplitOptions.TrimEntries);
+        return values is { Length: 2 }
+            && decimal.TryParse(values[0], NumberStyles.Float, CultureInfo.InvariantCulture, out latitude)
+            && decimal.TryParse(values[1], NumberStyles.Float, CultureInfo.InvariantCulture, out longitude);
+    }
+
+    private sealed record MapActivity(
+        string Name,
+        string Address,
+        decimal Latitude,
+        decimal Longitude);
+}
 
 
 

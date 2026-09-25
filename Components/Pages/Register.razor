@@ -2,6 +2,7 @@
 @layout OtherLayout
 
 @rendermode InteractiveServer
+@using System.Globalization
 @using Microsoft.EntityFrameworkCore
 @using Portail3R.Data
 @using Portail3R.Data.Entities
@@ -9,8 +10,18 @@
 @inject InscriptionRepository InscriptionRepository
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 @inject MailjetEmailService MailjetEmailService
+@inject IJSRuntime JS
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin="" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""></script>
 
 <PageTitle>Inscription @activity?.Nom</PageTitle>
+
+
 
 <BackButton />
 
@@ -29,6 +40,26 @@
                 <h5 class="fw-bold">@activity.DateHeureDebut.ToString("HH'h'mm")</h5>
             </div>
             <p class="text-center">@activity.Description</p>
+            <p class="text-center mb-2"><strong>Lieu :</strong> @activity.Lieu</p>
+
+            @if (latitude.HasValue && longitude.HasValue)
+            {
+                 <div id="activity-location-map"
+                     class="activity-location-map"
+                     data-map-latitude="@latitude.Value.ToString(CultureInfo.InvariantCulture)"
+                     data-map-longitude="@longitude.Value.ToString(CultureInfo.InvariantCulture)"
+                     data-map-name="@activity.Nom"
+                     data-map-address="@activity.Lieu"
+                     aria-label="Carte du lieu de l'activité"></div>
+                @if (mapError is not null)
+                {
+                    <p class="text-danger text-center">@mapError</p>
+                }
+            }
+            else
+            {
+                <p class="text-center text-muted">La carte du lieu n'est pas disponible.</p>
+            }
 
             @if (PlacesRestantes <= 0)
             {
@@ -97,6 +128,15 @@
     </div>
 </section>
 
+<style>
+    .activity-location-map {
+        height: 320px;
+        margin: 1rem auto 1.5rem;
+        max-width: 900px;
+        width: 100%;
+    }
+</style>
+
 @code {
     [Parameter]
     public int ActivityId { get; set; }
@@ -105,6 +145,10 @@
     private string? message;
     private string messageCssClass = "alert-success";
     private bool isSubmitting;
+    private decimal? latitude;
+    private decimal? longitude;
+    private bool locationMapInitialized;
+    private string? mapError;
 
     private int PlacesRestantes => activity is null
         ? 0
@@ -116,6 +160,57 @@
         activity = await context.Activites
             .Include(a => a.Inscriptions)
             .FirstOrDefaultAsync(a => a.IdActivite == (uint)ActivityId);
+
+        if (activity is not null && TryParseCoordinates(activity.Coordonnees, out var activityLatitude, out var activityLongitude))
+        {
+            latitude = activityLatitude;
+            longitude = activityLongitude;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (locationMapInitialized || !latitude.HasValue || !longitude.HasValue || activity is null)
+        {
+            return;
+        }
+
+        locationMapInitialized = true;
+        try
+        {
+            Console.WriteLine($"Initialisation de la carte pour l'activité {ActivityId}: [{latitude}, {longitude}]");
+            await Task.Delay(100);
+            await JS.InvokeVoidAsync(
+                "activityLocationMap.initialize",
+                "activity-location-map",
+                latitude.Value,
+                longitude.Value,
+                activity.Nom,
+                activity.Lieu);
+        }
+        catch (Exception exception)
+        {
+            mapError = "La carte n'a pas pu être initialisée.";
+            Console.Error.WriteLine($"Erreur de la carte de l'activité: {exception.Message}");
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private static bool TryParseCoordinates(
+        string? coordinates,
+        out decimal latitude,
+        out decimal longitude)
+    {
+        latitude = 0;
+        longitude = 0;
+
+        var values = coordinates?
+            .Trim()
+            .Trim('[', ']')
+            .Split(',', 2, StringSplitOptions.TrimEntries);
+        return values is { Length: 2 }
+            && decimal.TryParse(values[0], NumberStyles.Float, CultureInfo.InvariantCulture, out latitude)
+            && decimal.TryParse(values[1], NumberStyles.Float, CultureInfo.InvariantCulture, out longitude);
     }
 
     private async Task SubmitAsync()
