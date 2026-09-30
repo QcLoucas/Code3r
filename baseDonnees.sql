@@ -83,6 +83,30 @@ CREATE TABLE activite
     CONSTRAINT ck_activite_nombre_places CHECK (nombre_places > 0)
 ) ENGINE = InnoDB;
 
+CREATE TABLE pivotInterets
+(
+    id_interet INT,
+    id_activite INT,
+)
+
+CREATE TABLE interets
+(
+    id_interet INT UNSIGNED AUTO_INCREMENT,
+    nom_interet VARCHAR(100) NOT NULL,
+)
+
+CREATE TABLE pivotPublic
+(
+    id_public INT,
+    id_activite INT
+)
+
+CREATE TABLE public
+(
+    id_public INT UNSIGNED AUTO_INCREMENT,
+    nom_public VARCHAR(100) NOT NULL,
+)
+
 CREATE TABLE inscription
 (
     id_inscription   INT UNSIGNED AUTO_INCREMENT,

@@ -75,7 +75,7 @@ public partial class EngagementCitoyenDbContext : DbContext
                 .HasColumnName("url_image");
             entity.Property(e => e.Statut)
                 .HasDefaultValueSql("'ouverte'")
-                .HasColumnType("enum('ouverte','complete','terminee','annulee')")
+                .HasColumnType("enum('ouverte')")
                 .HasColumnName("statut");
 
             entity.HasOne(d => d.IdAdministrateurNavigation).WithMany(p => p.Activites)
