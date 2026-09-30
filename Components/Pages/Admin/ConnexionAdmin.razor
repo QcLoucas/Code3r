@@ -1,155 +1,68 @@
 @page "/connexion-admin"
 @layout OtherLayout
 
-@rendermode InteractiveServer
-
-@inject AdministrateurRepository Administrateurs
-@inject NavigationManager Navigation
-
 <PageTitle>Connexion administrateur</PageTitle>
 
 <div class="container mt-5">
-
     <div class="row justify-content-center">
-
         <div class="col-md-6 col-lg-4">
-
-            <h1 class="text-center mb-4">
-                Administration
-            </h1>
+            <h1 class="text-center mb-4">Administration</h1>
 
             <div class="card shadow">
-
                 <div class="card-body p-4">
+                    <h2 class="h4 text-center mb-4">Connexion</h2>
 
-                    <h2 class="h4 text-center mb-4">
-                        Connexion
-                    </h2>
+                    @if (Erreur == "1")
+                    {
+                        <div class="alert alert-danger" role="alert">
+                            Courriel ou mot de passe incorrect.
+                        </div>
+                    }
 
-                    <form @onsubmit="Connexion" @onsubmit:preventDefault="true">
+                    <form method="post" action="/auth/connexion">
+                        <AntiforgeryToken />
 
-                        <!-- Courriel -->
                         <div class="mb-3">
-
                             <label for="courriel" class="form-label">
                                 Courriel
                             </label>
 
                             <input id="courriel"
+                                   name="courriel"
                                    type="email"
                                    class="form-control"
                                    placeholder="Entrez votre courriel"
-                                   @bind="courriel"
-                                   @bind:event="oninput"
+                                   autocomplete="username"
                                    required />
-
                         </div>
 
-                        <!-- Mot de passe -->
                         <div class="mb-3">
-
                             <label for="motDePasse" class="form-label">
                                 Mot de passe
                             </label>
 
                             <input id="motDePasse"
+                                   name="motDePasse"
                                    type="password"
                                    class="form-control"
                                    placeholder="Entrez votre mot de passe"
-                                   @bind="motDePasse"
+                                   autocomplete="current-password"
                                    required />
-
                         </div>
 
-                        <!-- Message d'erreur -->
-                        @if (!string.IsNullOrEmpty(messageErreur))
-                        {
-                            <div class="alert alert-danger">
-                                @messageErreur
-                            </div>
-                        }
-
-                        <!-- Bouton connexion -->
                         <div class="d-grid">
-
-                            <button type="submit"
-                                    class="btn btn-primary"
-                                    disabled="@connexionEnCours">
-
-                                @if (connexionEnCours)
-                                {
-                                    <span class="spinner-border spinner-border-sm me-2"></span>
-                                    <span>Connexion...</span>
-                                }
-                                else
-                                {
-                                    <span>Se connecter</span>
-                                }
-
+                            <button type="submit" class="btn btn-primary">
+                                Se connecter
                             </button>
-
                         </div>
-
                     </form>
-
                 </div>
-
             </div>
-
         </div>
-
     </div>
-
 </div>
 
-
 @code {
-
-    <!-- Valeurs saisies dans le form -->
-    private string courriel = "";
-    private string motDePasse = "";
-
-    <!-- Message affiché quand erreur -->
-    private string? messageErreur;
-
-    <!-- Empêche plusieurs tentatives en même temps -->
-    private bool connexionEnCours;
-
-
-    private async Task Connexion()
-    {
-        if (connexionEnCours)
-        {
-            return;
-        }
-
-        connexionEnCours = true;
-        messageErreur = null;
-
-        try
-        {
-            <!-- Recherche l'administrateur dans la BD -->
-            var administrateur =
-                await Administrateurs.ObtenirParCourrielAsync(courriel);
-
-            <!-- Aucun administrateur avec ce courriel -->
-            if (administrateur is null)
-            {
-                messageErreur = "Courriel ou mot de passe incorrect.";
-                return;
-            }
-
-            Navigation.NavigateTo("/admin");
-        }
-        catch (Exception ex)
-        {
-            messageErreur =
-                "Une erreur est survenue lors de la connexion. " +
-                ex.Message;
-        }
-        finally
-        {
-            connexionEnCours = false;
-        }
-    }
+    [SupplyParameterFromQuery(Name = "erreur")]
+    public string? Erreur { get; set; }
 }

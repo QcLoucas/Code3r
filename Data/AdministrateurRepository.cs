@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Portail3R.Data.Entities;
+using Microsoft.AspNetCore.Identity;
 
 namespace Portail3R.Data;
 
@@ -22,4 +23,31 @@ public class AdministrateurRepository
                 a.Courriel == courriel &&
                 a.EstActif == true);
     }
+
+    public async Task<Administrateur?> AuthentifierAdministrateurAsync(
+    string courriel,
+    string motDePasse)
+    {
+    await using var context = await _contextFactory.CreateDbContextAsync();
+
+    var administrateur = await context.Administrateurs
+        .FirstOrDefaultAsync(a =>
+            a.Courriel == courriel &&
+            a.EstActif == true &&
+            a.Role == "administrateur");
+
+    if (administrateur is null)
+        return null;
+
+    var hasher = new PasswordHasher<Administrateur>();
+    var resultat = hasher.VerifyHashedPassword(
+        administrateur,
+        administrateur.MotDePasseHash,
+        motDePasse);
+
+    return resultat == PasswordVerificationResult.Failed
+        ? null
+        : administrateur;
+    }
 }
+

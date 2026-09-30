@@ -1,52 +1,157 @@
-using MySqlConnector;
+using Microsoft.EntityFrameworkCore;
+using Portail3R.Data.Entities;
 using Portail3R.Services;
 
 namespace Portail3R.Data;
 
 public sealed class ActiviteRepository(
-    IConfiguration configuration,
+    IDbContextFactory<EngagementCitoyenDbContext> contextFactory,
     AdressesToCoordsService adressesToCoords)
 {
-    private readonly string connectionString = configuration.GetConnectionString("EngagementCitoyen")
-        ?? throw new InvalidOperationException("La chaîne de connexion EngagementCitoyen est absente.");
+    private static readonly HashSet<string> StatutsPermis =
+        new(StringComparer.Ordinal)
+        {
+            "ouverte",
+            "complete",
+            "terminee",
+            "annulee"
+        };
 
-    public async Task AjouterAsync(
-        string nom,
-        string description,
-        DateTime dateHeureDebut,
-        DateTime dateHeureFin,
-        string lieu,
-        int nombrePlaces,
-        string? urlImage)
+    public async Task<List<Activite>> ObtenirToutesAsync()
     {
-        var coordinates = await adressesToCoords.GetCoordinatesAsync(lieu)
-            ?? throw new InvalidOperationException(
-                $"Impossible de trouver les coordonnées GPS pour l'adresse: {lieu}");
+        await using var context =
+            await contextFactory.CreateDbContextAsync();
 
-        var coordonnees = coordinates.Trim('[', ']', ' ');
+        return await context.Activites
+            .AsNoTracking()
+            .OrderBy(a => a.DateHeureDebut)
+            .ToListAsync();
+    }
 
-        const string sql = """
-            INSERT INTO `a2026_420517ri_gr2-eq1`.activite
-                (nom, description, date_heure_debut, date_heure_fin, lieu,
-                 coordonnees, nombre_places, url_image, id_administrateur)
-            VALUES
-                (@nom, @description, @dateHeureDebut, @dateHeureFin, @lieu,
-                 @coordonnees, @nombrePlaces, @urlImage, 1);
-            """;
+    public async Task AjouterAsync(Activite activite, uint idAdministrateur)
+    {
+        activite.Statut = "ouverte";
+        ValiderActivite(activite);
 
-        await using var connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
-        await using var command = new MySqlCommand(sql, connection);
+        await using var context =
+            await contextFactory.CreateDbContextAsync();
 
-        command.Parameters.AddWithValue("@nom", nom);
-        command.Parameters.AddWithValue("@description", description);
-        command.Parameters.AddWithValue("@dateHeureDebut", dateHeureDebut);
-        command.Parameters.AddWithValue("@dateHeureFin", dateHeureFin);
-        command.Parameters.AddWithValue("@lieu", lieu);
-        command.Parameters.AddWithValue("@coordonnees", coordonnees);
-        command.Parameters.AddWithValue("@nombrePlaces", nombrePlaces);
-        command.Parameters.AddWithValue("@urlImage", string.IsNullOrWhiteSpace(urlImage) ? DBNull.Value : urlImage);
+        activite.Coordonnees =
+            await ObtenirCoordonneesAsync(activite.Lieu);
 
-        await command.ExecuteNonQueryAsync();
+        activite.IdAdministrateur = idAdministrateur;
+        activite.Statut = "ouverte";
+
+        context.Activites.Add(activite);
+        await context.SaveChangesAsync();
+    }
+
+    public async Task ModifierAsync(Activite modification)
+    {
+        ValiderActivite(modification);
+
+        await using var context =
+            await contextFactory.CreateDbContextAsync();
+
+        var activite = await context.Activites
+            .FirstOrDefaultAsync(a =>
+                a.IdActivite == modification.IdActivite);
+
+        if (activite is null)
+        {
+            throw new InvalidOperationException(
+                "L’activité demandée n’existe pas.");
+        }
+
+        var inscriptionsConfirmees =
+            await context.Inscriptions.CountAsync(i =>
+                i.IdActivite == activite.IdActivite &&
+                i.Statut == "confirmee");
+
+        if (modification.NombrePlaces < (uint)inscriptionsConfirmees)
+
+        if (modification.NombrePlaces < inscriptionsConfirmees)
+        {
+            throw new InvalidOperationException(
+                $"Le nombre de places ne peut pas être inférieur aux " +
+                $"{inscriptionsConfirmees} inscriptions confirmées.");
+        }
+
+        if (!string.Equals(
+                activite.Lieu,
+                modification.Lieu,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            activite.Coordonnees =
+                await ObtenirCoordonneesAsync(modification.Lieu);
+        }
+
+        activite.Nom = modification.Nom;
+        activite.Description = modification.Description;
+        activite.DateHeureDebut = modification.DateHeureDebut;
+        activite.DateHeureFin = modification.DateHeureFin;
+        activite.Lieu = modification.Lieu;
+        activite.NombrePlaces = modification.NombrePlaces;
+        activite.UrlImage = modification.UrlImage;
+        activite.Statut = modification.Statut;
+
+        await context.SaveChangesAsync();
+    }
+
+    public async Task AnnulerAsync(uint idActivite)
+    {
+        await using var context =
+            await contextFactory.CreateDbContextAsync();
+
+        var activite = await context.Activites
+            .FirstOrDefaultAsync(a => a.IdActivite == idActivite);
+
+        if (activite is null)
+        {
+            throw new InvalidOperationException(
+                "L’activité demandée n’existe pas.");
+        }
+
+        activite.Statut = "annulee";
+        await context.SaveChangesAsync();
+    }
+
+    private async Task<string> ObtenirCoordonneesAsync(string lieu)
+    {
+        var coordinates =
+            await adressesToCoords.GetCoordinatesAsync(lieu);
+
+        if (string.IsNullOrWhiteSpace(coordinates))
+        {
+            throw new InvalidOperationException(
+                $"Impossible de trouver les coordonnées GPS pour l’adresse : {lieu}");
+        }
+
+        return coordinates.Trim('[', ']', ' ');
+    }
+
+    private static void ValiderActivite(Activite activite)
+    {
+        if (string.IsNullOrWhiteSpace(activite.Nom))
+            throw new InvalidOperationException("Le nom est obligatoire.");
+
+        if (string.IsNullOrWhiteSpace(activite.Lieu))
+            throw new InvalidOperationException("Le lieu est obligatoire.");
+
+        if (activite.NombrePlaces == 0)
+            throw new InvalidOperationException(
+                "Le nombre de places doit être supérieur à zéro.");
+
+        if (activite.DateHeureFin <= activite.DateHeureDebut)
+            throw new InvalidOperationException(
+                "La fin doit être postérieure au début.");
+
+        if (!StatutsPermis.Contains(activite.Statut))
+            throw new InvalidOperationException("Le statut est invalide.");
+    }
+
+    internal async Task AjouterAsync(string nom, string description, DateTime debut, DateTime fin, string adresse, int value, string imageUrl)
+    {
+        throw new NotImplementedException();
     }
 }

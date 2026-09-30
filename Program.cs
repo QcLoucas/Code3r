@@ -1,36 +1,68 @@
+using System.Security.Claims;
+using GoogleMapsComponents;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Portail3R.Components;
 using Portail3R.Data;
 using Portail3R.Services;
-using GoogleMapsComponents;
-
-
-// dotnet user-secrets init
-// dotnet user-secrets set "ConnectionStrings:EngagementCitoyen" "Server=cours.cegep3r.info;Port=3306;Database=a2026_420517ri_gr2-eq1;User ID=1372735;Password=1372735;"
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-builder.Services.AddRazorComponents()
+
+builder.Services
+    .AddRazorComponents()
     .AddInteractiveServerComponents();
 
-// Ajout du service d'activité
+builder.Services.AddAntiforgery();
+
+builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/connexion-admin";
+        options.AccessDeniedPath = "/acces-refuse";
+
+        options.Cookie.Name = "Portail3R.Auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+            ? CookieSecurePolicy.SameAsRequest
+            : CookieSecurePolicy.Always;
+
+        options.SlidingExpiration = true;
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    });
+
+builder.Services.AddAuthorization();
+builder.Services.AddCascadingAuthenticationState();
+
+// Services de l’application
 builder.Services.AddSingleton<ActivityService>();
 builder.Services.AddScoped<ActiviteRepository>();
 builder.Services.AddScoped<AdministrateurRepository>();
 builder.Services.AddScoped<InscriptionRepository>();
-builder.Services.Configure<MailjetOptions>(builder.Configuration.GetSection("Mailjet"));
+
+builder.Services.Configure<MailjetOptions>(
+    builder.Configuration.GetSection("Mailjet"));
+
 builder.Services.AddScoped<MailjetEmailService>();
+
 builder.Services.AddHttpClient<AdressesToCoordsService>(client =>
 {
     client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");
     client.DefaultRequestHeaders.UserAgent.ParseAdd("Portail3R/1.0");
 });
 
-// Service Google Maps
-builder.Services.AddBlazorGoogleMaps("AIzaSyCIAEQSi9DmQNZ8R-hk-ZBh3-GYU-r3lZk");
+// Google Maps : configure la clé dans les secrets du projet.
+var googleMapsApiKey = builder.Configuration["GoogleMaps:ApiKey"]
+    ?? throw new InvalidOperationException(
+        "La clé GoogleMaps:ApiKey est introuvable dans la configuration.");
 
-// Ajout du contexte BD
+builder.Services.AddBlazorGoogleMaps(googleMapsApiKey);
+
+// Base de données
 var connectionString =
     builder.Configuration.GetConnectionString("EngagementCitoyen")
     ?? throw new InvalidOperationException(
@@ -47,34 +79,101 @@ builder.Services.AddDbContextFactory<EngagementCitoyenDbContext>(options =>
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Pipeline HTTP
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
     app.UseHsts();
 }
 
+// En production, assure-toi que le site est servi en HTTPS.
 // app.UseHttpsRedirection();
+
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
 
+// Connexion administrateur
+app.MapPost("/auth/connexion", async (
+    HttpContext http,
+    IAntiforgery antiforgery,
+    AdministrateurRepository administrateurs) =>
+{
+    await antiforgery.ValidateRequestAsync(http);
+
+    var formulaire = await http.Request.ReadFormAsync();
+    var courriel = formulaire["courriel"].ToString().Trim();
+    var motDePasse = formulaire["motDePasse"].ToString();
+
+    var administrateur =
+        await administrateurs.AuthentifierAdministrateurAsync(
+            courriel,
+            motDePasse);
+
+    if (administrateur is null)
+    {
+        return Results.Redirect("/connexion-admin?erreur=1");
+    }
+
+    var claims = new[]
+    {
+        new Claim(
+            ClaimTypes.NameIdentifier,
+            administrateur.IdAdministrateur.ToString()),
+        new Claim(ClaimTypes.Name, administrateur.Courriel),
+        new Claim(ClaimTypes.Role, administrateur.Role),
+        new Claim("prenom", administrateur.Prenom),
+        new Claim("nom", administrateur.Nom)
+    };
+
+    var identite = new ClaimsIdentity(
+        claims,
+        CookieAuthenticationDefaults.AuthenticationScheme);
+
+    var utilisateur = new ClaimsPrincipal(identite);
+
+    await http.SignInAsync(
+        CookieAuthenticationDefaults.AuthenticationScheme,
+        utilisateur);
+
+    return Results.LocalRedirect("/admin");
+});
+
+// Déconnexion
+app.MapPost("/auth/deconnexion", async (
+    HttpContext http,
+    IAntiforgery antiforgery) =>
+{
+    await antiforgery.ValidateRequestAsync(http);
+
+    await http.SignOutAsync(
+        CookieAuthenticationDefaults.AuthenticationScheme);
+
+    return Results.LocalRedirect("/");
+}).RequireAuthorization();
+
+// Pages Razor
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
-// test
-app.MapGet("/test-bd", async (
-    IDbContextFactory<EngagementCitoyenDbContext> contextFactory) =>
- {
-     await using var dbContext =
-         await contextFactory.CreateDbContextAsync();
+// Vérification de la base de données, disponible seulement en développement
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/test-bd", async (
+        IDbContextFactory<EngagementCitoyenDbContext> contextFactory) =>
+    {
+        await using var dbContext =
+            await contextFactory.CreateDbContextAsync();
 
-     var connexionReussie =
-         await dbContext.Database.CanConnectAsync();
+        var connexionReussie =
+            await dbContext.Database.CanConnectAsync();
 
-     return connexionReussie
-         ? Results.Ok("Connexion MySQL réussie!")
-         : Results.Problem("Impossible de joindre MySQL.");
- });
+        return connexionReussie
+            ? Results.Ok("Connexion MySQL réussie!")
+            : Results.Problem("Impossible de joindre MySQL.");
+    });
+}
 
 app.Run();
