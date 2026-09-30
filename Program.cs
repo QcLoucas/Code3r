@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Portail3R.Components;
 using Portail3R.Data;
 using Portail3R.Services;
+using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -76,6 +77,7 @@ builder.Services.AddDbContextFactory<EngagementCitoyenDbContext>(options =>
             maxRetryCount: 5,
             maxRetryDelay: TimeSpan.FromSeconds(10),
             errorNumbersToAdd: null)));
+
 
 var app = builder.Build();
 

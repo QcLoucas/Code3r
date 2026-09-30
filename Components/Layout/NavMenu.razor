@@ -17,16 +17,30 @@
     </button>
 
     <div @ref="menuElement"
-            class="floating-menu-panel @(IsOpen ? "floating-menu-panel-open" : "floating-menu-panel-closed") menu bg-dark text-white rounded-5 ms-3">
+         class="floating-menu-panel @(IsOpen ? "floating-menu-panel-open" : "floating-menu-panel-closed") menu bg-dark text-white rounded-5 ms-3">
         <div class="row flex-column gap-4 h1 fw-bold me-1">
             <div class="col-auto">
-                <a class="text-white text-decoration-none" href="/activites">Liste d'activité</a>
+                <a class="text-white text-decoration-none" href="/activites">
+                    Liste d'activité
+                </a>
             </div>
+
             <div class="col-auto">
-                <a class="text-white text-decoration-none" href="/carte" >Carte Interactive</a>
+                <a class="text-white text-decoration-none" href="/carte">
+                    Carte Interactive
+                </a>
             </div>
+
             <div class="col-auto">
-                <a class="text-white text-decoration-none" href="/calendrier" >Calendrier</a>
+                <a class="text-white text-decoration-none" href="/calendrier">
+                    Calendrier
+                </a>
+            </div>
+
+            <div class="col-auto">
+                <a class="text-white text-decoration-none" href="/connexion-admin">
+                    Connexion administrateur
+                </a>
             </div>
         </div>
     </div>

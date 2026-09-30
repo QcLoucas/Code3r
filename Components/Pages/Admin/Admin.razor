@@ -4,6 +4,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Forms
 
+
 @page "/admin"
 @layout OtherLayout
 
@@ -279,8 +280,21 @@
             imageUrl = await SaveImageAsync(selectedImage);
 
             // Enregistre l'activite dans la base de donnees par l'intermediaire du repository.
-            await Activites.AjouterAsync(nom, description, debut, fin, adresse, nombreParticipants.Value, imageUrl);
-            successMessage = "L'activité a été ajoutée avec succès.";
+            var activite = new Activite
+            {
+                Nom = nom,
+                Description = description,
+                DateHeureDebut = debut,
+                DateHeureFin = fin,
+                Lieu = adresse,
+                NombrePlaces = (uint)nombreParticipants.Value,
+                UrlImage = imageUrl
+            };
+
+// Ajout dans la base de données
+await Activites.AjouterAsync(activite, 1);
+
+successMessage = "L'activité a été ajoutée avec succès.";
 
             // Ferme le modal uniquement apres une insertion reussie.
             await JS.InvokeVoidAsync("activityModalInterop.close", "activityCreationModal");

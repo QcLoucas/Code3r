@@ -150,8 +150,4 @@ public sealed class ActiviteRepository(
             throw new InvalidOperationException("Le statut est invalide.");
     }
 
-    internal async Task AjouterAsync(string nom, string description, DateTime debut, DateTime fin, string adresse, int value, string imageUrl)
-    {
-        throw new NotImplementedException();
-    }
 }
