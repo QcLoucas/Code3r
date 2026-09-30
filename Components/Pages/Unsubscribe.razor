@@ -1,4 +1,4 @@
-@page "/unsubscribe/{InscriptionToken:long}"
+@page "/unsubscribe/{InscriptionToken}"
 @layout OtherLayout
 
 @using Portail3R.Data
@@ -13,14 +13,14 @@
 
 @code {
     [Parameter]
-    public long InscriptionToken { get; set; }
+    public string? InscriptionToken { get; set; }
 
     private string message = "Traitement en cours...";
 
     protected override async Task OnInitializedAsync()
     {
-        message = InscriptionToken <= 0
+        message = string.IsNullOrWhiteSpace(InscriptionToken)
             ? "Le lien de désinscription est invalide."
-            : await InscriptionRepository.DesinscrireAsync((uint)InscriptionToken);
+            : await InscriptionRepository.DesinscrireAsync(InscriptionToken);
     }
 }

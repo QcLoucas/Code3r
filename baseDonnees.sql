@@ -88,6 +88,7 @@ CREATE TABLE inscription
     id_inscription   INT UNSIGNED AUTO_INCREMENT,
     id_citoyen       INT UNSIGNED NOT NULL,
     id_activite      INT UNSIGNED NOT NULL,
+    token_desinscription VARCHAR(64) NOT NULL,
     date_inscription DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     statut           ENUM('confirmee', 'annulee')
                      NOT NULL DEFAULT 'confirmee',
@@ -96,6 +97,7 @@ CREATE TABLE inscription
                       ON UPDATE CURRENT_TIMESTAMP(6),
 
     CONSTRAINT pk_inscription PRIMARY KEY (id_inscription),
+    CONSTRAINT uq_inscription_token_desinscription UNIQUE (token_desinscription),
     CONSTRAINT fk_inscription_citoyen
         FOREIGN KEY (id_citoyen)
         REFERENCES citoyen(id_citoyen),

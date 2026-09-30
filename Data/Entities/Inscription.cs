@@ -11,6 +11,8 @@ public partial class Inscription
 
     public uint IdActivite { get; set; }
 
+    public string TokenDesinscription { get; set; } = null!;
+
     public DateTime DateInscription { get; set; }
 
     public string Statut { get; set; } = null!;

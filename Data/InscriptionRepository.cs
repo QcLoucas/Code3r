@@ -1,11 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Portail3R.Data.Entities;
+using System.Security.Cryptography;
 
 namespace Portail3R.Data;
 
 public sealed record RegistrationResult(
     bool IsNewRegistration,
-    uint InscriptionToken,
+    string InscriptionToken,
     string RecipientEmail,
     string ActivityName,
     string? ActivityDescription,
@@ -62,6 +63,7 @@ public class InscriptionRepository
             {
                 IdCitoyen = idCitoyen,
                 IdActivite = idActivite,
+                TokenDesinscription = CreateUnsubscribeToken(),
                 Statut = "confirmee",
                 DateInscription = DateTime.Now
             };
@@ -141,7 +143,7 @@ public class InscriptionRepository
 
                 return new RegistrationResult(
                     false,
-                    inscription.IdInscription,
+                    inscription.TokenDesinscription,
                     citoyen.Courriel,
                     activite.Nom,
                     activite.Description,
@@ -166,6 +168,7 @@ public class InscriptionRepository
                 {
                     IdCitoyen = citoyen.IdCitoyen,
                     IdActivite = idActivite,
+                    TokenDesinscription = CreateUnsubscribeToken(),
                     Statut = "confirmee",
                     DateInscription = DateTime.Now
                 };
@@ -177,7 +180,7 @@ public class InscriptionRepository
 
             return new RegistrationResult(
                 true,
-                inscription.IdInscription,
+                inscription.TokenDesinscription,
                 citoyen.Courriel,
                 activite.Nom,
                 activite.Description,
@@ -224,13 +227,13 @@ public class InscriptionRepository
         return "Vous etes desinscrit de cette activité!";
     }
 
-    public async Task<string> DesinscrireAsync(uint idInscription)
+    public async Task<string> DesinscrireAsync(string tokenDesinscription)
     {
         await using var context =
             await _contextFactory.CreateDbContextAsync();
 
         var inscription = await context.Inscriptions
-            .FirstOrDefaultAsync(i => i.IdInscription == idInscription);
+            .FirstOrDefaultAsync(i => i.TokenDesinscription == tokenDesinscription);
 
         if (inscription is null)
         {
@@ -247,6 +250,12 @@ public class InscriptionRepository
         await context.SaveChangesAsync();
 
         return "Vous êtes désinscrit de cette activité!";
+    }
+
+    private static string CreateUnsubscribeToken()
+    {
+        return Convert.ToHexString(RandomNumberGenerator.GetBytes(32))
+            .ToLowerInvariant();
     }
 }
 

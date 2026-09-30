@@ -183,6 +183,7 @@ public partial class EngagementCitoyenDbContext : DbContext
             entity.HasIndex(e => new { e.IdActivite, e.Statut }, "ix_inscription_activite_statut");
 
             entity.HasIndex(e => new { e.IdCitoyen, e.IdActivite }, "uq_inscription_citoyen_activite").IsUnique();
+            entity.HasIndex(e => e.TokenDesinscription, "uq_inscription_token_desinscription").IsUnique();
 
             entity.Property(e => e.IdInscription).HasColumnName("id_inscription");
             entity.Property(e => e.DateAnnulation)
@@ -199,6 +200,10 @@ public partial class EngagementCitoyenDbContext : DbContext
                 .HasColumnName("date_modification");
             entity.Property(e => e.IdActivite).HasColumnName("id_activite");
             entity.Property(e => e.IdCitoyen).HasColumnName("id_citoyen");
+            entity.Property(e => e.TokenDesinscription)
+                .HasMaxLength(64)
+                .IsRequired()
+                .HasColumnName("token_desinscription");
             entity.Property(e => e.Statut)
                 .HasDefaultValueSql("'confirmee'")
                 .HasColumnType("enum('confirmee','annulee')")
