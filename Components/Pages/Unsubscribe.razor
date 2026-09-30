@@ -1,0 +1,26 @@
+@page "/unsubscribe/{InscriptionToken:long}"
+@layout OtherLayout
+
+@using Portail3R.Data
+@inject InscriptionRepository InscriptionRepository
+
+<PageTitle>Désinscription</PageTitle>
+
+<section class="container py-5 text-center">
+    <h1>Désinscription</h1>
+    <p class="mt-4">@message</p>
+</section>
+
+@code {
+    [Parameter]
+    public long InscriptionToken { get; set; }
+
+    private string message = "Traitement en cours...";
+
+    protected override async Task OnInitializedAsync()
+    {
+        message = InscriptionToken <= 0
+            ? "Le lien de désinscription est invalide."
+            : await InscriptionRepository.DesinscrireAsync((uint)InscriptionToken);
+    }
+}

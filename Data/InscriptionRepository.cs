@@ -5,6 +5,7 @@ namespace Portail3R.Data;
 
 public sealed record RegistrationResult(
     bool IsNewRegistration,
+    uint InscriptionToken,
     string RecipientEmail,
     string ActivityName,
     string? ActivityDescription,
@@ -101,80 +102,90 @@ public class InscriptionRepository
         string courriel)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
-        await using var transaction = await context.Database.BeginTransactionAsync();
+        var executionStrategy = context.Database.CreateExecutionStrategy();
 
-        courriel = courriel.Trim().ToLowerInvariant();
-
-        var activite = await context.Activites
-            .FirstOrDefaultAsync(a => a.IdActivite == idActivite)
-            ?? throw new InvalidOperationException("L'activité demandée est introuvable.");
-
-        var citoyen = await context.Citoyens
-            .FirstOrDefaultAsync(c => c.Courriel == courriel);
-
-        if (citoyen is null)
+        return await executionStrategy.ExecuteAsync(async () =>
         {
-            citoyen = new Citoyen
+            await using var transaction = await context.Database.BeginTransactionAsync();
+
+            courriel = courriel.Trim().ToLowerInvariant();
+
+            var activite = await context.Activites
+                .FirstOrDefaultAsync(a => a.IdActivite == idActivite)
+                ?? throw new InvalidOperationException("L'activité demandée est introuvable.");
+
+            var citoyen = await context.Citoyens
+                .FirstOrDefaultAsync(c => c.Courriel == courriel);
+
+            if (citoyen is null)
             {
-                Prenom = prenom.Trim(),
-                Nom = nom.Trim(),
-                Courriel = courriel
-            };
+                citoyen = new Citoyen
+                {
+                    Prenom = prenom.Trim(),
+                    Nom = nom.Trim(),
+                    Courriel = courriel
+                };
 
-            context.Citoyens.Add(citoyen);
+                context.Citoyens.Add(citoyen);
+                await context.SaveChangesAsync();
+            }
+
+            var inscription = await context.Inscriptions
+                .FirstOrDefaultAsync(i =>
+                    i.IdCitoyen == citoyen.IdCitoyen &&
+                    i.IdActivite == idActivite);
+
+            if (inscription is not null && inscription.Statut == "confirmee")
+            {
+                await transaction.CommitAsync();
+
+                return new RegistrationResult(
+                    false,
+                    inscription.IdInscription,
+                    citoyen.Courriel,
+                    activite.Nom,
+                    activite.Description,
+                    activite.DateHeureDebut,
+                    activite.DateHeureFin,
+                    activite.Lieu,
+                    "Vous êtes déjà inscrit à cette activité!");
+            }
+
+            var message = "Vous êtes maintenant inscrit à cette activité!";
+
+            if (inscription is not null && inscription.Statut == "annulee")
+            {
+                inscription.Statut = "confirmee";
+                inscription.DateAnnulation = null;
+                inscription.DateInscription = DateTime.Now;
+                message = "Vous êtes maintenant réinscrit à cette activité!";
+            }
+            else
+            {
+                inscription = new Inscription
+                {
+                    IdCitoyen = citoyen.IdCitoyen,
+                    IdActivite = idActivite,
+                    Statut = "confirmee",
+                    DateInscription = DateTime.Now
+                };
+                context.Inscriptions.Add(inscription);
+            }
+
             await context.SaveChangesAsync();
-        }
+            await transaction.CommitAsync();
 
-        var inscription = await context.Inscriptions
-            .FirstOrDefaultAsync(i =>
-                i.IdCitoyen == citoyen.IdCitoyen &&
-                i.IdActivite == idActivite);
-
-        if (inscription is not null && inscription.Statut == "confirmee")
-        {
             return new RegistrationResult(
-                false,
+                true,
+                inscription.IdInscription,
                 citoyen.Courriel,
                 activite.Nom,
                 activite.Description,
                 activite.DateHeureDebut,
                 activite.DateHeureFin,
                 activite.Lieu,
-                "Vous êtes déjà inscrit à cette activité!");
-        }
-
-        var message = "Vous êtes maintenant inscrit à cette activité!";
-
-        if (inscription is not null && inscription.Statut == "annulee")
-        {
-            inscription.Statut = "confirmee";
-            inscription.DateAnnulation = null;
-            inscription.DateInscription = DateTime.Now;
-            message = "Vous êtes maintenant réinscrit à cette activité!";
-        }
-        else
-        {
-            context.Inscriptions.Add(new Inscription
-            {
-                IdCitoyen = citoyen.IdCitoyen,
-                IdActivite = idActivite,
-                Statut = "confirmee",
-                DateInscription = DateTime.Now
-            });
-        }
-
-        await context.SaveChangesAsync();
-        await transaction.CommitAsync();
-
-        return new RegistrationResult(
-            true,
-            citoyen.Courriel,
-            activite.Nom,
-            activite.Description,
-            activite.DateHeureDebut,
-            activite.DateHeureFin,
-            activite.Lieu,
-            message);
+                message);
+        });
     }
 
     // Désinscrit un citoyen d'une activité.
@@ -211,6 +222,31 @@ public class InscriptionRepository
         await context.SaveChangesAsync();
 
         return "Vous etes desinscrit de cette activité!";
+    }
+
+    public async Task<string> DesinscrireAsync(uint idInscription)
+    {
+        await using var context =
+            await _contextFactory.CreateDbContextAsync();
+
+        var inscription = await context.Inscriptions
+            .FirstOrDefaultAsync(i => i.IdInscription == idInscription);
+
+        if (inscription is null)
+        {
+            return "Introuvable!";
+        }
+
+        if (inscription.Statut == "annulee")
+        {
+            return "L'activité est déjà annulée!";
+        }
+
+        inscription.Statut = "annulee";
+        inscription.DateAnnulation = DateTime.Now;
+        await context.SaveChangesAsync();
+
+        return "Vous êtes désinscrit de cette activité!";
     }
 }
 
