@@ -8,7 +8,7 @@
 
 <PageTitle>Accueil</PageTitle>
 
-<section class="vh-100">
+<section class="container min-vh-100">
     @if (prochainesActivites == null)
     {
         <p class="text-center"><em>Chargement des activités...</em></p>
@@ -19,30 +19,40 @@
     }
     else
     {
-        <!-- Sélecteur de dates -->
-        <div class="d-flex flex-column">
-            @foreach (var activite in prochainesActivites)
-            {
-                <span class="@(activite.IdActivite == selectedActivite?.IdActivite ? "h2 fw-bold text-decoration-underline" : "h3 text-secondary")"
-                    style="cursor: pointer;"
-                    @onclick="() => SelectionnerActivite(activite)">
-                    @activite.DateHeureDebut.ToString("dd MMM", new System.Globalization.CultureInfo("fr-CA"))
-                </span>
-            }
-        </div>
+        <div class="row g-4 align-items-center">
 
-        <!-- Carte de l'activité sélectionnée -->
-        @if (selectedActivite != null)
-        {
-            @if (selectedActivite.UrlImage == null)
-            {
-                <img src="/images/Logo-V3R-carre-2022.svg" class="card-img-top rounded-top-4" alt="..." height="200px">
-            }
-            else
-            {
-                <img src="/images/activite/@selectedActivite.UrlImage" class="card-img-top rounded-top-4" alt="Aucune image enregistrée" height="200px">
-            }
-        }   
+            <!-- Sélecteur de dates -->
+            <div class="col-12 col-md-4">
+                <div class="d-flex justify-content-around">
+                    @foreach (var activite in prochainesActivites)
+                    {
+                        <span class="@(activite.IdActivite == selectedActivite?.IdActivite ? "h2 fw-bold text-decoration-underline" : "h3 text-secondary")"
+                              style="cursor: pointer;"
+                              @onclick="() => SelectionnerActivite(activite)">
+                            @activite.DateHeureDebut.ToString("dd MMM", new System.Globalization.CultureInfo("fr-CA"))
+                        </span>
+                    }
+                </div>
+            </div>
+
+            <!-- Image de l'activité sélectionnée -->
+            <div class="col-12 col-md-8 text-center bg-white rounded-5 p-4">
+                @if (selectedActivite != null)
+                {
+                    <h2 class="fw-bold mb-3">@selectedActivite.Nom</h2>
+
+                    @if (string.IsNullOrEmpty(selectedActivite.UrlImage))
+                    {
+                        <img src="/images/Logo-V3R-carre-2022.svg" class="img-fluid" style="max-width: 300px;" alt="Logo de la Ville de Trois-Rivières">
+                    }
+                    else
+                    {
+                        <img src="/images/activite/@selectedActivite.UrlImage" class="img-fluid" style="max-width: 300px;" alt="Image de l'activité">
+                    }
+                }
+            </div>
+
+        </div>
     }
 </section>
 
