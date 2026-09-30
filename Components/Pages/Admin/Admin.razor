@@ -34,6 +34,81 @@
 </button>
 </div>
 
+<div class="container mt-4">
+
+    <h2>Gestion des activités</h2>
+
+    @if (!string.IsNullOrEmpty(listeError))
+    {
+        <div class="alert alert-danger">
+            @listeError
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(actionMessage))
+    {
+        <div class="alert alert-success">
+            @actionMessage
+        </div>
+    }
+
+    @if (activites.Count == 0)
+    {
+        <p>Aucune activité trouvée.</p>
+    }
+    else
+    {
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Date</th>
+                    <th>Lieu</th>
+                    <th>Places</th>
+                    <th>Statut</th>
+                    <th></th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @foreach (var activite in activites)
+                {
+                    <tr>
+                        <td>@activite.Nom</td>
+
+                        <td>
+                            @activite.DateHeureDebut.ToString("dd/MM/yyyy HH:mm")
+                        </td>
+
+                        <td>@activite.Lieu</td>
+
+                        <td>@activite.NombrePlaces</td>
+
+                        <td>@activite.Statut</td>
+
+                        <td>
+                            <button class="btn btn-danger btn-sm"
+                                    disabled="@(activite.Statut == "annulee")"
+                                    @onclick="() => AnnulerActivite(activite.IdActivite)">
+                                
+                                @(activite.Statut == "annulee"
+                                    ? "Annulée"
+                                    : "Annuler")
+                            </button>
+                        </td>
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+    }
+
+</div>
+
+
+
 <div class="modal fade" id="emailTestModal" tabindex="-1" aria-labelledby="emailTestModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -184,6 +259,12 @@
     private string? emailError;
     private string? emailSuccess;
     private bool isSendingEmail;
+
+    private List<Activite> activites = [];
+
+    private string? listeError;
+
+    private string? actionMessage;
 
     // Date minimale autorisee par les champs de date du formulaire.
     private string DateMin => DateTime.Today.ToString("yyyy-MM-dd");
@@ -390,6 +471,43 @@ successMessage = "L'activité a été ajoutée avec succès.";
         await image.CopyToAsync(fileStream);
 
         return $"{filename}";
+    }
+
+    private async Task ChargerActivites()
+{
+    try
+    {
+        activites = await Activites.ObtenirToutesAsync();
+        listeError = null;
+    }
+    catch (Exception ex)
+    {
+        listeError = 
+            "Impossible de charger les activités : " + ex.Message;
+    }
+}
+
+
+    private async Task AnnulerActivite(uint idActivite)
+    {
+        try
+        {
+            await Activites.AnnulerAsync(idActivite);
+
+            actionMessage = "L'activité a été annulée.";
+
+            await ChargerActivites();
+        }
+        catch (Exception ex)
+        {
+            listeError =
+                "Impossible d'annuler l'activité : " + ex.Message;
+        }
+    }
+
+        protected override async Task OnInitializedAsync()
+    {
+        await ChargerActivites();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
