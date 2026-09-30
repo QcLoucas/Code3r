@@ -1,5 +1,6 @@
 @page "/activites"
 
+@using System.Globalization
 @using Portail3R.Data.Entities
 @using Microsoft.EntityFrameworkCore
 @using Portail3R.Data
@@ -8,98 +9,267 @@
 
 <!-- Liste activités -->
 <section id="section2">
-        <h1 class="titre ps-5 w-100 mb-5 p-3 mx-auto">Toutes nos activités</h1>
-        <input type="search" class="form-control w-50 mx-auto mb-5" placeholder="Rechercher une activité..." @bind="searchTerm" @bind:event="oninput" />
-        <div class="d-flex justify-content-around flex-wrap gap-3">
-        <button class="btn btn-primary mb-5" @onclick="AffichageCalendrier">dates</button>
-        <button class="btn btn-primary mb-5" @onclick="AffichageEmplacement">Emplacement</button>
-        <button class="btn btn-primary mb-5" @onclick="AffichageInterets">Interets</button>
-                <button class="btn btn-primary mb-5" @onclick="AffichagePublic">public</button>
-        </div>
-    <div class="d-flex justify-content-around flex-wrap gap-3" >
-    @if (activites == null)
-    {
-        <p><em>Il n'y a aucune activité à afficher.</em></p>
-    }
-    else{
-        @foreach (var activity in activites)
-        {
-            @if (string.IsNullOrEmpty(searchTerm) || activity.Nom.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+    <h1 class="titre ps-5 w-100 mb-5 p-3 mx-auto">Toutes nos activités</h1>
+
+    <input type="search" class="form-control w-50 mx-auto mb-5" placeholder="Rechercher une activité..." @bind="searchTerm" @bind:event="oninput" />
+
+    <div class="d-flex justify-content-around flex-wrap gap-3">
+
+        <div class="position-relative mb-5">
+            <button class="btn btn-primary" @onclick="AffichageCalendrier">
+                Dates
+            </button>
+
+            @if (calendrierOuvert)
             {
-                <div class="rounded-4 bg-white shadow-lg mb-3" style="width: 23rem;">
-            @if (activity.UrlImage == null){
-            <img src="/images/Logo-V3R-carre-2022.svg" class="card-img-top rounded-top-4" alt="..." height="200px">
-            }
-            else{
-            <img src="/images/activite/@activity.UrlImage" class="card-img-top rounded-top-4" alt="Aucune image enrigistrée" height="200px" onerror="this.onerror=null; this.src='/images/Logo-V3R-carre-2022.svg';">
-            }
+                <div class="card shadow p-3 position-absolute top-100 start-0 mt-2" style="z-index:10; width:18rem;">
+                    <label class="form-label mb-1">Entre le</label>
+                    <input type="date" class="form-control mb-2" @bind="date1Calendrier" />
 
-                <div class="text-center pt-4">
-                    <h5 class="text-secondary mb-0">dans 30 jours</h5>
-                    <h4 class="fw-bold">@activity.Nom</h4>
-                    <p class="mb-5">
-                        @(activity.Description?.Length > 50
-                            ? activity.Description[..50] + "..."
-                            : activity.Description ?? "")
-                    </p>
-                    
-                    <div class="d-flex align-items-center justify-content-around bg-primary-subtle rounded-bottom-4">
-                        <div class="px-2 col py-4">
-                            <h5>Places disponibles</h5>
-                            <h4 class="fw-bold">@(@activity.NombrePlaces-(activity.Inscriptions?.Count ?? 0))/@activity.NombrePlaces</h4>
-                        </div>
+                    <label class="form-label mb-1">Et le</label>
+                    <input type="date" class="form-control mb-3" @bind="date2Calendrier" />
 
-                        @if ((@activity.NombrePlaces-(activity.Inscriptions?.Count ?? 0)) <= 0){
-                            <div class="px-2 col py-4 btn disabled rounded-0">
-                                <a href="@($"/register/{activity.IdActivite}")" class="h5 text-decoration-none fst-italic">aucune place restante</a>
-                            </div>
-                        } 
-                        else{
+                    <button class="btn btn-outline-secondary btn-sm" @onclick="ReinitialiserDates">Réinitialiser</button>
+                </div>
+            }
+        </div>
+        <div class="position-relative mb-5">
+            <button class="btn btn-primary" @onclick="AffichageEmplacement">
+                Emplacement
+            </button>
+
+            @if (emplacementOuvert)
+            {
+                <div class="card shadow p-3 position-absolute top-100 start-0 mt-2" style="z-index:10; width:18rem;">
+                    <label class="form-label mb-1">Distance maximum de votre domicile (en km)</label>
+                    <input type="number" class="form-control mb-2" @bind="rayonDistance" />
+
+                    <label class="form-label mb-1">Adresse</label>
+                    <input type="text" class="form-control mb-2" @bind="adresse" />
+
+                    @if (!string.IsNullOrEmpty(erreurEmplacement))
+                    {
+                        <div class="text-danger small mb-2">@erreurEmplacement</div>
+                    }
+
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-outline-secondary btn-sm" @onclick="FiltrerParEmplacement">Filtrer</button>
+                        <button class="btn btn-outline-secondary btn-sm" @onclick="ReinitialiserEmplacement">Réinitialiser</button>
+                    </div>
+                </div>
+            }
+        </div>
+                <div class="position-relative mb-5">
+            <button class="btn btn-primary" @onclick="AffichageInterets">
+                    Interets
+            </button>
+
+            @if (interetsOuvert)
+            {
+                <div class="card shadow p-3 position-absolute top-100 start-0 mt-2" style="z-index:10; width:18rem;">
+                </div>
+            }
+        </div>
+                <div class="position-relative mb-5">
+            <button class="btn btn-primary" @onclick="AffichagePublic">
+                public
+            </button>
+
+            @if (publicOuvert)
+            {
+                <div class="card shadow p-3 position-absolute top-100 start-0 mt-2" style="z-index:10; width:18rem;">
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="d-flex align-items-stretch justify-content-around flex-wrap gap-3">
+        @if (!activites.Any())
+        {
+            <p><em>Il n'y a aucune activité à afficher.</em></p>
+        }
+        else if (!ActivitesFiltrees.Any())
+        {
+            <p><em>Aucune activité ne correspond à vos critères.</em></p>
+        }
+        else
+        {
+            @foreach (var activity in ActivitesFiltrees)
+            {
+                var jours = (activity.DateHeureDebut.Date - DateTime.Today).Days;
+                var placesRestantes = activity.NombrePlaces - (activity.Inscriptions?.Count ?? 0);
+
+                <div class="d-flex flex-column rounded-4 bg-white shadow-lg mb-3" style="width: 23rem;">
+                    @if (activity.UrlImage == null)
+                    {
+                        <img src="/images/Logo-V3R-carre-2022.svg" class="card-img-top rounded-top-4" alt="..." height="200px">
+                    }
+                    else
+                    {
+                        <img src="/images/activite/@activity.UrlImage" class="card-img-top rounded-top-4" alt="Aucune image enrigistrée" height="200px" onerror="this.onerror=null; this.src='/images/Logo-V3R-carre-2022.svg';">
+                    }
+
+                    <div class="text-center pt-4 d-flex flex-column flex-grow-1">
+                        <h5 class="text-secondary mb-0">
+                            @(jours > 0 ? $"dans {jours} jours" : jours == 0 ? "aujourd'hui" : "terminée")
+                        </h5>
+                        <h4 class="fw-bold">@activity.Nom</h4>
+                        <p class="mb-5">
+                            @(activity.Description?.Length > 50
+                                ? activity.Description[..50] + "..."
+                                : activity.Description ?? "")
+                        </p>
+
+                        <div class="d-flex align-items-center justify-content-around bg-primary-subtle rounded-bottom-4 mt-auto">
                             <div class="px-2 col py-4">
-                                <a href="@($"/register/{activity.IdActivite}")" class="btn btn-success h5 fw-bold text-decoration-none p-3">S'inscrire</a>
+                                <h5>Places disponibles</h5>
+                                <h4 class="fw-bold">@placesRestantes/@activity.NombrePlaces</h4>
                             </div>
-                        }
 
-                        <div class="px-2 col py-4 h-100">
-                            <h5 class="">12 déc. 2026</h5>
-                            <h5 class="fw-bold">15h30</h5>
+                            @if (placesRestantes <= 0)
+                            {
+                                <div class="px-2 col py-4 btn disabled rounded-0">
+                                    <a href="@($"/register/{activity.IdActivite}")" class="h5 text-decoration-none fst-italic">aucune place restante</a>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="px-2 col py-4">
+                                    <a href="@($"/register/{activity.IdActivite}")" class="btn btn-success h5 fw-bold text-decoration-none p-3">S'inscrire</a>
+                                </div>
+                            }
+
+                            <div class="px-2 col py-4 h-100">
+                                <h5>@activity.DateHeureDebut.ToString("d MMM yyyy", fr)</h5>
+                                <h5 class="fw-bold">@activity.DateHeureDebut.ToString("HH'h'mm")</h5>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-            } 
+            }
         }
-    }
-        </div>
+    </div>
 </section>
 
-    @code {
-    // Généré la liste des inscriptions pour chaque activités
-    private List<Activite> activites = new();
+@code {
+private List<Activite> activites = new();
+private string searchTerm = "";
+private string adresse = "";
+private int? rayonDistance;
+private bool calendrierOuvert;
+private bool emplacementOuvert;
+private bool interetsOuvert;
+private bool publicOuvert;
+private DateTime? date1Calendrier;
+private DateTime? date2Calendrier;
+private static readonly CultureInfo fr = new("fr-CA");
+private string? erreurEmplacement;
+private double? origineLat;
+private double? origineLon;
+private int? rayonActif;
 
-    protected override async Task OnInitializedAsync()
-    {
-        using var context = DbFactory.CreateDbContext();
-        
-        activites = await context.Activites
-            .Include(a => a.Inscriptions)
-            .ToListAsync();
-    }
-    private void AffichageCalendrier()
-    {
+// Initialisation des inscriptions des activités
+protected override async Task OnInitializedAsync()
+{
+    using var context = DbFactory.CreateDbContext();
+    activites = await context.Activites
+        .Include(a => a.Inscriptions)
+        .ToListAsync();
+}
+// Affichage du menu de chaque bouton de filtre
+private void AffichageCalendrier() => calendrierOuvert = !calendrierOuvert;
+private void AffichageEmplacement() => emplacementOuvert = !emplacementOuvert;
+private void AffichageInterets() => interetsOuvert = !interetsOuvert;
+private void AffichagePublic() => publicOuvert = !publicOuvert;
 
-    }
-    private void AffichageEmplacement()
-    {
-    }
-    private void AffichageInterets()
-    {
-    }
-    private void AffichagePublic()
-    {
-    }
-    // Barre de recherche pour filtrer les activités
-    private string searchTerm = "";
+//mise en place des filtre en temps réel
+private IEnumerable<Activite> ActivitesFiltrees => activites.Where(a =>
+    (string.IsNullOrEmpty(searchTerm) ||
+        a.Nom.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) &&
+    (date1Calendrier is null || a.DateHeureDebut.Date >= date1Calendrier.Value.Date) &&
+    (date2Calendrier is null || a.DateHeureDebut.Date <= date2Calendrier.Value.Date) &&
+    DansLeRayon(a));
+// Vérification des données de filtre emplacement 
+private bool DansLeRayon(Activite a)
+{
+    if (origineLat is null || origineLon is null || rayonActif is null)
+        return true;
 
+    if (!TryParseCoordonnees(a.Coordonnees, out var lat, out var lon))
+        return false;
+
+    return DistanceKm(origineLat.Value, origineLon.Value, lat, lon) <= rayonActif.Value;
 }
 
+// Vérifie que le rayon n'est pas 0, reset si c'est le cas 
+protected void FiltrerParEmplacement()
+{
+    erreurEmplacement = null;
+
+    // Rayon vide ou 0 => on retire le filtre (liste complète)
+    if (rayonDistance is null or <= 0)
+    {
+        ReinitialiserEmplacement();
+        return;
+    }
+
+    if (!TryParseCoordonnees(adresse, out var lat, out var lon))
+    {
+        erreurEmplacement = "Format invalide. Exemple : 46.3432, -72.5477";
+        return;
+    }
+
+    origineLat = lat;
+    origineLon = lon;
+    rayonActif = rayonDistance;
+}
+
+private void ReinitialiserEmplacement()
+{
+    origineLat = null;
+    origineLon = null;
+    rayonActif = null;
+    rayonDistance = null;
+    erreurEmplacement = null;
+}
+
+private static bool TryParseCoordonnees(string? texte, out double lat, out double lon)
+{
+    lat = lon = 0;
+    if (string.IsNullOrWhiteSpace(texte)) return false;
+
+    var t = texte.Replace("(", "").Replace(")", "").Trim();
+    string[] parts;
+
+    if (t.Contains(';'))
+        parts = t.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+    else if (t.Count(c => c == ',') == 1)
+        parts = t.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+    else
+        parts = t.Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+    if (parts.Length != 2) return false;
+
+    var ok = double.TryParse(parts[0].Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out lat)
+          && double.TryParse(parts[1].Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out lon);
+
+    return ok && lat is >= -90 and <= 90 && lon is >= -180 and <= 180;
+}
+// calcul de la distance entre deux points géographiques
+private static double DistanceKm(double lat1, double lon1, double lat2, double lon2)
+{
+    const double rayonTerrestreKm = 6371;
+    var dLat = (lat2 - lat1) * Math.PI / 180;
+    var dLon = (lon2 - lon1) * Math.PI / 180;
+    var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+            Math.Cos(lat1 * Math.PI / 180) * Math.Cos(lat2 * Math.PI / 180) *
+            Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+    return rayonTerrestreKm * 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+}
+
+private void ReinitialiserDates()
+{
+    date1Calendrier = null;
+    date2Calendrier = null;
+}
+}
