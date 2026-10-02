@@ -158,7 +158,8 @@
     {
         await using var context = await DbFactory.CreateDbContextAsync();
         activity = await context.Activites
-            .Include(a => a.Inscriptions)
+            .Include(a => a.Inscriptions
+                .Where(inscription => inscription.Statut == "confirmee"))
             .FirstOrDefaultAsync(a => a.IdActivite == (uint)ActivityId);
 
         if (activity is not null && TryParseCoordinates(activity.Coordonnees, out var activityLatitude, out var activityLongitude))
