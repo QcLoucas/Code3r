@@ -34,4 +34,8 @@ public partial class Activite
     public virtual Administrateur IdAdministrateurNavigation { get; set; } = null!;
 
     public virtual ICollection<Inscription> Inscriptions { get; set; } = new List<Inscription>();
+
+    public virtual ICollection<PivotInteret> PivotInterets { get; set; } = new List<PivotInteret>();
+
+    public virtual ICollection<PivotPublic> PivotPublics { get; set; } = new List<PivotPublic>();
 }

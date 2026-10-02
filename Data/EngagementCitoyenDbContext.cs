@@ -24,6 +24,14 @@ public partial class EngagementCitoyenDbContext : DbContext
 
     public virtual DbSet<JournalAudit> JournalAudits { get; set; }
 
+    public virtual DbSet<Interet> Interets { get; set; }
+
+    public virtual DbSet<PivotInteret> PivotInterets { get; set; }
+
+    public virtual DbSet<Public> Publics { get; set; }
+
+    public virtual DbSet<PivotPublic> PivotPublics { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder
@@ -250,6 +258,74 @@ public partial class EngagementCitoyenDbContext : DbContext
             entity.HasOne(d => d.IdAdministrateurNavigation).WithMany(p => p.JournalAudits)
                 .HasForeignKey(d => d.IdAdministrateur)
                 .HasConstraintName("fk_journal_audit_administrateur");
+        });
+
+        modelBuilder.Entity<Interet>(entity =>
+        {
+            entity.HasKey(e => e.IdInteret).HasName("PRIMARY");
+
+            entity.ToTable("interet");
+
+            entity.Property(e => e.IdInteret).HasColumnName("id_interet");
+            entity.Property(e => e.NomInteret)
+                .HasMaxLength(100)
+                .HasColumnName("nom_interet");
+        });
+
+        modelBuilder.Entity<PivotInteret>(entity =>
+        {
+            entity.HasKey(e => new { e.IdInteret, e.IdActivite }).HasName("PRIMARY");
+
+            entity.ToTable("pivotInterets");
+
+            entity.Property(e => e.IdInteret).HasColumnName("id_interet");
+            entity.Property(e => e.IdActivite).HasColumnName("id_activite");
+
+            entity.HasOne(e => e.Interet)
+                .WithMany(i => i.PivotInterets)
+                .HasForeignKey(e => e.IdInteret)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_id_interet");
+
+            entity.HasOne(e => e.Activite)
+                .WithMany(a => a.PivotInterets)
+                .HasForeignKey(e => e.IdActivite)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_id_activite");
+        });
+
+        modelBuilder.Entity<Public>(entity =>
+        {
+            entity.HasKey(e => e.IdPublic).HasName("PRIMARY");
+
+            entity.ToTable("public");
+
+            entity.Property(e => e.IdPublic).HasColumnName("id_public");
+            entity.Property(e => e.NomPublic)
+                .HasMaxLength(100)
+                .HasColumnName("nom_public");
+        });
+
+        modelBuilder.Entity<PivotPublic>(entity =>
+        {
+            entity.HasKey(e => new { e.IdPublic, e.IdActivite }).HasName("PRIMARY");
+
+            entity.ToTable("pivotPublic");
+
+            entity.Property(e => e.IdPublic).HasColumnName("id_public");
+            entity.Property(e => e.IdActivite).HasColumnName("id_activite");
+
+            entity.HasOne(e => e.Public)
+                .WithMany(p => p.PivotPublics)
+                .HasForeignKey(e => e.IdPublic)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_id_public");
+
+            entity.HasOne(e => e.Activite)
+                .WithMany(a => a.PivotPublics)
+                .HasForeignKey(e => e.IdActivite)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_id_activite_public");
         });
 
         OnModelCreatingPartial(modelBuilder);

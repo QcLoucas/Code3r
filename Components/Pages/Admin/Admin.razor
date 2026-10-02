@@ -1,5 +1,7 @@
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "administrateur")]
+@using Portail3R.Data
 @using Portail3R.Data.Entities
+@using Microsoft.EntityFrameworkCore
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Forms
@@ -13,6 +15,7 @@
 @inject IJSRuntime JS
 @inject ActiviteRepository Activites
 @inject MailjetEmailService Mailjet
+@inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
@@ -238,6 +241,55 @@
                         <label for="Image" class="form-label">Image d'acceuil</label>
                         <InputFile id="Image" class="form-control" OnChange="HandleImageUpload" accept=".png" required/>
                     </div>
+                    <p>Choisir les intérêts et publics de l'activité</p>
+                    <div class="d-flex justify-content-around">
+                    <div class="position-relative mb-5 ">
+                    <button type="button" class="btn btn-primary" @onclick="AffichageInterets">
+                        Intérêts
+                    </button>
+
+                    @if (interetsOuvert)
+                    {
+                        <div class="card shadow p-3 position-absolute top-100 start-0 mt-2" style="z-index:10; width:18rem;">
+                            @foreach (var interet in interets)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox"
+                                           id="admin-interet-@interet.IdInteret"
+                                           checked="@interetsSelectionnes.Contains(interet.IdInteret)"
+                                           @onchange="() => BasculerInteret(interet.IdInteret)" />
+                                    <label class="form-check-label" for="admin-interet-@interet.IdInteret">
+                                        @interet.NomInteret
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+                <div class="position-relative mb-5">
+                    <button type="button" class="btn btn-primary" @onclick="AffichagePublic">
+                        Public
+                    </button>
+
+                    @if (publicOuvert)
+                    {
+                        <div class="card shadow p-3 position-absolute top-100 start-0 mt-2" style="z-index:10; width:18rem;">
+                            @foreach (var publicCible in publics)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox"
+                                           id="admin-public-@publicCible.IdPublic"
+                                           checked="@publicsSelectionnes.Contains(publicCible.IdPublic)"
+                                           @onchange="() => BasculerPublic(publicCible.IdPublic)" />
+                                    <label class="form-check-label" for="admin-public-@publicCible.IdPublic">
+                                        @publicCible.NomPublic
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+                </div>
                 </div>
                 <div class="modal-footer">
                     @if (!string.IsNullOrEmpty(successMessage))
@@ -295,6 +347,14 @@
     private string? passwordHash;
 
     private List<Activite> activites = [];
+    private List<Interet> interets = [];
+    private List<Public> publics = [];
+    private HashSet<uint> interetsSelectionnes = new();
+    private HashSet<uint> publicsSelectionnes = new();
+    private bool calendrierOuvert;
+    private bool emplacementOuvert;
+    private bool interetsOuvert;
+    private bool publicOuvert;
 
     private string? listeError;
 
@@ -403,7 +463,15 @@
                 DateHeureFin = fin,
                 Lieu = adresse,
                 NombrePlaces = (uint)nombreParticipants.Value,
-                UrlImage = imageUrl
+                UrlImage = imageUrl,
+                PivotInterets = interets
+                    .Where(interet => interetsSelectionnes.Contains(interet.IdInteret))
+                    .Select(interet => new PivotInteret { IdInteret = interet.IdInteret })
+                    .ToList(),
+                PivotPublics = publics
+                    .Where(publicCible => publicsSelectionnes.Contains(publicCible.IdPublic))
+                    .Select(publicCible => new PivotPublic { IdPublic = publicCible.IdPublic })
+                    .ToList()
             };
 
 // Ajout dans la base de données
@@ -452,6 +520,8 @@ successMessage = "L'activité a été ajoutée avec succès.";
         dateError = null;
         dbError = null;
         successMessage = null;
+        interetsSelectionnes.Clear();
+        publicsSelectionnes.Clear();
     }
 
     private async Task SendTestEmail()
@@ -550,6 +620,16 @@ successMessage = "L'activité a été ajoutée avec succès.";
 
         protected override async Task OnInitializedAsync()
     {
+            using var context = DbFactory.CreateDbContext();
+            interets = await context.Interets
+                .AsNoTracking()
+                .OrderBy(interet => interet.NomInteret)
+                .ToListAsync();
+            publics = await context.Publics
+                .AsNoTracking()
+                .OrderBy(publicCible => publicCible.NomPublic)
+                .ToListAsync();
+
         await ChargerActivites();
     }
 
@@ -570,6 +650,31 @@ successMessage = "L'activité a été ajoutée avec succès.";
         }
         */
     }
+
+    private void AffichageInterets()
+    {
+        calendrierOuvert = emplacementOuvert = publicOuvert = false;
+        interetsOuvert = !interetsOuvert;
+    }
+
+    private void AffichagePublic()
+    {
+        calendrierOuvert = emplacementOuvert = interetsOuvert = false;
+        publicOuvert = !publicOuvert;
+    }
+
+    private void BasculerInteret(uint idInteret)
+    {
+        if (!interetsSelectionnes.Add(idInteret))
+            interetsSelectionnes.Remove(idInteret);
+    }
+
+    private void BasculerPublic(uint idPublic)
+    {
+        if (!publicsSelectionnes.Add(idPublic))
+            publicsSelectionnes.Remove(idPublic);
+    }
+
 }
 
 <script>

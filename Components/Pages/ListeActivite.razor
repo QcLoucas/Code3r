@@ -59,25 +59,49 @@
                 </div>
             }
         </div>
-                <div class="position-relative mb-5">
+        <div class="position-relative mb-5">
             <button class="btn btn-primary" @onclick="AffichageInterets">
-                    Interets
+                Intérêts
             </button>
 
             @if (interetsOuvert)
             {
                 <div class="card shadow p-3 position-absolute top-100 start-0 mt-2" style="z-index:10; width:18rem;">
+                    @foreach (var interet in interets)
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox"
+                                   id="interet-@interet.IdInteret"
+                                   checked="@interetsSelectionnes.Contains(interet.IdInteret)"
+                                   @onchange="() => BasculerInteret(interet.IdInteret)" />
+                            <label class="form-check-label" for="interet-@interet.IdInteret">
+                                @interet.NomInteret
+                            </label>
+                        </div>
+                    }
                 </div>
             }
         </div>
-                <div class="position-relative mb-5">
+        <div class="position-relative mb-5">
             <button class="btn btn-primary" @onclick="AffichagePublic">
-                public
+                Public
             </button>
 
             @if (publicOuvert)
             {
                 <div class="card shadow p-3 position-absolute top-100 start-0 mt-2" style="z-index:10; width:18rem;">
+                    @foreach (var publicCible in publics)
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox"
+                                   id="public-@publicCible.IdPublic"
+                                   checked="@publicsSelectionnes.Contains(publicCible.IdPublic)"
+                                   @onchange="() => BasculerPublic(publicCible.IdPublic)" />
+                            <label class="form-check-label" for="public-@publicCible.IdPublic">
+                                @publicCible.NomPublic
+                            </label>
+                        </div>
+                    }
                 </div>
             }
         </div>
@@ -111,7 +135,7 @@
 
                     <div class="text-center pt-4 d-flex flex-column flex-grow-1">
                         <h5 class="text-secondary mb-0">
-                            @(jours > 0 ? $"dans {jours} jours" : jours == 0 ? "aujourd'hui" : "terminée")
+                            @(jours > 0 ? $"dans {jours} jours" : jours == 0 ? "aujourd'hui" : "En cours")
                         </h5>
                         <h4 class="fw-bold">@activity.Nom</h4>
                         <p class="mb-5">
@@ -165,6 +189,10 @@
 
 @code {
 private List<Activite> activites = new();
+private List<Interet> interets = new();
+private List<Public> publics = new();
+private HashSet<uint> interetsSelectionnes = new();
+private HashSet<uint> publicsSelectionnes = new();
 private string searchTerm = "";
 private string adresse = "";
 private int? rayonDistance;
@@ -190,14 +218,19 @@ private IEnumerable<Activite> ActivitesAffichees => ActivitesFiltrees
 
 private void ChangerPage(int page) => pageActuelle = page;
 
-// Initialisation des inscriptions des activités
+// Initialisation des inscriptions,publics et interets des activités
 protected override async Task OnInitializedAsync()
 {
     using var context = DbFactory.CreateDbContext();
+    interets = await context.Interets.OrderBy(interet => interet.NomInteret).ToListAsync();
+    publics = await context.Publics.OrderBy(publicCible => publicCible.NomPublic).ToListAsync();
     activites = await context.Activites
         .Include(a => a.Inscriptions.Where(inscription => inscription.Statut == "confirmee"))
+        .Include(a => a.PivotInterets).ThenInclude(pi => pi.Interet)
+        .Include(a => a.PivotPublics).ThenInclude(pp => pp.Public)
         .ToListAsync();
 }
+
 
 // Affichage du menu de chaque bouton de filtre 
 private void AffichageCalendrier()
@@ -224,6 +257,18 @@ private void AffichagePublic()
     publicOuvert = !publicOuvert;
 }
 
+private void BasculerInteret(uint idInteret)
+{
+    if (!interetsSelectionnes.Add(idInteret))
+        interetsSelectionnes.Remove(idInteret);
+}
+
+private void BasculerPublic(uint idPublic)
+{
+    if (!publicsSelectionnes.Add(idPublic))
+        publicsSelectionnes.Remove(idPublic);
+}
+
 
 //mise en place des filtre en temps réel
 private IEnumerable<Activite> ActivitesFiltrees => activites.Where(a =>
@@ -231,6 +276,8 @@ private IEnumerable<Activite> ActivitesFiltrees => activites.Where(a =>
         a.Nom.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) &&
     (date1Calendrier is null || a.DateHeureDebut.Date >= date1Calendrier.Value.Date) &&
     (date2Calendrier is null || a.DateHeureDebut.Date <= date2Calendrier.Value.Date) &&
+    (interetsSelectionnes.Count == 0 || a.PivotInterets.Any(p => interetsSelectionnes.Contains(p.IdInteret))) &&
+    (publicsSelectionnes.Count == 0 || a.PivotPublics.Any(p => publicsSelectionnes.Contains(p.IdPublic))) &&
     DansLeRayon(a) &&
     (a.Statut == "ouverte"));
 // Vérification des données de filtre emplacement 
