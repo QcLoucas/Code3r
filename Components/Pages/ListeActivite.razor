@@ -9,9 +9,9 @@
 
 <!-- Liste activités -->
 <section id="section2">
-    <h1 class="titre ps-5 w-100 mb-5 p-3 mx-auto">Toutes nos activités</h1>
+    <h1 class="titre text-center w-100 mb-5 p-3 mx-auto">Nos activités</h1>
 
-    <input type="search" class="form-control w-50 mx-auto mb-5" placeholder="Rechercher une activité..." @bind="searchTerm" @bind:event="oninput" />
+    <input type="search" class="form-control w-50 mx-auto mb-5 p-3" placeholder="Rechercher une activité..." @bind="searchTerm" @bind:event="oninput" />
 
     <div class="d-flex justify-content-around flex-wrap gap-3">
 
@@ -198,11 +198,32 @@ protected override async Task OnInitializedAsync()
         .Include(a => a.Inscriptions.Where(inscription => inscription.Statut == "confirmee"))
         .ToListAsync();
 }
-// Affichage du menu de chaque bouton de filtre
-private void AffichageCalendrier() => calendrierOuvert = !calendrierOuvert;
-private void AffichageEmplacement() => emplacementOuvert = !emplacementOuvert;
-private void AffichageInterets() => interetsOuvert = !interetsOuvert;
-private void AffichagePublic() => publicOuvert = !publicOuvert;
+
+// Affichage du menu de chaque bouton de filtre 
+private void AffichageCalendrier()
+{
+    emplacementOuvert = interetsOuvert = publicOuvert = false;
+    calendrierOuvert = !calendrierOuvert;
+}
+
+private void AffichageEmplacement()
+{
+    calendrierOuvert = interetsOuvert = publicOuvert = false;
+    emplacementOuvert = !emplacementOuvert;
+}
+
+private void AffichageInterets()
+{
+    calendrierOuvert = emplacementOuvert = publicOuvert = false;
+    interetsOuvert = !interetsOuvert;
+}
+
+private void AffichagePublic()
+{
+    calendrierOuvert = emplacementOuvert = interetsOuvert = false;
+    publicOuvert = !publicOuvert;
+}
+
 
 //mise en place des filtre en temps réel
 private IEnumerable<Activite> ActivitesFiltrees => activites.Where(a =>
