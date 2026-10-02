@@ -3,6 +3,7 @@
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Identity
 
 
 @page "/admin"
@@ -32,6 +33,9 @@
 <button type="button" class="btn btn-outline-primary ms-2" data-bs-toggle="modal" data-bs-target="#emailTestModal">
     Tester l'envoi de courriel
 </button>
+<button type="button" class="btn btn-outline-secondary ms-2" data-bs-toggle="modal" data-bs-target="#passwordHashModal">
+    Générer un hash de mot de passe
+</button>
 </div>
 
 <div class="container mt-4">
@@ -44,6 +48,34 @@
             @listeError
         </div>
     }
+        <div class="modal fade" id="passwordHashModal" tabindex="-1" aria-labelledby="passwordHashModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h1 class="modal-title fs-5" id="passwordHashModalLabel">Générer un hash de mot de passe</h1>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                    </div>
+                    <form @onsubmit="GeneratePasswordHash" @onsubmit:preventDefault="true">
+                        <div class="modal-body">
+                            <label for="passwordToHash" class="form-label">Mot de passe</label>
+                            <input id="passwordToHash" type="password" class="form-control"
+                                   @bind="passwordToHash" required />
+
+                            @if (!string.IsNullOrEmpty(passwordHash))
+                            {
+                                <label for="generatedPasswordHash" class="form-label mt-3">Hash à copier dans la base de données</label>
+                                <textarea id="generatedPasswordHash" class="form-control" rows="4" readonly @bind="passwordHash"></textarea>
+                            }
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                            <button type="submit" class="btn btn-primary">Générer le hash</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
 
     @if (!string.IsNullOrEmpty(actionMessage))
     {
@@ -259,6 +291,8 @@
     private string? emailError;
     private string? emailSuccess;
     private bool isSendingEmail;
+    private string passwordToHash = "";
+    private string? passwordHash;
 
     private List<Activite> activites = [];
 
@@ -444,6 +478,15 @@ successMessage = "L'activité a été ajoutée avec succès.";
         {
             isSendingEmail = false;
         }
+    }
+
+    private Task GeneratePasswordHash()
+    {
+        passwordHash = string.IsNullOrEmpty(passwordToHash)
+            ? null
+            : new PasswordHasher<object>().HashPassword(null, passwordToHash);
+
+        return Task.CompletedTask;
     }
 
     // Conserve le fichier sélectionné; l'écriture est faite après validation du formulaire.
