@@ -9,9 +9,9 @@
 
 <!-- Liste activités -->
 <section id="section2">
-    <h1 class="titre ps-5 w-100 mb-5 p-3 mx-auto">Toutes nos activités</h1>
+    <h1 class="titre text-center w-100 mb-5 p-3 mx-auto">Nos activités</h1>
 
-    <input type="search" class="form-control w-50 mx-auto mb-5" placeholder="Rechercher une activité..." @bind="searchTerm" @bind:event="oninput" />
+    <input type="search" class="form-control w-50 mx-auto mb-5 p-3" placeholder="Rechercher une activité..." @bind="searchTerm" @bind:event="oninput" />
 
     <div class="d-flex justify-content-around flex-wrap gap-3">
 
@@ -94,7 +94,7 @@
         }
         else
         {
-            @foreach (var activity in ActivitesFiltrees)
+            @foreach (var activity in ActivitesAffichees)
             {
                 var jours = (activity.DateHeureDebut.Date - DateTime.Today).Days;
                 var placesRestantes = activity.NombrePlaces - (activity.Inscriptions?.Count ?? 0);
@@ -149,6 +149,18 @@
             }
         }
     </div>
+    <div class="d-flex justify-content-center mt-5 gap-2">
+    @if (NombrePages > 1)
+    {
+        <button class="btn btn-outline-primary mb-5" @onclick="() => ChangerPage(pageActuelle - 1)">&lt;</button>
+        @for (var page = 1; page <= NombrePages; page++)
+        {
+            var numeroPage = page;
+            <button class="btn btn-outline-primary mb-5" @onclick="() => ChangerPage(numeroPage)">@(numeroPage)</button>
+        }
+                <button class="btn btn-outline-primary mb-5" @onclick="() => ChangerPage(pageActuelle + 1)">&gt;</button>
+    }
+    </div>
 </section>
 
 @code {
@@ -167,20 +179,51 @@ private string? erreurEmplacement;
 private double? origineLat;
 private double? origineLon;
 private int? rayonActif;
+private int pageActuelle = 1;
+private const int ActivitesParPage = 20;
+
+private int NombrePages => (int)Math.Ceiling(ActivitesFiltrees.Count() / (double)ActivitesParPage);
+private int PageAffichee => Math.Clamp(pageActuelle, 1, Math.Max(1, NombrePages));
+private IEnumerable<Activite> ActivitesAffichees => ActivitesFiltrees
+    .Skip((PageAffichee - 1) * ActivitesParPage)
+    .Take(ActivitesParPage);
+
+private void ChangerPage(int page) => pageActuelle = page;
 
 // Initialisation des inscriptions des activités
 protected override async Task OnInitializedAsync()
 {
     using var context = DbFactory.CreateDbContext();
     activites = await context.Activites
-        .Include(a => a.Inscriptions)
+        .Include(a => a.Inscriptions.Where(inscription => inscription.Statut == "confirmee"))
         .ToListAsync();
 }
-// Affichage du menu de chaque bouton de filtre
-private void AffichageCalendrier() => calendrierOuvert = !calendrierOuvert;
-private void AffichageEmplacement() => emplacementOuvert = !emplacementOuvert;
-private void AffichageInterets() => interetsOuvert = !interetsOuvert;
-private void AffichagePublic() => publicOuvert = !publicOuvert;
+
+// Affichage du menu de chaque bouton de filtre 
+private void AffichageCalendrier()
+{
+    emplacementOuvert = interetsOuvert = publicOuvert = false;
+    calendrierOuvert = !calendrierOuvert;
+}
+
+private void AffichageEmplacement()
+{
+    calendrierOuvert = interetsOuvert = publicOuvert = false;
+    emplacementOuvert = !emplacementOuvert;
+}
+
+private void AffichageInterets()
+{
+    calendrierOuvert = emplacementOuvert = publicOuvert = false;
+    interetsOuvert = !interetsOuvert;
+}
+
+private void AffichagePublic()
+{
+    calendrierOuvert = emplacementOuvert = interetsOuvert = false;
+    publicOuvert = !publicOuvert;
+}
+
 
 //mise en place des filtre en temps réel
 private IEnumerable<Activite> ActivitesFiltrees => activites.Where(a =>
@@ -188,7 +231,8 @@ private IEnumerable<Activite> ActivitesFiltrees => activites.Where(a =>
         a.Nom.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) &&
     (date1Calendrier is null || a.DateHeureDebut.Date >= date1Calendrier.Value.Date) &&
     (date2Calendrier is null || a.DateHeureDebut.Date <= date2Calendrier.Value.Date) &&
-    DansLeRayon(a));
+    DansLeRayon(a) &&
+    (a.Statut == "ouverte"));
 // Vérification des données de filtre emplacement 
 private bool DansLeRayon(Activite a)
 {
