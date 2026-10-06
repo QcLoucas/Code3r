@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using GoogleMapsComponents;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -55,13 +54,6 @@ builder.Services.AddHttpClient<AdressesToCoordsService>(client =>
     client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");
     client.DefaultRequestHeaders.UserAgent.ParseAdd("Portail3R/1.0");
 });
-
-// Google Maps : configure la clé dans les secrets du projet.
-var googleMapsApiKey = builder.Configuration["GoogleMaps:ApiKey"]
-    ?? throw new InvalidOperationException(
-        "La clé GoogleMaps:ApiKey est introuvable dans la configuration.");
-
-builder.Services.AddBlazorGoogleMaps(googleMapsApiKey);
 
 // Base de données
 var connectionString =

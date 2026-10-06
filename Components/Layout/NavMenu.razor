@@ -1,46 +1,56 @@
 ﻿@rendermode InteractiveServer
-@implements IDisposable
 @inject IJSRuntime JS
-@inject NavigationManager Navigation
 
 <nav class="floating-menu floating-menu-right navigation-menu">
     <div class="floating-menu-backdrop @(IsOpen ? "floating-menu-backdrop-visible" : "")"
-         @onclick="CloseAsync"></div>
+        @onclick="Close"></div>
 
     <button @ref="menuButton"
             type="button"
             class="floating-menu-toggle menu-toggle btn rounded-circle bg-dark text-white @(IsOpen ? "floating-menu-toggle-open" : "")"
             @onclick="ToggleMenu"
             aria-label="@(IsOpen ? "Fermer le menu" : "Ouvrir le menu")"
-            aria-expanded="@IsOpen">
+            aria-expanded="@(IsOpen ? "true" : "false")"
+    >
         @(IsOpen ? "✕" : "☰")
     </button>
 
-    <div @ref="menuElement"
-         class="floating-menu-panel @(IsOpen ? "floating-menu-panel-open" : "floating-menu-panel-closed") menu bg-dark text-white rounded-5 ms-3">
+    <div
+        @ref="menuElement"
+        class="floating-menu-panel @(IsOpen ? "floating-menu-panel-open" : "floating-menu-panel-closed") menu bg-dark text-white rounded-5 ms-3"
+    >
         <div class="row flex-column gap-4 h1 fw-bold me-1">
             <div class="col-auto">
-                <a class="text-white text-decoration-none" href="/activites">
+                <NavLink
+                    @onclick="Close"
+                    activeClass="menu-link-active"
+                    class="text-white text-decoration-none"
+                    href="/activites"
+                >
                     Liste d'activité
-                </a>
+                </NavLink>
             </div>
 
             <div class="col-auto">
-                <a class="text-white text-decoration-none" href="/carte">
-                    Carte Interactive
-                </a>
+                <NavLink
+                    @onclick="Close"
+                    activeClass="menu-link-active"
+                    class="text-white text-decoration-none"
+                    href="/carte"
+                >
+                    Carte interactive
+                </NavLink>
             </div>
 
             <div class="col-auto">
-                <a class="text-white text-decoration-none" href="/calendrier">
+                <NavLink
+                    @onclick="Close"
+                    activeClass="menu-link-active"
+                    class="text-white text-decoration-none"
+                    href="/calendrier"
+                >
                     Calendrier
-                </a>
-            </div>
-
-            <div class="col-auto">
-                <a class="text-white text-decoration-none" href="/connexion-admin">
-                    Connexion administrateur
-                </a>
+                </NavLink>
             </div>
         </div>
     </div>
@@ -48,59 +58,24 @@
 
 @code {
     private bool IsOpen;
-    private bool animationPending;
     private ElementReference menuButton;
     private ElementReference menuElement;
 
-    protected override void OnInitialized()
-    {
-        Navigation.LocationChanged += OnLocationChanged;
-    }
-
     private async Task ToggleMenu()
-    {
-        if (IsOpen)
-        {
-            await CloseAsync();
-            return;
-        }
-
-        await JS.InvokeVoidAsync("menuFlip.capture", menuButton);
-        IsOpen = true;
-        animationPending = true;
-    }
-
-    private async Task CloseAsync()
-    {
-        await JS.InvokeVoidAsync("menuFlip.cancel", menuElement);
-        IsOpen = false;
-    }
-
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
     {
         if (!IsOpen)
         {
-            return;
+            await JS.InvokeVoidAsync("menuFlip.capture", menuButton);
+            IsOpen = true;
+            StateHasChanged();
+            await Task.Yield();
+            await JS.InvokeVoidAsync("menuFlip.play", menuElement, menuElement);
         }
-
-        IsOpen = false;
-        animationPending = false;
-        _ = InvokeAsync(StateHasChanged);
-    }
-
-    public void Dispose()
-    {
-        Navigation.LocationChanged -= OnLocationChanged;
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!animationPending)
+        else
         {
-            return;
+            IsOpen = false;
         }
-
-        animationPending = false;
-        await JS.InvokeVoidAsync("menuFlip.play", menuElement, menuElement);
     }
+
+    private void Close() => IsOpen = false;
 }
