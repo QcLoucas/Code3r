@@ -274,6 +274,7 @@ private void BasculerPublic(uint idPublic)
 private IEnumerable<Activite> ActivitesFiltrees => activites.Where(a =>
     (string.IsNullOrEmpty(searchTerm) ||
         a.Nom.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) &&
+    (a.DateHeureDebut.Date >= DateTime.Today) &&
     (date1Calendrier is null || a.DateHeureDebut.Date >= date1Calendrier.Value.Date) &&
     (date2Calendrier is null || a.DateHeureDebut.Date <= date2Calendrier.Value.Date) &&
     (interetsSelectionnes.Count == 0 || a.PivotInterets.Any(p => interetsSelectionnes.Contains(p.IdInteret))) &&
