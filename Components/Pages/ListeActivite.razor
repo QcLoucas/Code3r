@@ -150,7 +150,7 @@
                                 <h4 class="fw-bold">@placesRestantes/@activity.NombrePlaces</h4>
                             </div>
 
-                            @if (placesRestantes <= 0)
+                            @if (placesRestantes <= 0 || activity.DateHeureDebut.Date < DateTime.Today)
                             {
                                 <div class="px-2 col py-4 btn disabled rounded-0">
                                     <a href="@($"/register/{activity.IdActivite}")" class="h5 text-decoration-none fst-italic">aucune place restante</a>

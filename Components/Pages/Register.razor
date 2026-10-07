@@ -60,11 +60,14 @@
             {
                 <p class="text-center text-muted">La carte du lieu n'est pas disponible.</p>
             }
-
-            @if (PlacesRestantes <= 0)
+    
+            @if (PlacesRestantes <= 0 || activity.DateHeureDebut.Date < DateTime.Today)
             {
-                <div class="px-2 col py-4 btn disabled rounded-0">
-                    <span class="h5 fst-italic">Aucune place restante</span>
+                <div class="d-flex flex-column align-items-center gap-3 mt-4">
+                    <h4 class="fw-bold text-center">@PlacesRestantes/@activity.NombrePlaces places restantes</h4>
+                    <button type="button" class="btn btn-secondary btn-lg disabled" data-bs-toggle="modal" data-bs-target="#registerModal">
+                        Aucune place restante
+                    </button>
                 </div>
             }
             else
