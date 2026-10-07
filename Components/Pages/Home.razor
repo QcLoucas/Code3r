@@ -4,109 +4,92 @@
 @using Portail3R.Data.Entities
 @using Microsoft.EntityFrameworkCore
 @using Portail3R.Data
+@using System.Globalization
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 
 <PageTitle>Accueil</PageTitle>
 
-<section class="container min-vh-100">
-    @if (prochainesActivites == null)
+<section class="position-relative d-flex align-items-start w-100 vh-100 overflow-hidden text-white"
+         aria-label="Prochaine activité">
+    @if (ActiviteSelectionnee is { } activity)
     {
-        <p class="text-center"><em>Chargement des activités...</em></p>
-    }
-    else if (!prochainesActivites.Any())
-    {
-        <p class="text-center">Aucune activité à venir pour le moment.</p>
+        <img class="position-absolute top-0 start-0 w-100 h-100 object-fit-cover"
+             src="@ImageUrl(activity)"
+             alt="Image de l’activité @activity.Nom"
+             onerror="this.onerror=null; this.src='/images/Logo-V3R-carre-2022.svg';" />
+        <div class="position-absolute top-0 start-0 w-100 h-100 bg-dark opacity-50"></div>
+
+        <div class="position-relative w-75 p-5">
+            <h2 class="fw-bold display-4">@activity.Nom</h2>
+            <p class="fs-5">@activity.Description</p>
+            <p class="fs-5 fw-bold">
+                @activity.DateHeureDebut.ToString("dddd d MMMM yyyy 'à' HH'h'mm")
+            </p>
+        </div>
+
+        <NavLink class="btn btn-outline-light rounded-0 position-absolute top-50 start-50 translate-middle px-4 py-3 fs-5 fw-bold"
+           href="@($"/register/{activity.IdActivite}")">
+            S'inscrire
+        </NavLink>
+
+        @if (activitesAVenir.Count > 1)
+        {
+            <nav class="position-absolute bottom-0 start-50 translate-middle-x d-flex align-items-center mb-3"
+                 aria-label="Choisir une activité">
+                @for (var index = 0; index < activitesAVenir.Count; index++)
+                {
+                    var activiteIndex = index;
+                    <button type="button"
+                            class="btn btn-link text-white text-decoration-none p-1 fs-3 lh-1 @(activiteIndex == indexActiviteSelectionnee ? "opacity-100" : "opacity-50")"
+                            aria-label="@($"Afficher l’activité {activiteIndex + 1} sur {activitesAVenir.Count} : {activitesAVenir[activiteIndex].Nom}")"
+                            aria-pressed="@(activiteIndex == indexActiviteSelectionnee)"
+                            @onclick="() => SelectionnerActivite(activiteIndex)">
+                        <span aria-hidden="true">●</span>
+                    </button>
+                }
+            </nav>
+        }
     }
     else
     {
-        <div class="row g-4 align-items-center">
-
-            <!-- Sélecteur de dates -->
-            <div class="col-12 col-md-4">
-                <div class="d-flex justify-content-around">
-                    @foreach (var activite in prochainesActivites)
-                    {
-                        <span class="@(activite.IdActivite == selectedActivite?.IdActivite ? "h2 fw-bold text-decoration-underline" : "h3 text-secondary")"
-                              style="cursor: pointer;"
-                              @onclick="() => SelectionnerActivite(activite)">
-                            @activite.DateHeureDebut.ToString("dd MMM", new System.Globalization.CultureInfo("fr-CA"))
-                        </span>
-                    }
-                </div>
-            </div>
-
-            <!-- Image de l'activité sélectionnée -->
-            <div class="col-12 col-md-8 text-center bg-white rounded-5 p-4">
-                @if (selectedActivite != null)
-                {
-                    <h2 class="fw-bold mb-3">@selectedActivite.Nom</h2>
-
-                    @if (string.IsNullOrEmpty(selectedActivite.UrlImage))
-                    {
-                        <img src="/images/Logo-V3R-carre-2022.svg" class="img-fluid" style="max-width: 300px;" alt="Logo de la Ville de Trois-Rivières">
-                    }
-                    else
-                    {
-                        <img src="/images/activite/@selectedActivite.UrlImage" class="img-fluid" style="max-width: 300px;" alt="Image de l'activité">
-                    }
-                }
-            </div>
-
+        <div class="position-absolute top-0 start-0 w-100 h-100 bg-dark opacity-50"></div>
+        <div class="position-relative w-100 p-4 p-md-5">
+            <h2 class="fw-bold display-4">Aucune activité à venir</h2>
+            <p class="fs-5">Consultez la liste pour découvrir les prochaines activités.</p>
         </div>
+        <a class="btn btn-outline-light rounded-0 position-absolute top-50 start-50 translate-middle px-4 py-3 fs-5 fw-bold"
+           href="/activites">
+            Voir les activités
+        </a>
     }
 </section>
 
 @code {
-    private List<Activite> prochainesActivites = new();
-    private Activite? selectedActivite;
+    private const int NombreActivitesAffichees = 5;
+    private readonly List<Activite> activitesAVenir = new();
+    private int indexActiviteSelectionnee;
+    private Activite? ActiviteSelectionnee =>
+        activitesAVenir.Count > 0 ? activitesAVenir[indexActiviteSelectionnee] : null;
 
     protected override async Task OnInitializedAsync()
     {
-        try
-        {
-            await using var context = await DbFactory.CreateDbContextAsync();
+        await using var context = await DbFactory.CreateDbContextAsync();
+        var maintenant = DateTime.Now;
 
-            prochainesActivites = await context.Activites
-                .AsNoTracking()
-                .Include(a => a.Inscriptions)
-                .Where(a => a.DateHeureDebut >= DateTime.UtcNow)
-                .OrderBy(a => a.DateHeureDebut)
-                .Take(3)
-                .ToListAsync();
-
-            selectedActivite = prochainesActivites.FirstOrDefault();
-        }
-        catch
-        {
-            prochainesActivites = new();
-            selectedActivite = null;
-        }
+        activitesAVenir.AddRange(await context.Activites
+            .AsNoTracking()
+            .Where(activite =>
+                activite.Statut == "ouverte" &&
+                activite.DateHeureDebut >= maintenant)
+            .OrderBy(activite => activite.DateHeureDebut)
+            .Take(NombreActivitesAffichees)
+            .ToListAsync());
     }
 
-    private void SelectionnerActivite(Activite activite)
-    {
-        selectedActivite = activite;
-    }
+    private void SelectionnerActivite(int index) => indexActiviteSelectionnee = index;
 
-    private static string ObtenirDelaiTexte(DateTime date)
-    {
-        var jours = (date.Date - DateTime.Now.Date).Days;
-
-        if (jours < 0)
-        {
-            return "déjà passée";
-        }
-
-        if (jours == 0)
-        {
-            return "aujourd'hui";
-        }
-
-        if (jours == 1)
-        {
-            return "demain";
-        }
-
-        return $"dans {jours} jours";
-    }
+    private static string ImageUrl(Activite activity) =>
+        string.IsNullOrWhiteSpace(activity.UrlImage)
+            ? "/images/Logo-V3R-carre-2022.svg"
+            : $"/images/activite/{activity.UrlImage}";
 }
