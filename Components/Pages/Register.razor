@@ -12,133 +12,132 @@
 @inject MailjetEmailService MailjetEmailService
 @inject IJSRuntime JS
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+<!-- <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
     crossorigin="" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
       integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-      crossorigin=""></script>
+      crossorigin=""></script> -->
 
 <PageTitle>Inscription @activity?.Nom</PageTitle>
 
+<section class="w-100">
+    @if (activity is null)
+    {
+        <p class="text-center mt-5">Activité introuvable.</p>
+    }
+    else
+    {
+        <div class="mb-5">
+            <h2 class="text-center">INSCRIPTION</h2>
+            <h1 class="titre text-center">@activity.Nom</h1>
+            <div class="fs-4 text-center">
+                <p class="mb-0">@activity.DateHeureDebut.ToString("dddd d MMMM yyyy")</p>
+                <p>de @activity.DateHeureDebut.ToString("HH'h'mm") à @activity.DateHeureFin.ToString("HH'h'mm")</p>
+            </div>
+        </div>
 
+        <!-- TAGS | Information tables pivôts -->
+        <div>
+            
+        </div>
 
-<BackButton />
+        <p class="text-center p-3">@activity.Description</p>
 
-<section>
-    <div class="vh-100 w-100 py-3">
-        @if (activity is null)
+        @if (PlacesRestantes <= 0 || activity.DateHeureDebut.Date < DateTime.Today)
         {
-            <p class="text-center mt-5">Activité introuvable.</p>
+            <div class="d-flex flex-column align-items-center gap-3 mt-4">
+                <button type="button" class="btn btn-secondary btn-lg disabled" data-bs-toggle="modal" data-bs-target="#registerModal">
+                    Aucune place restante
+                </button>
+            </div>
         }
+
         else
         {
-            <h2 class="text-center mt-5">INSCRIPTION</h2>
-            <h1 class="titre text-center mb-5">@activity.Nom</h1>
-            <div class="d-flex justify-content-center gap-4">
-                <h5 class="fw-bold">@activity.DateHeureDebut.ToString("dd MMM yyyy")</h5>
-                <h5 class="fw-bold">@activity.DateHeureDebut.ToString("HH'h'mm")</h5>
+            <div class="d-flex flex-column align-items-center gap-3 mt-4">
+                <button type="button" class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#registerModal">
+                    S'inscrire
+                </button>
+                <p class="fw-bold text-center fs-5">@PlacesRestantes/@activity.NombrePlaces places restantes</p>
             </div>
-            <p class="text-center">@activity.Description</p>
-            <p class="text-center mb-2"><strong>Lieu :</strong> @activity.Lieu</p>
 
-            @if (latitude.HasValue && longitude.HasValue)
-            {
-                 <div id="activity-location-map"
-                     class="activity-location-map"
-                     data-map-latitude="@latitude.Value.ToString(CultureInfo.InvariantCulture)"
-                     data-map-longitude="@longitude.Value.ToString(CultureInfo.InvariantCulture)"
-                     data-map-name="@activity.Nom"
-                     data-map-address="@activity.Lieu"
-                     aria-label="Carte du lieu de l'activité"></div>
-                @if (mapError is not null)
-                {
-                    <p class="text-danger text-center">@mapError</p>
-                }
-            }
-            else
-            {
-                <p class="text-center text-muted">La carte du lieu n'est pas disponible.</p>
-            }
-    
-            @if (PlacesRestantes <= 0 || activity.DateHeureDebut.Date < DateTime.Today)
-            {
-                <div class="d-flex flex-column align-items-center gap-3 mt-4">
-                    <h4 class="fw-bold text-center">@PlacesRestantes/@activity.NombrePlaces places restantes</h4>
-                    <button type="button" class="btn btn-secondary btn-lg disabled" data-bs-toggle="modal" data-bs-target="#registerModal">
-                        Aucune place restante
-                    </button>
-                </div>
-            }
-            else
-            {
-                <div class="d-flex flex-column align-items-center gap-3 mt-4">
-                    <h4 class="fw-bold text-center">@PlacesRestantes/@activity.NombrePlaces places restantes</h4>
-                    <button type="button" class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#registerModal">
-                        S'inscrire
-                    </button>
-                </div>
+            <!-- Modale d'inscription -->
+            <div class="modal fade" id="registerModal" tabindex="-1" aria-labelledby="registerModalLabel" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="registerModalLabel">Inscription — @activity.Nom</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                        </div>
 
-                <!-- Modale d'inscription -->
-                <div class="modal fade" id="registerModal" tabindex="-1" aria-labelledby="registerModalLabel" aria-hidden="true">
-                    <div class="modal-dialog modal-dialog-centered">
-                        <div class="modal-content">
-                            <div class="modal-header">
-                                <h5 class="modal-title" id="registerModalLabel">Inscription — @activity.Nom</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                        <EditForm Model="model" FormName="registration-form" OnValidSubmit="SubmitAsync">
+                            <div class="modal-body">
+                                <DataAnnotationsValidator />
+                                <ValidationSummary />
+
+                                <div class="mb-3">
+                                    <label class="form-label">Prénom</label>
+                                    <InputText @bind-Value="model.FirstName" class="form-control" />
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Nom</label>
+                                    <InputText @bind-Value="model.LastName" class="form-control" />
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Courriel</label>
+                                    <InputText type="email" @bind-Value="model.Email" class="form-control" />
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(message))
+                                {
+                                    <div class="alert @messageCssClass mb-0" role="alert">
+                                        @message
+                                    </div>
+                                }
                             </div>
 
-                            <EditForm Model="model" FormName="registration-form" OnValidSubmit="SubmitAsync">
-                                <div class="modal-body">
-                                    <DataAnnotationsValidator />
-                                    <ValidationSummary />
-
-                                    <div class="mb-3">
-                                        <label class="form-label">Prénom</label>
-                                        <InputText @bind-Value="model.FirstName" class="form-control" />
-                                    </div>
-
-                                    <div class="mb-3">
-                                        <label class="form-label">Nom</label>
-                                        <InputText @bind-Value="model.LastName" class="form-control" />
-                                    </div>
-
-                                    <div class="mb-3">
-                                        <label class="form-label">Courriel</label>
-                                        <InputText type="email" @bind-Value="model.Email" class="form-control" />
-                                    </div>
-
-                                    @if (!string.IsNullOrWhiteSpace(message))
-                                    {
-                                        <div class="alert @messageCssClass mb-0" role="alert">
-                                            @message
-                                        </div>
-                                    }
-                                </div>
-
-                                <div class="modal-footer">
-                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-                                    <button type="submit" class="btn btn-success" disabled="@isSubmitting">
-                                        @(isSubmitting ? "Inscription en cours..." : "Confirmer l'inscription")
-                                    </button>
-                                </div>
-                            </EditForm>
-                        </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                                <button type="submit" class="btn btn-success" disabled="@isSubmitting">
+                                    @(isSubmitting ? "Inscription en cours..." : "Confirmer l'inscription")
+                                </button>
+                            </div>
+                        </EditForm>
                     </div>
                 </div>
+            </div>
+        }
+
+        <p class="text-center"><strong>Lieu :</strong> @activity.Lieu</p>
+
+        @if (latitude.HasValue && longitude.HasValue)
+        {
+            <div id="activity-location-map"
+                class="activity-location-map"
+                data-map-latitude="@latitude.Value.ToString(CultureInfo.InvariantCulture)"
+                data-map-longitude="@longitude.Value.ToString(CultureInfo.InvariantCulture)"
+                data-map-name="@activity.Nom"
+                data-map-address="@activity.Lieu"
+                aria-label="Carte du lieu de l'activité">
+            </div>
+
+            @if (mapError is not null)
+            {
+                <p class="text-danger text-center">@mapError</p>
             }
         }
-    </div>
-</section>
+        
+        else
+        {
+            <p class="text-center text-muted">La carte du lieu n'est pas disponible.</p>
+        }
 
-<style>
-    .activity-location-map {
-        height: 320px;
-        margin: 1rem auto 1.5rem;
-        max-width: 900px;
-        width: 100%;
+
     }
-</style>
+</section>
 
 @code {
     [Parameter]
