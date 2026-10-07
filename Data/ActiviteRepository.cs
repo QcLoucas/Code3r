@@ -69,8 +69,6 @@ public sealed class ActiviteRepository(
                 i.Statut == "confirmee");
 
         if (modification.NombrePlaces < (uint)inscriptionsConfirmees)
-
-        if (modification.NombrePlaces < inscriptionsConfirmees)
         {
             throw new InvalidOperationException(
                 $"Le nombre de places ne peut pas être inférieur aux " +

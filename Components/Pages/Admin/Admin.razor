@@ -554,7 +554,7 @@ successMessage = "L'activité a été ajoutée avec succès.";
     {
         passwordHash = string.IsNullOrEmpty(passwordToHash)
             ? null
-            : new PasswordHasher<object>().HashPassword(null, passwordToHash);
+            : new PasswordHasher<object>().HashPassword(new object(), passwordToHash);
 
         return Task.CompletedTask;
     }

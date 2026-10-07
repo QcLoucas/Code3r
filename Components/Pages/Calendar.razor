@@ -1,55 +1,218 @@
 @page "/calendrier"
 @rendermode InteractiveServer
+
 @using System.Globalization
+@using Portail3R.Data
+@using Portail3R.Data.Entities
 
-<div class="mx-auto vh-100" style="width: 100%;">
-    <div class="fw-semibold mb-2">@_currentMonth.ToString("MMMM yyyy", CultureInfo.InvariantCulture)</div>
+@inject ActiviteRepository ActiviteRepo
 
-    <div class="d-grid border-bottom border-dark" style="grid-template-columns: repeat(7, 1fr);">
-        @foreach (var name in _weekDayNames)
-        {
-            <span class="text-center text-dark fw-bold text-uppercase small">@name</span>
-        }
-    </div>
+<div class="mx-auto min-vh-100 p-3 p-md-4" style="width: 100%;">
+    @if (_erreurChargement is not null)
+    {
+        <div class="alert alert-danger" role="alert">
+            @_erreurChargement
+        </div>
+    }
+    else if (_chargement)
+    {
+        <p role="status">Chargement des activités…</p>
+    }
+    else
+    {
+        <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+            <button type="button"
+                    class="btn btn-outline-secondary"
+                    aria-label="Afficher le mois précédent"
+                    @onclick="MoisPrecedent">
+                <span aria-hidden="true">‹</span>
+            </button>
 
-    <div class="d-grid" style="grid-template-columns: repeat(7, 1fr); row-gap: .35rem;">
-        @foreach (var week in _weeks)
-        {
-            @foreach (var day in week)
+            <h2 class="h5 fw-semibold mb-0 text-center" aria-live="polite">
+                @_currentMonth.ToString("MMMM yyyy", FrenchCulture)
+            </h2>
+
+            <button type="button"
+                    class="btn btn-outline-secondary"
+                    aria-label="Afficher le mois suivant"
+                    @onclick="MoisSuivant">
+                <span aria-hidden="true">›</span>
+            </button>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 mb-2 small"
+             aria-label="Légende du calendrier">
+            <span class="rounded-circle bg-warning d-inline-block"
+                  style="width: 1rem; height: 1rem;"
+                  aria-hidden="true"></span>
+            <span>Activité prévue</span>
+        </div>
+
+        <div class="d-grid border-bottom border-dark"
+             style="grid-template-columns: repeat(7, 1fr);">
+            @foreach (var name in _weekDayNames)
             {
-                <div class="d-flex align-items-center justify-content-center" style="aspect-ratio: 1;">
-                    <span class="d-flex align-items-center justify-content-center rounded-circle @GetDayClass(day)"
-                            style="width: 2.5rem; height: 2.5rem;">
-                        @day.Day
-                    </span>
-                </div>
+                <span class="text-center text-dark fw-bold text-uppercase small">
+                    @name
+                </span>
             }
+        </div>
+
+        <div class="d-grid"
+             style="grid-template-columns: repeat(7, 1fr); row-gap: .35rem;">
+            @foreach (var week in _weeks)
+            {
+                @foreach (var day in week)
+                {
+                    <div class="d-flex align-items-center justify-content-center"
+                         style="aspect-ratio: 1;">
+                        <button type="button"
+                                class="btn p-0 d-flex align-items-center justify-content-center rounded-circle @GetDayClass(day)"
+                                style="width: 2.5rem; height: 2.5rem;"
+                                aria-label="@GetDayLabel(day)"
+                                aria-pressed="@(_selectedDate?.Date == day.Date)"
+                                @onclick="() => SelectionnerJour(day)">
+                            <time datetime="@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+                                @day.Day
+                            </time>
+                        </button>
+                    </div>
+                }
+            }
+        </div>
+
+        @if (_selectedDate is DateTime selectedDate)
+        {
+            var activitesDuJour = ObtenirActivitesDuJour(selectedDate);
+
+            <section class="mt-4" aria-live="polite">
+                <h3 class="h5">
+                    Activités du @selectedDate.ToString("d MMMM yyyy", FrenchCulture)
+                </h3>
+
+                @if (activitesDuJour.Count == 0)
+                {
+                    <p>Aucune activité prévue pour cette journée.</p>
+                }
+                else
+                {
+                    @foreach (var activite in activitesDuJour)
+                    {
+                        <article class="border rounded p-3 mb-2">
+                            <h4 class="h6 fw-bold">@activite.Nom</h4>
+
+                            <p class="mb-1">
+                                @activite.DateHeureDebut.ToString("HH'h'mm", FrenchCulture)
+                                @if (!string.IsNullOrWhiteSpace(activite.Lieu))
+                                {
+                                    <span> — @activite.Lieu</span>
+                                }
+                            </p>
+
+                            @if (!string.IsNullOrWhiteSpace(activite.Description))
+                            {
+                                <p class="mb-0">@activite.Description</p>
+                            }
+                        </article>
+                    }
+                }
+            </section>
         }
-    </div>
+    }
 </div>
 
 @code {
     [Parameter]
-    public IEnumerable<DateTime> ActivityDates { get; set; } = Enumerable.Empty<DateTime>();
-
-    [Parameter]
     public DateTime? Month { get; set; }
 
-    private static readonly string[] _weekDayNames = { "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim" };
+    private static readonly string[] _weekDayNames =
+        { "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim" };
+
+    private static readonly CultureInfo FrenchCulture =
+        CultureInfo.GetCultureInfo("fr-CA");
 
     private DateTime _currentMonth;
+    private DateTime? _selectedDate;
+    private bool _calendarBuilt;
+    private bool _chargement = true;
+    private string? _erreurChargement;
+
+    private List<Activite> _activites = new();
     private HashSet<DateTime> _activitySet = new();
     private List<List<DateTime>> _weeks = new();
 
-    protected override void OnInitialized()
+    protected override void OnParametersSet()
     {
-        _currentMonth = (Month ?? DateTime.Today).Date;
+        if (!_calendarBuilt)
+        {
+            _currentMonth = PremierJourDuMois(Month ?? DateTime.Today);
+            BuildCalendar();
+            _calendarBuilt = true;
+        }
+        else if (Month.HasValue &&
+                 (Month.Value.Year != _currentMonth.Year ||
+                  Month.Value.Month != _currentMonth.Month))
+        {
+            _currentMonth = PremierJourDuMois(Month.Value);
+            _selectedDate = null;
+            BuildCalendar();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _activites = await ActiviteRepo.ObtenirToutesAsync();
+
+            _activitySet = _activites
+                .Where(activite => activite.Statut != "annulee")
+                .Select(activite => activite.DateHeureDebut.Date)
+                .ToHashSet();
+        }
+        catch
+        {
+            _erreurChargement =
+                "Impossible de charger les activités. Veuillez réessayer plus tard.";
+        }
+        finally
+        {
+            _chargement = false;
+        }
+    }
+
+    private List<Activite> ObtenirActivitesDuJour(DateTime jour) =>
+        _activites
+            .Where(activite =>
+                activite.Statut != "annulee" &&
+                activite.DateHeureDebut.Date == jour.Date)
+            .OrderBy(activite => activite.DateHeureDebut)
+            .ToList();
+
+    private static DateTime PremierJourDuMois(DateTime date) =>
+        new(date.Year, date.Month, 1);
+
+    private void MoisPrecedent() => ChangerDeMois(-1);
+
+    private void MoisSuivant() => ChangerDeMois(1);
+
+    private void ChangerDeMois(int decalage)
+    {
+        _currentMonth = _currentMonth.AddMonths(decalage);
+        _selectedDate = null;
         BuildCalendar();
     }
 
-    protected override void OnParametersSet()
+    private void SelectionnerJour(DateTime day)
     {
-        _activitySet = ActivityDates.Select(d => d.Date).ToHashSet();
+        _selectedDate = day.Date;
+
+        if (day.Month != _currentMonth.Month ||
+            day.Year != _currentMonth.Year)
+        {
+            _currentMonth = PremierJourDuMois(day);
+            BuildCalendar();
+        }
     }
 
     private void BuildCalendar()
@@ -59,14 +222,15 @@
         var firstOfMonth = new DateTime(_currentMonth.Year, _currentMonth.Month, 1);
         var lastOfMonth = firstOfMonth.AddMonths(1).AddDays(-1);
 
-        // Grid starts on the Monday on/before the 1st, ends on the Sunday on/after the last day.
         var gridStart = firstOfMonth.AddDays(-DaysFromMonday(firstOfMonth.DayOfWeek));
         var gridEnd = lastOfMonth.AddDays(6 - DaysFromMonday(lastOfMonth.DayOfWeek));
 
         var week = new List<DateTime>();
-        for (var d = gridStart; d <= gridEnd; d = d.AddDays(1))
+
+        for (var day = gridStart; day <= gridEnd; day = day.AddDays(1))
         {
-            week.Add(d);
+            week.Add(day);
+
             if (week.Count == 7)
             {
                 _weeks.Add(week);
@@ -75,22 +239,47 @@
         }
     }
 
-    private static int DaysFromMonday(DayOfWeek dow) => ((int)dow + 6) % 7;
+    private static int DaysFromMonday(DayOfWeek dayOfWeek) =>
+        ((int)dayOfWeek + 6) % 7;
 
     private string GetDayClass(DateTime day)
     {
         var classes = new List<string>();
 
-        if (day.Month != _currentMonth.Month)
-            classes.Add("text-secondary");
-
-        if (day.Date == DateTime.Today)
-            classes.Add("border border-2 border-dark");
-
         if (_activitySet.Contains(day.Date))
-            classes.Add("bg-warning text-white fw-semibold");
+        {
+            classes.Add("bg-warning text-dark fw-semibold");
+        }
+        else if (day.Month != _currentMonth.Month)
+        {
+            classes.Add("text-secondary");
+        }
+        else
+        {
+            classes.Add("text-dark");
+        }
+
+        if (_selectedDate?.Date == day.Date)
+        {
+            classes.Add("border border-2 border-primary");
+        }
+        else if (day.Date == DateTime.Today)
+        {
+            classes.Add("border border-2 border-dark");
+        }
 
         return string.Join(' ', classes);
     }
 
+    private string GetDayLabel(DateTime day)
+    {
+        var label = day.ToString("dddd d MMMM yyyy", FrenchCulture);
+
+        if (_activitySet.Contains(day.Date))
+        {
+            label += " — activité prévue";
+        }
+
+        return label;
+    }
 }
