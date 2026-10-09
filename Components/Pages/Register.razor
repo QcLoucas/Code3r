@@ -134,6 +134,77 @@
         {
             <p class="text-center text-muted">La carte du lieu n'est pas disponible.</p>
         }
+        <!-- section cartes -->
+        <div class="d-flex align-items-stretch justify-content-around flex-wrap gap-3 mt-5">
+            <h2 class="text-center w-100">Activités similaires</h2>
+        @if (!activites.Any())
+        {
+            <p><em>Il n'y a aucune activité à afficher.</em></p>
+        }
+        else if (!ActivitesFiltrees.Any())
+        {
+            <p><em>Aucune activité ne correspond à vos critères.</em></p>
+        }
+        else
+        {
+            @foreach (var resultat in ActivitesAffichees)
+            {
+                var activity = resultat.Activite;
+                var jours = (activity.DateHeureDebut.Date - DateTime.Today).Days;
+                var placesRestantes = activity.NombrePlaces - (activity.Inscriptions?.Count ?? 0);
+
+                <div class="d-flex flex-column rounded-4 bg-white shadow-lg mb-3" style="width: 23rem;">
+                    @if (activity.UrlImage == null)
+                    {
+                        <img src="/images/Logo-V3R-carre-2022.svg" class="card-img-top rounded-top-4" alt="..." height="200px">
+                    }
+                    else
+                    {
+                        <img src="/images/activite/@activity.UrlImage" class="card-img-top rounded-top-4" alt="Aucune image enrigistrée" height="200px" onerror="this.onerror=null; this.src='/images/Logo-V3R-carre-2022.svg';">
+                    }
+
+                    <div class="text-center pt-4 d-flex flex-column flex-grow-1">
+                        <h5 class="text-secondary mb-0">
+                            @(jours > 0 ? $"dans {jours} jours" : jours == 0 ? "aujourd'hui" : "En cours")
+                        </h5>
+                        <h4 class="fw-bold">@activity.Nom</h4>
+                        <p class="mb-5">
+                            @(activity.Description?.Length > 50
+                                ? activity.Description[..50] + "..."
+                                : activity.Description ?? "")
+                        </p>
+                        <p class="mb-5">
+                        score : @resultat.Score
+                        </p>
+                        <div class="d-flex align-items-center justify-content-around bg-primary-subtle rounded-bottom-4 mt-auto">
+                            <div class="px-2 col py-4">
+                                <h5>Places disponibles</h5>
+                                <h4 class="fw-bold">@placesRestantes/@activity.NombrePlaces</h4>
+                            </div>
+
+                            @if (placesRestantes <= 0 || activity.DateHeureDebut.Date < DateTime.Today)
+                            {
+                                <div class="px-2 col py-4 btn disabled rounded-0">
+                                    <a href="@($"/register/{activity.IdActivite}")" class="h5 text-decoration-none fst-italic">aucune place restante</a>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="px-2 col py-4">
+                                    <a href="@($"/register/{activity.IdActivite}")" class="btn btn-success h5 fw-bold text-decoration-none p-3">Détails</a>
+                                </div>
+                            }
+
+                            <div class="px-2 col py-4 h-100">
+                                <h5>@activity.DateHeureDebut.ToString("d MMM yyyy", fr)</h5>
+                                <h5 class="fw-bold">@activity.DateHeureDebut.ToString("HH'h'mm")</h5>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
 
 
     }
@@ -151,6 +222,45 @@
     private decimal? longitude;
     private bool locationMapInitialized;
     private string? mapError;
+    private List<Activite> activites = new();
+    private IEnumerable<(Activite Activite, double Score)> ActivitesAffichees
+    {
+        get
+        {
+            var reference = activites.FirstOrDefault(a => a.IdActivite == (uint)ActivityId);
+            if (reference is null)
+            {
+                return Enumerable.Empty<(Activite, double)>();
+            }
+
+            var interetsActuels = reference.PivotInterets
+                .Select(p => p.IdInteret)
+                .ToHashSet();
+            var publicsActuels = reference.PivotPublics
+                .Select(p => p.IdPublic)
+                .ToHashSet();
+
+            return ActivitesFiltrees
+                .Select(candidate => (
+                    Activite: candidate,
+                    Score:
+                        candidate.PivotInterets.Count(p => interetsActuels.Contains(p.IdInteret)) * 10 +
+                        candidate.PivotPublics.Count(p => publicsActuels.Contains(p.IdPublic))* 10 +
+                        DateTime.Today.Subtract(candidate.DateHeureDebut.Date).Days * 0.5 -
+                        (candidate.Inscriptions.Count > 0 ? (candidate.NombrePlaces - candidate.Inscriptions.Count) / candidate.Inscriptions.Count * 0.001 : 0)
+                        ))
+                .OrderByDescending(result => result.Score)
+                .Take(6);
+        }
+    }
+    private static readonly CultureInfo fr = new("fr-CA");
+    private string searchTerm = "";
+    private IEnumerable<Activite> ActivitesFiltrees => activites.Where(a =>
+    a.IdActivite != (uint)ActivityId &&
+    (string.IsNullOrEmpty(searchTerm) ||
+        a.Nom.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) &&
+    (a.DateHeureDebut.Date >= DateTime.Today) &&
+    (a.Statut == "ouverte"));
 
     private int PlacesRestantes => activity is null
         ? 0
@@ -169,6 +279,12 @@
             latitude = activityLatitude;
             longitude = activityLongitude;
         }
+
+        activites = await context.Activites
+            .Include(a => a.Inscriptions.Where(inscription => inscription.Statut == "confirmee"))
+            .Include(a => a.PivotInterets).ThenInclude(pi => pi.Interet)
+            .Include(a => a.PivotPublics).ThenInclude(pp => pp.Public)
+            .ToListAsync();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

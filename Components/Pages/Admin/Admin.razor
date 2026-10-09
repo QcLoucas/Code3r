@@ -759,7 +759,7 @@
             isSendingAudience = false;
         }
     } 
-
+    // Supprime un interêt et ses liens dans la table pivot.
     private async Task SupprimerInteret(uint idInteret)
     {
         try
@@ -769,6 +769,10 @@
             var interet = await context.Interets.FindAsync(idInteret);
             if (interet != null)
             {
+                var liensInteret = await context.PivotInterets
+                    .Where(p => p.IdInteret == idInteret)
+                    .ToListAsync();
+                context.PivotInterets.RemoveRange(liensInteret);
                 context.Interets.Remove(interet);
                 await context.SaveChangesAsync();
 
@@ -781,7 +785,7 @@
             interestError = "Impossible de supprimer l'interêt : " + ex.Message;
         }
     }
-
+    // Supprime un public et ses liens dans la table pivot.
     private async Task SupprimerPublic(uint idPublic)
     {
         try
@@ -791,6 +795,10 @@
             var publicCible = await context.Publics.FindAsync(idPublic);
             if (publicCible != null)
             {
+                var liensPublic = await context.PivotPublics
+                    .Where(p => p.IdPublic == idPublic)
+                    .ToListAsync();
+                context.PivotPublics.RemoveRange(liensPublic);
                 context.Publics.Remove(publicCible);
                 await context.SaveChangesAsync();
 

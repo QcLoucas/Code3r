@@ -1,6 +1,5 @@
 .activity-location-map {
-    position: absolute;
-    bottom: 0px;
+    position: relative;
     height: 400px;
     width: 100%;
     border-radius: 100px 100px 0px 0px;
