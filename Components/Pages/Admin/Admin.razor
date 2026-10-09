@@ -1,205 +1,251 @@
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "administrateur")]
-@using Portail3R.Data
-@using Portail3R.Data.Entities
-@using Microsoft.EntityFrameworkCore
-@using System.Security.Claims
-@using Microsoft.AspNetCore.Components.Authorization
-@using Microsoft.AspNetCore.Components.Forms
-@using Microsoft.AspNetCore.Identity
-
 
 @page "/admin"
 @layout OtherLayout
-
 @rendermode InteractiveServer
+
+@using Portail3R.Data
+@using Portail3R.Data.Entities
+@using Portail3R.Services
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.JSInterop
+@using System.IO
 @inject IJSRuntime JS
 @inject ActiviteRepository Activites
 @inject MailjetEmailService Mailjet
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
-    
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-     crossorigin=""/>
-      <!-- Make sure you put this AFTER Leaflet's CSS -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-     crossorigin=""></script>
 
-<PageTitle> Admin </PageTitle>
+<PageTitle>Administration des activités</PageTitle>
 
-
-<!-- Button trigger inscription modal -->
-<div class="container">
-<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#activityCreationModal">
-    Créer une activité
-</button>
-<button type="button" class="btn btn-outline-primary ms-2" data-bs-toggle="modal" data-bs-target="#emailTestModal">
-    Tester l'envoi de courriel
-</button>
-<button type="button" class="btn btn-outline-secondary ms-2" data-bs-toggle="modal" data-bs-target="#passwordHashModal">
-    Générer un hash de mot de passe
-</button>
-<button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#interestCRUDModal">
-    CRUD interêts
-</button>
-<button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#audienceCRUDModal">
-    CRUD public
-</button>
-</div>
-
-<div class="container mt-4">
-
-    <h2>Gestion des activités</h2>
-
-    @if (!string.IsNullOrEmpty(listeError))
-    {
-        <div class="alert alert-danger">
-            @listeError
+<main class="admin-page">
+    <header class="admin-header">
+        <div>
+            <p class="admin-eyebrow">Portail 3R · Administration</p>
+            <h1>Gestion des activités</h1>
+            <p class="admin-intro">Créez des activités et gérez celles qui sont déjà au calendrier.</p>
         </div>
-    }
-        <div class="modal fade" id="passwordHashModal" tabindex="-1" aria-labelledby="passwordHashModalLabel" aria-hidden="true">
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h1 class="modal-title fs-5" id="passwordHashModalLabel">Générer un hash de mot de passe</h1>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                    </div>
-                    <form @onsubmit="GeneratePasswordHash" @onsubmit:preventDefault="true">
-                        <div class="modal-body">
-                            <label for="passwordToHash" class="form-label">Mot de passe</label>
-                            <input id="passwordToHash" type="password" class="form-control"
-                                   @bind="passwordToHash" required />
 
-                            @if (!string.IsNullOrEmpty(passwordHash))
-                            {
-                                <label for="generatedPasswordHash" class="form-label mt-3">Hash à copier dans la base de données</label>
-                                <textarea id="generatedPasswordHash" class="form-control" rows="4" readonly @bind="passwordHash"></textarea>
-                            }
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
-                            <button type="submit" class="btn btn-primary">Générer le hash</button>
-                        </div>
-                    </form>
-                </div>
+        <div class="admin-header__actions">
+            <button type="button" class="admin-button admin-button--primary"
+                    data-bs-toggle="modal" data-bs-target="#activityCreationModal">
+                <span aria-hidden="true">＋</span> Créer une activité
+            </button>
+            <div class="admin-tools">
+                <button type="button" class="admin-button admin-button--secondary"
+                        data-bs-toggle="modal" data-bs-target="#emailTestModal">
+                    Tester un courriel
+                </button>
+                <button type="button" class="admin-button admin-button--quiet"
+                        data-bs-toggle="modal" data-bs-target="#passwordHashModal">
+                    Générer un hash
+                </button>
+                <button type="button" class="admin-button admin-button--quiet"
+                        data-bs-toggle="modal" data-bs-target="#interestCRUDModal">
+                    Gérer les intérêts
+                </button>
+                <button type="button" class="admin-button admin-button--quiet"
+                        data-bs-toggle="modal" data-bs-target="#audienceCRUDModal">
+                    Gérer les publics
+                </button>
+            </div>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(actionMessage))
+    {
+        <div class="admin-notice admin-notice--success" role="status">@actionMessage</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(listeError))
+    {
+        <div class="admin-notice admin-notice--error" role="alert">@listeError</div>
+    }
+
+    <section class="admin-list-card" aria-label="Liste des activités">
+        <div class="admin-list-heading">
+            <div>
+                <h2>Activités</h2>
+                <p>Recherchez par nom ou lieu, ou filtrez selon le statut.</p>
+            </div>
+            <div class="admin-total">
+                <strong>@activites.Count</strong>
+                <span>au total</span>
             </div>
         </div>
 
-
-    @if (!string.IsNullOrEmpty(actionMessage))
-    {
-        <div class="alert alert-success">
-            @actionMessage
+        <div class="admin-filters">
+            <label class="admin-search">
+                <span>Rechercher</span>
+                <input class="form-control" type="search" placeholder="Nom ou lieu de l’activité"
+                       value="@rechercheActivite" @oninput="MettreAJourRecherche" />
+            </label>
+            <label class="admin-status-filter">
+                <span>Statut</span>
+                <select class="form-select" value="@filtreStatut" @onchange="MettreAJourFiltreStatut">
+                    <option value="tous">Tous les statuts</option>
+                    <option value="ouverte">Ouverte</option>
+                    <option value="complete">Complète</option>
+                    <option value="terminee">Terminée</option>
+                    <option value="annulee">Annulée</option>
+                </select>
+            </label>
         </div>
-    }
 
-    @if (activites.Count == 0)
-    {
-        <p>Aucune activité trouvée.</p>
-    }
-    else
-    {
-        <table class="table table-striped">
-            <thead>
-                <tr>
-                    <th>Nom</th>
-                    <th>Date</th>
-                    <th>Lieu</th>
-                    <th>Places</th>
-                    <th>Statut</th>
-                    <th></th>
-                </tr>
-            </thead>
+        @if (activites.Count == 0)
+        {
+            <div class="admin-empty">
+                <h3>Aucune activité pour le moment</h3>
+                <p>Créez une activité pour la voir apparaître dans cette liste.</p>
+            </div>
+        }
+        else if (ActivitesFiltrees.Count == 0)
+        {
+            <div class="admin-empty">
+                <h3>Aucun résultat</h3>
+                <p>Essayez une autre recherche ou sélectionnez un autre statut.</p>
+            </div>
+        }
+        else
+        {
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Activité</th>
+                            <th scope="col">Date et heure</th>
+                            <th scope="col">Lieu</th>
+                            <th scope="col">Places</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var activite in ActivitesPage)
+                        {
+                            <tr>
+                                <td class="admin-activity-cell">
+                                    <div class="admin-activity-cell__top">
+                                        <span class="admin-activity-name">@activite.Nom</span>
+                                        <button type="button" class="btn btn-primary btn-sm admin-edit-button"
+                                                @onclick="() => OuvrirModification(activite.IdActivite)">
+                                            Modifier
+                                        </button>
+                                    </div>
+                                </td>
+                                <td>@activite.DateHeureDebut.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td class="admin-location">@activite.Lieu</td>
+                                <td>@activite.NombrePlaces</td>
+                                <td>
+                                    <span class="admin-badge @ClasseStatut(activite.Statut)">
+                                        @LibelleStatut(activite.Statut)
+                                    </span>
+                                </td>
+                                <td class="admin-row-action">
+                                    <button type="button" class="admin-cancel-button"
+                                            disabled="@(activite.Statut == "annulee")"
+                                            @onclick="() => AnnulerActivite(activite.IdActivite)">
+                                        @(activite.Statut == "annulee" ? "Annulée" : "Annuler")
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
 
-            <tbody>
+            <footer class="admin-pagination">
+                <span>Affichage de @DebutLigne à @FinLigne sur @ActivitesFiltrees.Count activité(s)</span>
+                <div class="admin-pagination__controls">
+                    <button type="button" class="admin-page-button" disabled="@(pageCourante <= 1)"
+                            @onclick="PagePrecedente">Précédent</button>
+                    <span>Page @pageCourante sur @NombrePages</span>
+                    <button type="button" class="admin-page-button" disabled="@(pageCourante >= NombrePages)"
+                            @onclick="PageSuivante">Suivante</button>
+                </div>
+            </footer>
+        }
+    </section>
+</main>
 
-                @foreach (var activite in activites)
-                {
-                    <tr>
-                        <td>@activite.Nom</td>
-
-                        <td>
-                            @activite.DateHeureDebut.ToString("dd/MM/yyyy HH:mm")
-                        </td>
-
-                        <td>@activite.Lieu</td>
-
-                        <td>@activite.NombrePlaces</td>
-
-                        <td>@activite.Statut</td>
-
-                        <td>
-                            <button class="btn btn-danger btn-sm"
-                                    disabled="@(activite.Statut == "annulee")"
-                                    @onclick="() => AnnulerActivite(activite.IdActivite)">
-                                
-                                @(activite.Statut == "annulee"
-                                    ? "Annulée"
-                                    : "Annuler")
-                            </button>
-                        </td>
-                    </tr>
-                }
-
-            </tbody>
-
-        </table>
-    }
-
-</div>
-<!-- interêt Modal -->
-<div class="modal fade" id="interestCRUDModal" tabindex="-1" aria-labelledby="interestCRUDModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
+<div class="modal fade" id="passwordHashModal" tabindex="-1" aria-labelledby="passwordHashModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content admin-modal">
             <div class="modal-header">
-                <h1 class="modal-title fs-5" id="interestCRUDModalLabel">Créer un interêt</h1>
+                <div>
+                    <p class="admin-modal__eyebrow">Outil administrateur</p>
+                    <h2 class="modal-title" id="passwordHashModalLabel">Générer un hash</h2>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
-        <table class="table table-striped">
-            <tbody>
-
-                @foreach (var interet in interets)
-                    {
-                        <tr>
-                            <td>@interet.NomInteret</td>
-                            <td>
-                                <button class="btn btn-danger btn-sm"
-                                        @onclick="() => SupprimerInteret(interet.IdInteret)">
-                                    Supprimer
-                                </button>
-                            </td>
-                        </tr>
-                    }
-
-            </tbody>
-
-        </table>
-            <form @onsubmit="SendInterest" @onsubmit:preventDefault="true">
+            <form @onsubmit="GeneratePasswordHash" @onsubmit:preventDefault="true">
                 <div class="modal-body">
-                    <label for="interestName" class="form-label">Nom de l'interêt</label>
-                    <input id="interestName" type="text" class="form-control" @bind="interestName"
-                           placeholder="Exemple: Sport, Musique, Art..." required />
-                    @if (!string.IsNullOrEmpty(interestError))
+                    <label for="passwordToHash" class="form-label">Mot de passe</label>
+                    <input id="passwordToHash" type="password" class="form-control" @bind="passwordToHash" required />
+                    @if (!string.IsNullOrEmpty(passwordHash))
                     {
-                        <div class="text-danger mt-2">@interestError</div>
-                    }
-                    @if (!string.IsNullOrEmpty(interestSuccess))
-                    {
-                        <div class="text-success mt-2">@interestSuccess</div>
+                        <label for="generatedPasswordHash" class="form-label mt-3">Hash à copier</label>
+                        <textarea id="generatedPasswordHash" class="form-control" rows="4" readonly @bind="passwordHash"></textarea>
                     }
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-                    <button type="submit" class="btn btn-primary" disabled="@isSendingInterest">
-                        @if (isSendingInterest)
+                    <button type="button" class="admin-button admin-button--quiet" data-bs-dismiss="modal">Fermer</button>
+                    <button type="submit" class="admin-button admin-button--primary">Générer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="interestCRUDModal" tabindex="-1" aria-labelledby="interestCRUDModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content admin-modal">
+            <div class="modal-header">
+                <div>
+                    <p class="admin-modal__eyebrow">Données des activités</p>
+                    <h2 class="modal-title" id="interestCRUDModalLabel">Gérer les intérêts</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                @if (interets.Count == 0)
+                {
+                    <p class="admin-crud-empty">Aucun intérêt n’a été créé.</p>
+                }
+                else
+                {
+                    <ul class="admin-crud-list">
+                        @foreach (var interet in interets.OrderBy(i => i.NomInteret))
                         {
-                            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                            <span>Envoi en cours...</span>
+                            <li>
+                                <span>@interet.NomInteret</span>
+                                <button type="button" class="admin-cancel-button"
+                                        @onclick="() => SupprimerInteret(interet.IdInteret)">
+                                    Supprimer
+                                </button>
+                            </li>
                         }
-                        else
-                        {
-                            <span>Créer l'interêt</span>
-                        }
+                    </ul>
+                }
+                @if (!string.IsNullOrEmpty(interestError))
+                {
+                    <div class="admin-form-message admin-form-message--error">@interestError</div>
+                }
+                @if (!string.IsNullOrEmpty(interestSuccess))
+                {
+                    <div class="admin-form-message admin-form-message--success">@interestSuccess</div>
+                }
+            </div>
+            <form @onsubmit="SendInterest" @onsubmit:preventDefault="true">
+                <div class="modal-body admin-crud-form">
+                    <label for="interestName" class="form-label">Ajouter un intérêt</label>
+                    <input id="interestName" type="text" class="form-control" @bind="interestName"
+                           placeholder="Ex. Sport, musique, art" required />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="admin-button admin-button--quiet" data-bs-dismiss="modal">Fermer</button>
+                    <button type="submit" class="admin-button admin-button--primary" disabled="@isSendingInterest">
+                        @(isSendingInterest ? "Création…" : "Ajouter l’intérêt")
                     </button>
                 </div>
             </form>
@@ -207,58 +253,55 @@
     </div>
 </div>
 
-<!-- Public Modal -->
 <div class="modal fade" id="audienceCRUDModal" tabindex="-1" aria-labelledby="audienceCRUDModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content admin-modal">
             <div class="modal-header">
-                <h1 class="modal-title fs-5" id="audienceCRUDModalLabel">Créer un public</h1>
+                <div>
+                    <p class="admin-modal__eyebrow">Données des activités</p>
+                    <h2 class="modal-title" id="audienceCRUDModalLabel">Gérer les publics</h2>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
-            <table class="table table-striped">
-                <tbody>
-
-                    @foreach (var publicCible in publics)
+            <div class="modal-body">
+                @if (publics.Count == 0)
+                {
+                    <p class="admin-crud-empty">Aucun public n’a été créé.</p>
+                }
+                else
+                {
+                    <ul class="admin-crud-list">
+                        @foreach (var publicCible in publics.OrderBy(p => p.NomPublic))
                         {
-                            <tr>
-                                <td>@publicCible.NomPublic</td>
-                                <td>
-                                    <button class="btn btn-danger btn-sm"
-                                            @onclick="() => SupprimerPublic(publicCible.IdPublic)">
-                                        Supprimer
-                                    </button>
-                                </td>
-                            </tr>
+                            <li>
+                                <span>@publicCible.NomPublic</span>
+                                <button type="button" class="admin-cancel-button"
+                                        @onclick="() => SupprimerPublic(publicCible.IdPublic)">
+                                    Supprimer
+                                </button>
+                            </li>
                         }
-
-                </tbody>
-            </table>
+                    </ul>
+                }
+                @if (!string.IsNullOrEmpty(audienceError))
+                {
+                    <div class="admin-form-message admin-form-message--error">@audienceError</div>
+                }
+                @if (!string.IsNullOrEmpty(audienceSuccess))
+                {
+                    <div class="admin-form-message admin-form-message--success">@audienceSuccess</div>
+                }
+            </div>
             <form @onsubmit="SendPublic" @onsubmit:preventDefault="true">
-                <div class="modal-body">
-                    <label for="audienceName" class="form-label">Nom du public</label>
+                <div class="modal-body admin-crud-form">
+                    <label for="audienceName" class="form-label">Ajouter un public</label>
                     <input id="audienceName" type="text" class="form-control" @bind="audienceName"
-                           placeholder="Exemple: Enfants, Adolescents, Adultes..." required />
-                    @if (!string.IsNullOrEmpty(audienceError))
-                    {
-                        <div class="text-danger mt-2">@audienceError</div>
-                    }
-                    @if (!string.IsNullOrEmpty(audienceSuccess))
-                    {
-                        <div class="text-success mt-2">@audienceSuccess</div>
-                    }
+                           placeholder="Ex. Enfants, adolescents, adultes" required />
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-                    <button type="submit" class="btn btn-primary" disabled="@isSendingAudience">
-                        @if (isSendingAudience)
-                        {
-                            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                            <span>Envoi en cours...</span>
-                        }
-                        else
-                        {
-                            <span>Créer le public</span>
-                        }
+                    <button type="button" class="admin-button admin-button--quiet" data-bs-dismiss="modal">Fermer</button>
+                    <button type="submit" class="admin-button admin-button--primary" disabled="@isSendingAudience">
+                        @(isSendingAudience ? "Création…" : "Ajouter le public")
                     </button>
                 </div>
             </form>
@@ -267,10 +310,13 @@
 </div>
 
 <div class="modal fade" id="emailTestModal" tabindex="-1" aria-labelledby="emailTestModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content admin-modal">
             <div class="modal-header">
-                <h1 class="modal-title fs-5" id="emailTestModalLabel">Tester l'envoi de courriel</h1>
+                <div>
+                    <p class="admin-modal__eyebrow">Vérification du service</p>
+                    <h2 class="modal-title" id="emailTestModalLabel">Tester l’envoi de courriel</h2>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <form @onsubmit="SendTestEmail" @onsubmit:preventDefault="true">
@@ -280,20 +326,20 @@
                            placeholder="exemple@domaine.ca" required />
                     @if (!string.IsNullOrEmpty(emailError))
                     {
-                        <div class="text-danger mt-2">@emailError</div>
+                        <div class="admin-form-message admin-form-message--error">@emailError</div>
                     }
                     @if (!string.IsNullOrEmpty(emailSuccess))
                     {
-                        <div class="text-success mt-2">@emailSuccess</div>
+                        <div class="admin-form-message admin-form-message--success">@emailSuccess</div>
                     }
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-                    <button type="submit" class="btn btn-primary" disabled="@isSendingEmail">
+                    <button type="button" class="admin-button admin-button--quiet" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="admin-button admin-button--primary" disabled="@isSendingEmail">
                         @if (isSendingEmail)
                         {
                             <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                            <span>Envoi en cours...</span>
+                            <span>Envoi en cours…</span>
                         }
                         else
                         {
@@ -306,161 +352,283 @@
     </div>
 </div>
 
-<!-- Inscription Modal -->
 <div class="modal fade" id="activityCreationModal" tabindex="-1" aria-labelledby="activityCreationModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content admin-modal">
             <div class="modal-header">
-                <h1 class="modal-title fs-5" id="activityCreationModalLabel">Formulaire de création d'activité</h1>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <div>
+                    <p class="admin-modal__eyebrow">Nouvelle activité</p>
+                    <h2 class="modal-title" id="activityCreationModalLabel">Créer une activité</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
+
             <form @onsubmit="SubmitActivity" @onsubmit:preventDefault="true">
                 <div class="modal-body">
-                    <div class="mb-3">
-
-                        <label for="nom" class="form-label">Nom de l'activité</label>
-                        <input id="nom" type="text" class="form-control" placeholder="Entrez le nom de l'activité"
-                               @bind="nom" @bind:event="oninput" required />
-
-                        <label for="adresse" class="form-label mt-3">Adresse complète</label>
-                        <input id="adresse" type="text" class="form-control" placeholder="Entrez votre adresse"
-                               @bind="adresse" @bind:event="oninput" required />
-
-                           <label for="dateActivite" class="form-label mt-3">Date de l'activité</label>
-                           <input id="dateActivite" type="date" class="form-control" min="@DateMin"
-                               @bind="dateActivite" required />
-                           @if (!string.IsNullOrEmpty(dateError))
-                           {
-                            <div class="text-danger mt-1">@dateError</div>
-                           }
-
-
-                           <label for="dateFinActivite" class="form-label mt-3">Date de fin de l'activité</label>
-                           <input id="dateFinActivite" type="date" class="form-control" min="@DateMin"
-                               @bind="dateFinActivite" required />
-                           @if (!string.IsNullOrEmpty(dateError))
-                           {
-                            <div class="text-danger mt-1">@dateError</div>
-                           }
-
-                        <div class="row mt-3">
-                            <div class="col">
-                                <label for="heureDebut" class="form-label">Heure de début</label>
-                                <input id="heureDebut" type="time" class="form-control" @bind="heureDebut" required />
-                            </div>
-                            <div class="col">
-                                <label for="heureFin" class="form-label">Heure de fin</label>
-                                <input id="heureFin" type="time" class="form-control" @bind="heureFin" required />
-                            </div>
+                    <div class="admin-form-grid">
+                        <div class="admin-form-field admin-form-field--wide">
+                            <label for="nom" class="form-label">Nom de l’activité</label>
+                            <input id="nom" type="text" class="form-control" placeholder="Ex. Atelier de jardinage"
+                                   @bind="nom" @bind:event="oninput" required />
                         </div>
-                        <label for="nombreParticipants" class="form-label mt-3">Nombre de participants</label>
-                        <input id="nombreParticipants" type="number" class="form-control" min="1"
-                               placeholder="Entrez le nombre de participants" @bind="nombreParticipants" required />
 
-                        <label for="description" class="form-label">Description</label>
-                        <textarea id="description" class="form-control" rows="4"
-                                  placeholder="Décrivez votre activité" @bind="description" @bind:event="oninput" required></textarea>
-                        <label for="Image" class="form-label">Image d'acceuil</label>
-                        <InputFile id="Image" class="form-control" OnChange="HandleImageUpload" accept=".png" required/>
+                        <div class="admin-form-field admin-form-field--wide">
+                            <label for="adresse" class="form-label">Adresse complète</label>
+                            <input id="adresse" type="text" class="form-control" placeholder="Adresse de l’activité"
+                                   @bind="adresse" @bind:event="oninput" required />
+                        </div>
+
+                        <div class="admin-form-field">
+                            <label for="dateActivite" class="form-label">Date de début</label>
+                            <input id="dateActivite" type="date" class="form-control" min="@DateMin"
+                                   @bind="dateActivite" required />
+                        </div>
+                        <div class="admin-form-field">
+                            <label for="heureDebut" class="form-label">Heure de début</label>
+                            <input id="heureDebut" type="time" class="form-control" @bind="heureDebut" required />
+                        </div>
+                        <div class="admin-form-field">
+                            <label for="dateFinActivite" class="form-label">Date de fin</label>
+                            <input id="dateFinActivite" type="date" class="form-control" min="@DateMin"
+                                   @bind="dateFinActivite" required />
+                        </div>
+                        <div class="admin-form-field">
+                            <label for="heureFin" class="form-label">Heure de fin</label>
+                            <input id="heureFin" type="time" class="form-control" @bind="heureFin" required />
+                        </div>
+                        <div class="admin-form-field">
+                            <label for="nombreParticipants" class="form-label">Nombre de places</label>
+                            <input id="nombreParticipants" type="number" class="form-control" min="1"
+                                   placeholder="Ex. 25" @bind="nombreParticipants" required />
+                        </div>
+
+                        <div class="admin-form-field admin-form-field--wide">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea id="description" class="form-control" rows="4"
+                                      placeholder="Présentez l’activité aux citoyens"
+                                      @bind="description" @bind:event="oninput" required></textarea>
+                        </div>
+
+                        <div class="admin-form-field admin-form-field--wide">
+                            <label for="Image" class="form-label">Image de l’activité (PNG, maximum 5 Mo)</label>
+                            <InputFile id="Image" class="form-control" OnChange="HandleImageUpload" accept=".png" />
+                            @if (selectedImage is not null)
+                            {
+                                <small class="admin-help">Fichier sélectionné : @selectedImage.Name</small>
+                            }
+                        </div>
                     </div>
-                    <p>Choisir les intérêts et publics de l'activité</p>
-                    <div class="d-flex justify-content-around">
-                    <div class="position-relative mb-5 ">
-                    <button type="button" class="btn btn-primary" @onclick="AffichageInterets">
-                        Intérêts
-                    </button>
 
-                    @if (interetsOuvert)
-                    {
-                        <div class="card shadow p-3 position-absolute top-100 start-0 mt-2" style="z-index:10; width:18rem;">
-                            @foreach (var interet in interets)
+                    <div class="admin-choice-grid">
+                        <fieldset class="admin-choice-panel">
+                            <legend>Intérêts</legend>
+                            @if (interets.Count == 0)
                             {
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox"
-                                           id="admin-interet-@interet.IdInteret"
-                                           checked="@interetsSelectionnes.Contains(interet.IdInteret)"
-                                           @onchange="() => BasculerInteret(interet.IdInteret)" />
-                                    <label class="form-check-label" for="admin-interet-@interet.IdInteret">
-                                        @interet.NomInteret
-                                    </label>
-                                </div>
+                                <p class="admin-help">Aucun intérêt disponible.</p>
                             }
-                        </div>
-                    }
-                </div>
-                <div class="position-relative mb-5">
-                    <button type="button" class="btn btn-primary" @onclick="AffichagePublic">
-                        Public
-                    </button>
+                            else
+                            {
+                                @foreach (var interet in interets)
+                                {
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox"
+                                               id="admin-interet-@interet.IdInteret"
+                                               checked="@interetsSelectionnes.Contains(interet.IdInteret)"
+                                               @onchange="() => BasculerInteret(interet.IdInteret)" />
+                                        <label class="form-check-label" for="admin-interet-@interet.IdInteret">@interet.NomInteret</label>
+                                    </div>
+                                }
+                            }
+                        </fieldset>
 
-                    @if (publicOuvert)
-                    {
-                        <div class="card shadow p-3 position-absolute top-100 start-0 mt-2" style="z-index:10; width:18rem;">
-                            @foreach (var publicCible in publics)
+                        <fieldset class="admin-choice-panel">
+                            <legend>Publics visés</legend>
+                            @if (publics.Count == 0)
                             {
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox"
-                                           id="admin-public-@publicCible.IdPublic"
-                                           checked="@publicsSelectionnes.Contains(publicCible.IdPublic)"
-                                           @onchange="() => BasculerPublic(publicCible.IdPublic)" />
-                                    <label class="form-check-label" for="admin-public-@publicCible.IdPublic">
-                                        @publicCible.NomPublic
-                                    </label>
-                                </div>
+                                <p class="admin-help">Aucun public disponible.</p>
                             }
-                        </div>
-                    }
-                </div>
-                </div>
-                </div>
-                <div class="modal-footer">
-                    @if (!string.IsNullOrEmpty(successMessage))
+                            else
+                            {
+                                @foreach (var publicCible in publics)
+                                {
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox"
+                                               id="admin-public-@publicCible.IdPublic"
+                                               checked="@publicsSelectionnes.Contains(publicCible.IdPublic)"
+                                               @onchange="() => BasculerPublic(publicCible.IdPublic)" />
+                                        <label class="form-check-label" for="admin-public-@publicCible.IdPublic">@publicCible.NomPublic</label>
+                                    </div>
+                                }
+                            }
+                        </fieldset>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(dateError))
                     {
-                        <div class="text-success me-auto">@successMessage</div>
+                        <div class="admin-form-message admin-form-message--error">@dateError</div>
                     }
                     @if (!string.IsNullOrEmpty(dbError))
                     {
-                        <div class="text-danger me-auto">@dbError</div>
+                        <div class="admin-form-message admin-form-message--error">@dbError</div>
                     }
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-                    <button type="submit" class="btn btn-primary" disabled="@isSubmitting">
+                    @if (!string.IsNullOrEmpty(successMessage))
+                    {
+                        <div class="admin-form-message admin-form-message--success">@successMessage</div>
+                    }
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="admin-button admin-button--quiet" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="admin-button admin-button--primary" disabled="@isSubmitting">
                         @if (isSubmitting)
                         {
                             <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                            <span role="status">Envoi en cours...</span>
+                            <span>Enregistrement…</span>
                         }
                         else
                         {
-                            <span>S'inscrire</span>
+                            <span>Créer l’activité</span>
                         }
                     </button>
                 </div>
             </form>
-</div>
-</div>
+        </div>
+    </div>
 </div>
 
+<div class="modal fade" id="activityEditModal" tabindex="-1" aria-labelledby="activityEditModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content admin-modal">
+            <div class="modal-header">
+                <div>
+                    <p class="admin-modal__eyebrow">Mise à jour</p>
+                    <h2 class="modal-title" id="activityEditModalLabel">Modifier une activité</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
 
+            <form @onsubmit="EnregistrerModification" @onsubmit:preventDefault="true">
+                <div class="modal-body">
+                    @if (chargementModification)
+                    {
+                        <p class="admin-help">Chargement de l’activité…</p>
+                    }
+                    else
+                    {
+                        <div class="admin-edit-location">
+                            <strong>Lieu actuel</strong>
+                            <span>@editLieu</span>
+                        </div>
+
+                        <div class="admin-form-grid">
+                            <div class="admin-form-field admin-form-field--wide">
+                                <label for="editNom" class="form-label">Nom de l’activité</label>
+                                <input id="editNom" type="text" class="form-control" @bind="editNom" required />
+                            </div>
+                            <div class="admin-form-field">
+                                <label for="editDateDebut" class="form-label">Date de début</label>
+                                <input id="editDateDebut" type="date" class="form-control" @bind="editDateDebut" required />
+                            </div>
+                            <div class="admin-form-field">
+                                <label for="editHeureDebut" class="form-label">Heure de début</label>
+                                <input id="editHeureDebut" type="time" class="form-control" @bind="editHeureDebut" required />
+                            </div>
+                            <div class="admin-form-field">
+                                <label for="editDateFin" class="form-label">Date de fin</label>
+                                <input id="editDateFin" type="date" class="form-control" @bind="editDateFin" required />
+                            </div>
+                            <div class="admin-form-field">
+                                <label for="editHeureFin" class="form-label">Heure de fin</label>
+                                <input id="editHeureFin" type="time" class="form-control" @bind="editHeureFin" required />
+                            </div>
+                            <div class="admin-form-field">
+                                <label for="editNombrePlaces" class="form-label">Nombre de places</label>
+                                <input id="editNombrePlaces" type="number" class="form-control" min="1" @bind="editNombrePlaces" required />
+                            </div>
+                            <div class="admin-form-field admin-form-field--wide">
+                                <label for="editDescription" class="form-label">Description</label>
+                                <textarea id="editDescription" class="form-control" rows="4" @bind="editDescription" required></textarea>
+                            </div>
+                            <div class="admin-form-field admin-form-field--wide">
+                                <label for="editImage" class="form-label">Remplacer l’image (PNG, maximum 5 Mo)</label>
+                                <InputFile id="editImage" class="form-control" OnChange="HandleEditImageUpload" accept=".png" />
+                                @if (editImage is not null)
+                                {
+                                    <small class="admin-help">Nouvelle image : @editImage.Name</small>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(editImageActuelle))
+                                {
+                                    <small class="admin-help">L’image actuelle sera conservée si aucun fichier n’est choisi.</small>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="admin-choice-grid">
+                            <fieldset class="admin-choice-panel">
+                                <legend>Intérêts</legend>
+                                @foreach (var interet in interets)
+                                {
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox"
+                                               id="edit-interet-@interet.IdInteret"
+                                               checked="@editInteretsSelectionnes.Contains(interet.IdInteret)"
+                                               @onchange="() => BasculerEditInteret(interet.IdInteret)" />
+                                        <label class="form-check-label" for="edit-interet-@interet.IdInteret">@interet.NomInteret</label>
+                                    </div>
+                                }
+                            </fieldset>
+                            <fieldset class="admin-choice-panel">
+                                <legend>Publics visés</legend>
+                                @foreach (var publicCible in publics)
+                                {
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox"
+                                               id="edit-public-@publicCible.IdPublic"
+                                               checked="@editPublicsSelectionnes.Contains(publicCible.IdPublic)"
+                                               @onchange="() => BasculerEditPublic(publicCible.IdPublic)" />
+                                        <label class="form-check-label" for="edit-public-@publicCible.IdPublic">@publicCible.NomPublic</label>
+                                    </div>
+                                }
+                            </fieldset>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(editError))
+                        {
+                            <div class="admin-form-message admin-form-message--error">@editError</div>
+                        }
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="admin-button admin-button--quiet" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="admin-button admin-button--primary"
+                            disabled="@(chargementModification || enregistrementModification)">
+                        @(enregistrementModification ? "Enregistrement…" : "Enregistrer les changements")
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 @code {
-    // Valeurs saisies dans le formulaire de creation d'une activite.
+    private const int TaillePage = 10;
+
     private string description = "";
     private string nom = "";
     private string adresse = "";
     private DateOnly? dateActivite;
     private DateOnly? dateFinActivite;
-
     private TimeOnly? heureDebut;
     private TimeOnly? heureFin;
     private int? nombreParticipants;
 
-    // Messages affiches a l'utilisateur apres une validation ou une operation en base de donnees.
     private string? dateError;
     private string? dbError;
     private string? successMessage;
     private IBrowserFile? selectedImage;
     private string? imageUrl;
     private bool isSubmitting;
+
     private string testEmail = "";
     private string? emailError;
     private string? emailSuccess;
@@ -476,74 +644,124 @@
     private string passwordToHash = "";
     private string? passwordHash;
 
+    private uint? activiteEnEditionId;
+    private string editNom = "";
+    private string editDescription = "";
+    private string editLieu = "";
+    private DateOnly? editDateDebut;
+    private DateOnly? editDateFin;
+    private TimeOnly? editHeureDebut;
+    private TimeOnly? editHeureFin;
+    private int editNombrePlaces;
+    private string? editImageActuelle;
+    private IBrowserFile? editImage;
+    private string? editError;
+    private bool chargementModification;
+    private bool enregistrementModification;
+    private HashSet<uint> editInteretsSelectionnes = new();
+    private HashSet<uint> editPublicsSelectionnes = new();
+
     private List<Activite> activites = [];
     private List<Interet> interets = [];
     private List<Public> publics = [];
     private HashSet<uint> interetsSelectionnes = new();
     private HashSet<uint> publicsSelectionnes = new();
-    private bool calendrierOuvert;
-    private bool emplacementOuvert;
-    private bool interetsOuvert;
-    private bool publicOuvert;
 
     private string? listeError;
-
     private string? actionMessage;
+    private string rechercheActivite = "";
+    private string filtreStatut = "tous";
+    private int pageCourante = 1;
 
-    // Date minimale autorisee par les champs de date du formulaire.
     private string DateMin => DateTime.Today.ToString("yyyy-MM-dd");
 
-    // Reference utilisee pour permettre a JavaScript d'appeler le composant Blazor.
-    // private DotNetObjectReference<Admin>? dotNetHelper;
+    private List<Activite> ActivitesFiltrees => activites
+        .Where(a =>
+            (string.IsNullOrWhiteSpace(rechercheActivite) ||
+             (a.Nom?.Contains(rechercheActivite, StringComparison.OrdinalIgnoreCase) ?? false) ||
+             (a.Lieu?.Contains(rechercheActivite, StringComparison.OrdinalIgnoreCase) ?? false)) &&
+            (filtreStatut == "tous" || a.Statut == filtreStatut))
+        .OrderBy(a => a.DateHeureDebut)
+        .ToList();
 
-    // Valide le formulaire, puis demande au repository d'enregistrer l'activite.
+    private List<Activite> ActivitesPage => ActivitesFiltrees
+        .Skip((pageCourante - 1) * TaillePage)
+        .Take(TaillePage)
+        .ToList();
+
+    private int NombrePages => Math.Max(1, (int)Math.Ceiling(ActivitesFiltrees.Count / (double)TaillePage));
+    private int DebutLigne => ActivitesFiltrees.Count == 0 ? 0 : (pageCourante - 1) * TaillePage + 1;
+    private int FinLigne => Math.Min(pageCourante * TaillePage, ActivitesFiltrees.Count);
+
+    private void MettreAJourRecherche(ChangeEventArgs e)
+    {
+        rechercheActivite = e.Value?.ToString() ?? "";
+        pageCourante = 1;
+    }
+
+    private void MettreAJourFiltreStatut(ChangeEventArgs e)
+    {
+        filtreStatut = e.Value?.ToString() ?? "tous";
+        pageCourante = 1;
+    }
+
+    private void PagePrecedente()
+    {
+        if (pageCourante > 1)
+            pageCourante--;
+    }
+
+    private void PageSuivante()
+    {
+        if (pageCourante < NombrePages)
+            pageCourante++;
+    }
+
+    private static string LibelleStatut(string? statut) => statut switch
+    {
+        "ouverte" => "Ouverte",
+        "complete" => "Complète",
+        "terminee" => "Terminée",
+        "annulee" => "Annulée",
+        _ => statut ?? "Inconnu"
+    };
+
+    private static string ClasseStatut(string? statut) => statut switch
+    {
+        "ouverte" => "admin-badge--ouverte",
+        "complete" => "admin-badge--complete",
+        "terminee" => "admin-badge--terminee",
+        "annulee" => "admin-badge--annulee",
+        _ => ""
+    };
+
     private async Task SubmitActivity()
     {
-        // Evite plusieurs envois si le bouton est clique plusieurs fois.
         if (isSubmitting)
-        {
             return;
-        }
 
         isSubmitting = true;
-
-        // Efface les anciens messages avant de traiter la nouvelle soumission.
         dateError = null;
         dbError = null;
         successMessage = null;
-
-        /*
-        // Relit la valeur du champ après la sélection Canada Post, avant l'insertion.
-        try
-        {
-            adresse = await JS.InvokeAsync<string>("addressCompleteInterop.getValue", "adresse");
-        }
-        catch (Exception ex)
-        {
-            dbError = "Impossible de récupérer l'adresse. " + ex.Message;
-            isSubmitting = false;
-            return;
-        }
-        */
+        actionMessage = null;
+        imageUrl = null;
 
         if (string.IsNullOrWhiteSpace(adresse))
         {
-            dbError = "Veuillez sélectionner ou entrer une adresse.";
+            dbError = "Veuillez entrer une adresse complète.";
             isSubmitting = false;
             return;
         }
 
         var today = DateOnly.FromDateTime(DateTime.Today);
-
-        // Une activite ne peut pas commencer avant la date du jour.
         if (!dateActivite.HasValue || dateActivite.Value < today)
         {
-            dateError = "La date de l'activité ne peut pas être dans le passé.";
+            dateError = "La date de début ne peut pas être dans le passé.";
             isSubmitting = false;
             return;
         }
 
-        // La date de fin doit etre le meme jour ou apres la date de debut.
         if (!dateFinActivite.HasValue || dateFinActivite.Value < dateActivite.Value)
         {
             dateError = "La date de fin doit être égale ou postérieure à la date de début.";
@@ -551,7 +769,6 @@
             return;
         }
 
-        // Verifie que les heures et le nombre de places obligatoires sont presents.
         if (!heureDebut.HasValue || !heureFin.HasValue || nombreParticipants is null || nombreParticipants < 1)
         {
             dbError = "Veuillez remplir tous les champs obligatoires.";
@@ -559,32 +776,26 @@
             return;
         }
 
-        //Vérifie que l'image a été téléchargée.
         if (selectedImage is null)
         {
-            dbError = "Veuillez télécharger une image pour l'activité.";
+            dbError = "Veuillez sélectionner une image PNG pour l’activité.";
             isSubmitting = false;
             return;
         }
 
-        // Assemble les dates et heures separees en deux DateTime complets.
         var debut = dateActivite.Value.ToDateTime(heureDebut.Value);
         var fin = dateFinActivite.Value.ToDateTime(heureFin.Value);
-
-        // Controle que l'activite ne se termine pas avant ou au meme moment que son debut.
         if (fin <= debut)
         {
-            dateError = "L'heure de fin doit être postérieure à l'heure de début.";
+            dateError = "La date et l’heure de fin doivent être postérieures au début.";
             isSubmitting = false;
             return;
         }
 
         try
         {
-            // enregistre l'image sur le serveur et obtient l'URL pour la base de données.
             imageUrl = await SaveImageAsync(selectedImage);
 
-            // Enregistre l'activite dans la base de donnees par l'intermediaire du repository.
             var activite = new Activite
             {
                 Nom = nom,
@@ -604,37 +815,39 @@
                     .ToList()
             };
 
-            // Ajout dans la base de données
             await Activites.AjouterAsync(activite, 1);
-
-            successMessage = "L'activité a été ajoutée avec succès.";
-
-            // Ferme le modal uniquement apres une insertion reussie.
-            await JS.InvokeVoidAsync("activityModalInterop.close", "activityCreationModal");
-
-            // Vide le formulaire pour preparer la prochaine creation d'activite.
+            // L’image est maintenant liée à une activité enregistrée : ne pas la supprimer
+            // si la fermeture du modal échoue ensuite.
+            imageUrl = null;
+            actionMessage = "L’activité a été créée avec succès.";
+            try
+            {
+                await JS.InvokeVoidAsync("activityModalInterop.close", "activityCreationModal");
+            }
+            catch
+            {
+                // La création est réussie; le modal peut être fermé manuellement.
+            }
             ResetForm();
-            isSubmitting = false;
+            await ChargerActivites();
         }
         catch (Exception ex)
         {
-            if (!string.IsNullOrEmpty(imageUrl))
+            if (!string.IsNullOrWhiteSpace(imageUrl))
             {
-                //suprime l'image enrigistré si l'insertion en base de donnée a échoué pour eviter d'avoir des images orphelines.
-                var savedImagePath = Path.Combine("wwwroot", imageUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+                var savedImagePath = Path.Combine("wwwroot", "images", "activite", imageUrl);
                 if (File.Exists(savedImagePath))
-                {
                     File.Delete(savedImagePath);
-                }
             }
 
-            // Affiche l'erreur sans interrompre le composant Blazor.
-            dbError = "Impossible d'ajouter l'activité à la base de données. " + ex.Message;
+            dbError = "Impossible d’ajouter l’activité. " + ex.Message;
+        }
+        finally
+        {
             isSubmitting = false;
         }
     }
 
-    // Remet a zero les valeurs et les messages du formulaire.
     private void ResetForm()
     {
         description = "";
@@ -657,20 +870,17 @@
     private async Task SendInterest()
     {
         if (isSendingInterest)
-        {
             return;
-        }
 
         var nomInteret = interestName.Trim();
-
         if (string.IsNullOrWhiteSpace(nomInteret))
         {
-            interestError = "Veuillez saisir un nom d'intérêt.";
+            interestError = "Veuillez saisir un nom d’intérêt.";
             interestSuccess = null;
             return;
         }
 
-        if (interets.Any(interet => interet.NomInteret.Equals(nomInteret, StringComparison.OrdinalIgnoreCase)))
+        if (interets.Any(i => i.NomInteret.Equals(nomInteret, StringComparison.OrdinalIgnoreCase)))
         {
             interestError = "Cet intérêt existe déjà.";
             interestSuccess = null;
@@ -680,26 +890,19 @@
         isSendingInterest = true;
         interestError = null;
         interestSuccess = null;
-
         try
         {
-            await using var context = DbFactory.CreateDbContext();
-
-            var interet = new Interet
-            {
-                NomInteret = nomInteret
-            };
-
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var interet = new Interet { NomInteret = nomInteret };
             context.Interets.Add(interet);
             await context.SaveChangesAsync();
-
             interets.Add(interet);
             interestName = "";
-            interestSuccess = "L'interêt a été créé avec succès.";
+            interestSuccess = "L’intérêt a été créé avec succès.";
         }
         catch (Exception ex)
         {
-            interestError = ex.Message;
+            interestError = "Impossible de créer l’intérêt : " + ex.Message;
         }
         finally
         {
@@ -710,12 +913,9 @@
     private async Task SendPublic()
     {
         if (isSendingAudience)
-        {
             return;
-        }
 
         var nomPublic = audienceName.Trim();
-
         if (string.IsNullOrWhiteSpace(nomPublic))
         {
             audienceError = "Veuillez saisir un nom de public.";
@@ -723,7 +923,7 @@
             return;
         }
 
-        if (publics.Any(publicCible => publicCible.NomPublic.Equals(nomPublic, StringComparison.OrdinalIgnoreCase)))
+        if (publics.Any(p => p.NomPublic.Equals(nomPublic, StringComparison.OrdinalIgnoreCase)))
         {
             audienceError = "Ce public existe déjà.";
             audienceSuccess = null;
@@ -733,78 +933,69 @@
         isSendingAudience = true;
         audienceError = null;
         audienceSuccess = null;
-
         try
         {
-            await using var context = DbFactory.CreateDbContext();
-
-            var publicCible = new Public
-            {
-                NomPublic = nomPublic
-            };
-
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var publicCible = new Public { NomPublic = nomPublic };
             context.Publics.Add(publicCible);
             await context.SaveChangesAsync();
-
             publics.Add(publicCible);
             audienceName = "";
             audienceSuccess = "Le public a été créé avec succès.";
         }
         catch (Exception ex)
         {
-            audienceError = ex.Message;
+            audienceError = "Impossible de créer le public : " + ex.Message;
         }
         finally
         {
             isSendingAudience = false;
         }
-    } 
-    // Supprime un interêt et ses liens dans la table pivot.
+    }
+
     private async Task SupprimerInteret(uint idInteret)
     {
+        interestError = null;
+        interestSuccess = null;
         try
         {
-            await using var context = DbFactory.CreateDbContext();
-
+            await using var context = await DbFactory.CreateDbContextAsync();
             var interet = await context.Interets.FindAsync(idInteret);
-            if (interet != null)
-            {
-                var liensInteret = await context.PivotInterets
-                    .Where(p => p.IdInteret == idInteret)
-                    .ToListAsync();
-                context.PivotInterets.RemoveRange(liensInteret);
-                context.Interets.Remove(interet);
-                await context.SaveChangesAsync();
+            if (interet is null)
+                return;
 
-                interets.RemoveAll(i => i.IdInteret == idInteret);
-                interetsSelectionnes.Remove(idInteret);
-            }
+            var liens = await context.PivotInterets.Where(p => p.IdInteret == idInteret).ToListAsync();
+            context.PivotInterets.RemoveRange(liens);
+            context.Interets.Remove(interet);
+            await context.SaveChangesAsync();
+            interets.RemoveAll(i => i.IdInteret == idInteret);
+            interetsSelectionnes.Remove(idInteret);
+            interestSuccess = "L’intérêt a été supprimé.";
         }
         catch (Exception ex)
         {
-            interestError = "Impossible de supprimer l'interêt : " + ex.Message;
+            interestError = "Impossible de supprimer l’intérêt : " + ex.Message;
         }
     }
-    // Supprime un public et ses liens dans la table pivot.
+
     private async Task SupprimerPublic(uint idPublic)
     {
+        audienceError = null;
+        audienceSuccess = null;
         try
         {
-            await using var context = DbFactory.CreateDbContext();
-
+            await using var context = await DbFactory.CreateDbContextAsync();
             var publicCible = await context.Publics.FindAsync(idPublic);
-            if (publicCible != null)
-            {
-                var liensPublic = await context.PivotPublics
-                    .Where(p => p.IdPublic == idPublic)
-                    .ToListAsync();
-                context.PivotPublics.RemoveRange(liensPublic);
-                context.Publics.Remove(publicCible);
-                await context.SaveChangesAsync();
+            if (publicCible is null)
+                return;
 
-                publics.RemoveAll(p => p.IdPublic == idPublic);
-                publicsSelectionnes.Remove(idPublic);
-            }
+            var liens = await context.PivotPublics.Where(p => p.IdPublic == idPublic).ToListAsync();
+            context.PivotPublics.RemoveRange(liens);
+            context.Publics.Remove(publicCible);
+            await context.SaveChangesAsync();
+            publics.RemoveAll(p => p.IdPublic == idPublic);
+            publicsSelectionnes.Remove(idPublic);
+            audienceSuccess = "Le public a été supprimé.";
         }
         catch (Exception ex)
         {
@@ -812,13 +1003,10 @@
         }
     }
 
-
     private async Task SendTestEmail()
     {
         if (isSendingEmail)
-        {
             return;
-        }
 
         isSendingEmail = true;
         emailError = null;
@@ -841,117 +1029,140 @@
 
     private Task GeneratePasswordHash()
     {
-        passwordHash = string.IsNullOrEmpty(passwordToHash)
+        passwordHash = string.IsNullOrWhiteSpace(passwordToHash)
             ? null
             : new PasswordHasher<object>().HashPassword(new object(), passwordToHash);
-
         return Task.CompletedTask;
     }
 
-    // Conserve le fichier sélectionné; l'écriture est faite après validation du formulaire.
-    protected Task HandleImageUpload(InputFileChangeEventArgs e)
+    private Task HandleImageUpload(InputFileChangeEventArgs e)
     {
         selectedImage = e.File;
         imageUrl = null;
+        dbError = null;
         return Task.CompletedTask;
     }
 
-    // Enregistre l'image sur le serveur et retourne l'URL pour la base de données.
     private async Task<string> SaveImageAsync(IBrowserFile file)
     {
-        const long maxFileSize = 1024 * 1024 * 5;
-
+        const long maxFileSize = 5 * 1024 * 1024;
         var extension = Path.GetExtension(file.Name);
-        var filename = $"{Guid.NewGuid():N}{extension}";
+        if (!string.Equals(extension, ".png", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Le fichier doit être une image PNG.");
+
+        var filename = Guid.NewGuid().ToString("N") + extension;
         var directory = Path.Combine("wwwroot", "images", "activite");
         var filePath = Path.Combine(directory, filename);
-
         Directory.CreateDirectory(directory);
 
         await using var image = file.OpenReadStream(maxFileSize);
         await using var fileStream = new FileStream(filePath, FileMode.CreateNew);
         await image.CopyToAsync(fileStream);
-
-        return $"{filename}";
+        return filename;
     }
 
     private async Task ChargerActivites()
-{
-    try
     {
-        activites = await Activites.ObtenirToutesAsync();
-        listeError = null;
+        try
+        {
+            activites = await Activites.ObtenirToutesAsync();
+            listeError = null;
+            pageCourante = Math.Min(pageCourante, NombrePages);
+        }
+        catch (Exception ex)
+        {
+            listeError = "Impossible de charger les activités : " + ex.Message;
+        }
     }
-    catch (Exception ex)
-    {
-        listeError = 
-            "Impossible de charger les activités : " + ex.Message;
-    }
-}
-
 
     private async Task AnnulerActivite(uint idActivite)
     {
         try
         {
             await Activites.AnnulerAsync(idActivite);
-
-            actionMessage = "L'activité a été annulée.";
-
+            actionMessage = "L’activité a été annulée.";
             await ChargerActivites();
         }
         catch (Exception ex)
         {
-            listeError =
-                "Impossible d'annuler l'activité : " + ex.Message;
+            listeError = "Impossible d’annuler l’activité : " + ex.Message;
         }
     }
 
-        protected override async Task OnInitializedAsync()
+    private async Task OuvrirModification(uint idActivite)
     {
-            using var context = DbFactory.CreateDbContext();
-            interets = await context.Interets
-                .AsNoTracking()
-                .OrderBy(interet => interet.NomInteret)
-                .ToListAsync();
-            publics = await context.Publics
-                .AsNoTracking()
-                .OrderBy(publicCible => publicCible.NomPublic)
-                .ToListAsync();
+        chargementModification = true;
+        enregistrementModification = false;
+        editError = null;
+        editImage = null;
+        editInteretsSelectionnes.Clear();
+        editPublicsSelectionnes.Clear();
 
-        await ChargerActivites();
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        /*
-        if (firstRender)
+        try
         {
-            // Cree une reference du composant utilisable par le code JavaScript.
-            dotNetHelper = DotNetObjectReference.Create(this);
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var activite = await context.Activites
+                .AsNoTracking()
+                .Include(a => a.PivotInterets)
+                .Include(a => a.PivotPublics)
+                .FirstOrDefaultAsync(a => a.IdActivite == idActivite);
 
-            // Initialise l'autocompletion AddressComplete sur le champ d'adresse.
-            await JS.InvokeVoidAsync(
-                "addressCompleteInterop.init",
-                dotNetHelper,
-                "BH74-GT79-NN57-JD18"
-            );
+            if (activite is null)
+            {
+                listeError = "Cette activité n’existe plus.";
+                return;
+            }
+
+            activiteEnEditionId = activite.IdActivite;
+            editNom = activite.Nom ?? string.Empty;
+            editDescription = activite.Description ?? string.Empty;
+            editLieu = activite.Lieu ?? string.Empty;
+            editDateDebut = DateOnly.FromDateTime(activite.DateHeureDebut);
+            editDateFin = DateOnly.FromDateTime(activite.DateHeureFin);
+            editHeureDebut = TimeOnly.FromDateTime(activite.DateHeureDebut);
+            editHeureFin = TimeOnly.FromDateTime(activite.DateHeureFin);
+            editNombrePlaces = (int)activite.NombrePlaces;
+            editImageActuelle = activite.UrlImage ?? string.Empty;
+
+            foreach (var pivot in activite.PivotInterets)
+                editInteretsSelectionnes.Add(pivot.IdInteret);
+
+            foreach (var pivot in activite.PivotPublics)
+                editPublicsSelectionnes.Add(pivot.IdPublic);
+
+            listeError = null;
+            await JS.InvokeVoidAsync("activityModalInterop.show", "activityEditModal");
         }
-        */
+        catch (Exception ex)
+        {
+            listeError = "Impossible de charger l’activité à modifier : " + ex.Message;
+        }
+        finally
+        {
+            chargementModification = false;
+        }
     }
 
-    private void AffichageInterets()
+    private void BasculerEditInteret(uint idInteret)
     {
-        calendrierOuvert = emplacementOuvert = publicOuvert = false;
-        interetsOuvert = !interetsOuvert;
+        if (!editInteretsSelectionnes.Add(idInteret))
+            editInteretsSelectionnes.Remove(idInteret);
     }
 
-    private void AffichagePublic()
+    private void BasculerEditPublic(uint idPublic)
     {
-        calendrierOuvert = emplacementOuvert = interetsOuvert = false;
-        publicOuvert = !publicOuvert;
+        if (!editPublicsSelectionnes.Add(idPublic))
+            editPublicsSelectionnes.Remove(idPublic);
     }
 
+    private Task HandleEditImageUpload(InputFileChangeEventArgs e)
+    {
+        editImage = e.File;
+        editError = null;
+        return Task.CompletedTask;
+    }
+
+    
     private void BasculerInteret(uint idInteret)
     {
         if (!interetsSelectionnes.Add(idInteret))
@@ -964,39 +1175,147 @@
             publicsSelectionnes.Remove(idPublic);
     }
 
-}
 
-<script>
-    // Ferme un modal Bootstrap en utilisant son instance existante.
-    window.activityModalInterop = {
-        close: function (modalId) {
-            const modalElement = document.getElementById(modalId);
-            if (!modalElement || !window.bootstrap) {
+    private async Task EnregistrerModification()
+    {
+        if (enregistrementModification || activiteEnEditionId is null)
+            return;
+
+        editError = null;
+        if (string.IsNullOrWhiteSpace(editNom) || string.IsNullOrWhiteSpace(editDescription))
+        {
+            editError = "Le nom et la description sont obligatoires.";
+            return;
+        }
+
+        if (!editDateDebut.HasValue || !editDateFin.HasValue ||
+            !editHeureDebut.HasValue || !editHeureFin.HasValue || editNombrePlaces < 1)
+        {
+            editError = "Veuillez remplir les dates, les heures et le nombre de places.";
+            return;
+        }
+
+        var debut = editDateDebut.Value.ToDateTime(editHeureDebut.Value);
+        var fin = editDateFin.Value.ToDateTime(editHeureFin.Value);
+        if (fin <= debut)
+        {
+            editError = "La date et l’heure de fin doivent être postérieures au début.";
+            return;
+        }
+
+        enregistrementModification = true;
+        string? nouvelleImage = null;
+        try
+        {
+            if (editImage is not null)
+                nouvelleImage = await SaveImageAsync(editImage);
+
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var activite = await context.Activites
+                .Include(a => a.PivotInterets)
+                .Include(a => a.PivotPublics)
+                .FirstOrDefaultAsync(a => a.IdActivite == activiteEnEditionId.Value);
+
+            if (activite is null)
+            {
+                if (nouvelleImage is not null)
+                {
+                    var imageOrpheline = Path.Combine("wwwroot", "images", "activite", Path.GetFileName(nouvelleImage));
+                    if (File.Exists(imageOrpheline))
+                        File.Delete(imageOrpheline);
+                }
+                editError = "Cette activité n’existe plus.";
                 return;
             }
 
-            const modal = bootstrap.Modal.getInstance(modalElement);
-            if (modal) {
-                modal.hide();
+            var ancienneImage = activite.UrlImage;
+            activite.Nom = editNom.Trim();
+            activite.Description = editDescription.Trim();
+            activite.DateHeureDebut = debut;
+            activite.DateHeureFin = fin;
+            activite.NombrePlaces = (uint)editNombrePlaces;
+            if (nouvelleImage is not null)
+                activite.UrlImage = nouvelleImage;
+
+            context.PivotInterets.RemoveRange(activite.PivotInterets.ToList());
+            activite.PivotInterets.Clear();
+            foreach (var idInteret in editInteretsSelectionnes)
+                activite.PivotInterets.Add(new PivotInteret { IdInteret = idInteret });
+
+            context.PivotPublics.RemoveRange(activite.PivotPublics.ToList());
+            activite.PivotPublics.Clear();
+            foreach (var idPublic in editPublicsSelectionnes)
+                activite.PivotPublics.Add(new PivotPublic { IdPublic = idPublic });
+
+            await context.SaveChangesAsync();
+
+            var imageNouvelleEnregistree = nouvelleImage;
+            nouvelleImage = null;
+            if (imageNouvelleEnregistree is not null && !string.IsNullOrWhiteSpace(ancienneImage))
+            {
+                try
+                {
+                    var ancienneImagePath = Path.Combine("wwwroot", "images", "activite", Path.GetFileName(ancienneImage));
+                    if (File.Exists(ancienneImagePath))
+                        File.Delete(ancienneImagePath);
+                }
+                catch
+                {
+                    // L’activité est déjà enregistrée; une ancienne image inutilisée peut être supprimée plus tard.
+                }
             }
+
+            actionMessage = "L’activité a été modifiée avec succès.";
+            editImageActuelle = activite.UrlImage;
+            editImage = null;
+            await ChargerActivites();
+            try
+            {
+                await JS.InvokeVoidAsync("activityModalInterop.close", "activityEditModal");
+            }
+            catch
+            {
+                // Les changements sont enregistrés; le modal peut être fermé manuellement.
+            }
+        }
+        catch (Exception ex)
+        {
+            if (nouvelleImage is not null)
+            {
+                var nouvelleImagePath = Path.Combine("wwwroot", "images", "activite", Path.GetFileName(nouvelleImage));
+                if (File.Exists(nouvelleImagePath))
+                    File.Delete(nouvelleImagePath);
+            }
+
+            editError = "Impossible d’enregistrer les changements : " + ex.Message;
+        }
+        finally
+        {
+            enregistrementModification = false;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var context = await DbFactory.CreateDbContextAsync();
+        interets = await context.Interets.AsNoTracking().OrderBy(x => x.NomInteret).ToListAsync();
+        publics = await context.Publics.AsNoTracking().OrderBy(x => x.NomPublic).ToListAsync();
+        await ChargerActivites();
+    }
+}
+
+<script>
+    window.activityModalInterop = {
+        show: function (modalId) {
+            const modalElement = document.getElementById(modalId);
+            if (!modalElement || !window.bootstrap) return;
+            bootstrap.Modal.getOrCreateInstance(modalElement).show();
+        },
+        close: function (modalId) {
+            const modalElement = document.getElementById(modalId);
+            if (!modalElement || !window.bootstrap) return;
+            const modal = bootstrap.Modal.getInstance(modalElement);
+            if (modal) modal.hide();
         }
     };
 </script>
-
-
-
-
-
-@* <!-- Charge une version locale du script AddressComplete, si ce fichier existe dans wwwroot. -->
-<script src="lib/bootstrap/dist/js/addresscomplete.js"></script>
-
-<!-- Charge la feuille de style officielle du champ d'autocompletion d'adresses. -->
-<link rel="stylesheet" type="text/css"
-      href="http://ws1.postescanada-canadapost.ca/css/addresscomplete-2.50.min.css?key=yd53-gt52-xf89-ey99" />
-
-<!-- Charge la bibliotheque JavaScript de Postes Canada qui fournit l'autocompletion d'adresses. -->
-<script type="text/javascript"
-        src="http://ws1.postescanada-canadapost.ca/js/addresscomplete-2.50.min.js?key=yd53-gt52-xf89-ey99"></script>
- *@
-
-        
