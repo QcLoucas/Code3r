@@ -39,6 +39,12 @@
 <button type="button" class="btn btn-outline-secondary ms-2" data-bs-toggle="modal" data-bs-target="#passwordHashModal">
     Générer un hash de mot de passe
 </button>
+<button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#interestCRUDModal">
+    CRUD interêts
+</button>
+<button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#audienceCRUDModal">
+    CRUD public
+</button>
 </div>
 
 <div class="container mt-4">
@@ -141,8 +147,124 @@
     }
 
 </div>
+<!-- interêt Modal -->
+<div class="modal fade" id="interestCRUDModal" tabindex="-1" aria-labelledby="interestCRUDModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="interestCRUDModalLabel">Créer un interêt</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+        <table class="table table-striped">
+            <tbody>
 
+                @foreach (var interet in interets)
+                    {
+                        <tr>
+                            <td>@interet.NomInteret</td>
+                            <td>
+                                <button class="btn btn-danger btn-sm"
+                                        @onclick="() => SupprimerInteret(interet.IdInteret)">
+                                    Supprimer
+                                </button>
+                            </td>
+                        </tr>
+                    }
 
+            </tbody>
+
+        </table>
+            <form @onsubmit="SendInterest" @onsubmit:preventDefault="true">
+                <div class="modal-body">
+                    <label for="interestName" class="form-label">Nom de l'interêt</label>
+                    <input id="interestName" type="text" class="form-control" @bind="interestName"
+                           placeholder="Exemple: Sport, Musique, Art..." required />
+                    @if (!string.IsNullOrEmpty(interestError))
+                    {
+                        <div class="text-danger mt-2">@interestError</div>
+                    }
+                    @if (!string.IsNullOrEmpty(interestSuccess))
+                    {
+                        <div class="text-success mt-2">@interestSuccess</div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary" disabled="@isSendingInterest">
+                        @if (isSendingInterest)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                            <span>Envoi en cours...</span>
+                        }
+                        else
+                        {
+                            <span>Créer l'interêt</span>
+                        }
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Public Modal -->
+<div class="modal fade" id="audienceCRUDModal" tabindex="-1" aria-labelledby="audienceCRUDModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="audienceCRUDModalLabel">Créer un public</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <table class="table table-striped">
+                <tbody>
+
+                    @foreach (var publicCible in publics)
+                        {
+                            <tr>
+                                <td>@publicCible.NomPublic</td>
+                                <td>
+                                    <button class="btn btn-danger btn-sm"
+                                            @onclick="() => SupprimerPublic(publicCible.IdPublic)">
+                                        Supprimer
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+
+                </tbody>
+            </table>
+            <form @onsubmit="SendPublic" @onsubmit:preventDefault="true">
+                <div class="modal-body">
+                    <label for="audienceName" class="form-label">Nom du public</label>
+                    <input id="audienceName" type="text" class="form-control" @bind="audienceName"
+                           placeholder="Exemple: Enfants, Adolescents, Adultes..." required />
+                    @if (!string.IsNullOrEmpty(audienceError))
+                    {
+                        <div class="text-danger mt-2">@audienceError</div>
+                    }
+                    @if (!string.IsNullOrEmpty(audienceSuccess))
+                    {
+                        <div class="text-success mt-2">@audienceSuccess</div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary" disabled="@isSendingAudience">
+                        @if (isSendingAudience)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                            <span>Envoi en cours...</span>
+                        }
+                        else
+                        {
+                            <span>Créer le public</span>
+                        }
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 <div class="modal fade" id="emailTestModal" tabindex="-1" aria-labelledby="emailTestModalLabel" aria-hidden="true">
     <div class="modal-dialog">
@@ -343,6 +465,14 @@
     private string? emailError;
     private string? emailSuccess;
     private bool isSendingEmail;
+    private string interestName = "";
+    private string? interestError;
+    private string? interestSuccess;
+    private bool isSendingInterest;
+    private string audienceName = "";
+    private string? audienceError;
+    private string? audienceSuccess;
+    private bool isSendingAudience;
     private string passwordToHash = "";
     private string? passwordHash;
 
@@ -474,10 +604,10 @@
                     .ToList()
             };
 
-// Ajout dans la base de données
-await Activites.AjouterAsync(activite, 1);
+            // Ajout dans la base de données
+            await Activites.AjouterAsync(activite, 1);
 
-successMessage = "L'activité a été ajoutée avec succès.";
+            successMessage = "L'activité a été ajoutée avec succès.";
 
             // Ferme le modal uniquement apres une insertion reussie.
             await JS.InvokeVoidAsync("activityModalInterop.close", "activityCreationModal");
@@ -523,6 +653,157 @@ successMessage = "L'activité a été ajoutée avec succès.";
         interetsSelectionnes.Clear();
         publicsSelectionnes.Clear();
     }
+
+    private async Task SendInterest()
+    {
+        if (isSendingInterest)
+        {
+            return;
+        }
+
+        var nomInteret = interestName.Trim();
+
+        if (string.IsNullOrWhiteSpace(nomInteret))
+        {
+            interestError = "Veuillez saisir un nom d'intérêt.";
+            interestSuccess = null;
+            return;
+        }
+
+        if (interets.Any(interet => interet.NomInteret.Equals(nomInteret, StringComparison.OrdinalIgnoreCase)))
+        {
+            interestError = "Cet intérêt existe déjà.";
+            interestSuccess = null;
+            return;
+        }
+
+        isSendingInterest = true;
+        interestError = null;
+        interestSuccess = null;
+
+        try
+        {
+            await using var context = DbFactory.CreateDbContext();
+
+            var interet = new Interet
+            {
+                NomInteret = nomInteret
+            };
+
+            context.Interets.Add(interet);
+            await context.SaveChangesAsync();
+
+            interets.Add(interet);
+            interestName = "";
+            interestSuccess = "L'interêt a été créé avec succès.";
+        }
+        catch (Exception ex)
+        {
+            interestError = ex.Message;
+        }
+        finally
+        {
+            isSendingInterest = false;
+        }
+    }
+
+    private async Task SendPublic()
+    {
+        if (isSendingAudience)
+        {
+            return;
+        }
+
+        var nomPublic = audienceName.Trim();
+
+        if (string.IsNullOrWhiteSpace(nomPublic))
+        {
+            audienceError = "Veuillez saisir un nom de public.";
+            audienceSuccess = null;
+            return;
+        }
+
+        if (publics.Any(publicCible => publicCible.NomPublic.Equals(nomPublic, StringComparison.OrdinalIgnoreCase)))
+        {
+            audienceError = "Ce public existe déjà.";
+            audienceSuccess = null;
+            return;
+        }
+
+        isSendingAudience = true;
+        audienceError = null;
+        audienceSuccess = null;
+
+        try
+        {
+            await using var context = DbFactory.CreateDbContext();
+
+            var publicCible = new Public
+            {
+                NomPublic = nomPublic
+            };
+
+            context.Publics.Add(publicCible);
+            await context.SaveChangesAsync();
+
+            publics.Add(publicCible);
+            audienceName = "";
+            audienceSuccess = "Le public a été créé avec succès.";
+        }
+        catch (Exception ex)
+        {
+            audienceError = ex.Message;
+        }
+        finally
+        {
+            isSendingAudience = false;
+        }
+    } 
+
+    private async Task SupprimerInteret(uint idInteret)
+    {
+        try
+        {
+            await using var context = DbFactory.CreateDbContext();
+
+            var interet = await context.Interets.FindAsync(idInteret);
+            if (interet != null)
+            {
+                context.Interets.Remove(interet);
+                await context.SaveChangesAsync();
+
+                interets.RemoveAll(i => i.IdInteret == idInteret);
+                interetsSelectionnes.Remove(idInteret);
+            }
+        }
+        catch (Exception ex)
+        {
+            interestError = "Impossible de supprimer l'interêt : " + ex.Message;
+        }
+    }
+
+    private async Task SupprimerPublic(uint idPublic)
+    {
+        try
+        {
+            await using var context = DbFactory.CreateDbContext();
+
+            var publicCible = await context.Publics.FindAsync(idPublic);
+            if (publicCible != null)
+            {
+                context.Publics.Remove(publicCible);
+                await context.SaveChangesAsync();
+
+                publics.RemoveAll(p => p.IdPublic == idPublic);
+                publicsSelectionnes.Remove(idPublic);
+            }
+        }
+        catch (Exception ex)
+        {
+            audienceError = "Impossible de supprimer le public : " + ex.Message;
+        }
+    }
+
 
     private async Task SendTestEmail()
     {
