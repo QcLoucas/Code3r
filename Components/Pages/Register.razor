@@ -32,11 +32,18 @@
             <h2 class="text-center">INSCRIPTION</h2>
             <h1 class="titre text-center">@activity.Nom</h1>
             <div class="fs-4 text-center">
+            @if (activity.DateHeureDebut.ToString("dddd d MMMM yyyy") == activity.DateHeureFin.ToString("dddd d MMMM yyyy"))
+            {
                 <p class="mb-0">@activity.DateHeureDebut.ToString("dddd d MMMM yyyy")</p>
                 <p>de @activity.DateHeureDebut.ToString("HH'h'mm") à @activity.DateHeureFin.ToString("HH'h'mm")</p>
+            }
+            else
+            {
+                <p class="mb-0">du @activity.DateHeureDebut.ToString("dddd d MMMM yyyy HH'h'mm") </p>
+                <p> au @activity.DateHeureFin.ToString("dddd d MMMM yyyy HH'h'mm")</p>
+            }
             </div>
         </div>
-
         <!-- TAGS | Information tables pivôts -->
         <div>
             

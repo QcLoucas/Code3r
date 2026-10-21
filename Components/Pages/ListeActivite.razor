@@ -13,7 +13,7 @@
 
     <input type="search" class="form-control w-50 mx-auto mb-5 p-3" placeholder="Rechercher une activité..." @bind="searchTerm" @bind:event="oninput" />
 
-    <div class="d-flex justify-content-around flex-wrap gap-3">
+    <div class="d-flex justify-content-center flex-wrap gap-3">
 
         <div class="position-relative mb-5">
             <button class="btn btn-primary" @onclick="AffichageCalendrier">
@@ -84,7 +84,7 @@
         </div>
         <div class="position-relative mb-5">
             <button class="btn btn-primary" @onclick="AffichagePublic">
-                Public
+                Publics
             </button>
 
             @if (publicOuvert)
@@ -107,7 +107,7 @@
         </div>
     </div>
 
-    <div class="d-flex align-items-stretch justify-content-around flex-wrap gap-3">
+    <div class="d-flex align-items-stretch justify-content-center flex-wrap gap-3">
         @if (!activites.Any())
         {
             <p><em>Il n'y a aucune activité à afficher.</em></p>
