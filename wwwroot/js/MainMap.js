@@ -12,7 +12,7 @@ window.activityMap = {
     addMarkers: function (activities) {
         activities.forEach(activity => {
             const marker = L.marker([activity.latitude, activity.longitude]).addTo(this.map);
-            marker.bindPopup(`<b>${this.escapeHtml(activity.name)}</b><br>${this.escapeHtml(activity.address)}`);
+            marker.bindPopup(`<b>${this.escapeHtml(activity.name)}</b><br>${this.escapeHtml(activity.address)}<br><a href="/register/${activity.id}">Lien vers les détails</a>`);
         });
     },
 
