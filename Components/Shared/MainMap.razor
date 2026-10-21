@@ -95,6 +95,7 @@
             }
 
             mapActivities.Add(new MapActivity(
+                activity.IdActivite,
                 activity.Nom,
                 activity.Lieu,
                 latitude,
@@ -120,6 +121,7 @@
     }
 
     private sealed record MapActivity(
+        uint Id,
         string Name,
         string Address,
         decimal Latitude,
