@@ -1,0 +1,134 @@
+@using System.Globalization
+@using Microsoft.EntityFrameworkCore
+@using Portail3R.Data
+@using Portail3R.Data.Entities
+@using Portail3R.Helpers
+@inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
+@inject IJSRuntime JS
+
+<div class="map-container">
+    @if (Activite is not null)
+    {
+        @if (coordUnique is { } c)
+        {
+            <div @key="Activite.IdActivite"
+                 id="activity-location-map"
+                 class="activity-location-map"
+                 role="region"
+                 aria-label="Carte du lieu de l'activité"
+                 data-map-latitude="@c.Lat.ToString(CultureInfo.InvariantCulture)"
+                 data-map-longitude="@c.Lon.ToString(CultureInfo.InvariantCulture)"
+                 data-map-name="@Activite.Nom"
+                 data-map-address="@Activite.Lieu"></div>
+        }
+        else
+        {
+            <p class="text-center text-muted">La carte du lieu n'est pas disponible.</p>
+        }
+    }
+    else
+    {
+        <div id="map" class="carte-globale" role="region" aria-label="Carte de toutes les activités"></div>
+        @if (isLoading)
+        {
+            <div class="map-loading" role="status">
+                <div class="spinner-border text-primary" aria-hidden="true"></div>
+                <span>Chargement des activités...</span>
+            </div>
+        }
+    }
+
+    @if (erreurCarte is not null)
+    {
+        <div class="alert alert-danger mt-2" role="alert">@erreurCarte</div>
+    }
+</div>
+
+
+@code {
+    [Parameter] public Activite? Activite { get; set; }
+
+    private (double Lat, double Lon)? coordUnique;
+    private uint? idInitialise;
+    private bool globaleInitialisee;
+    private bool isLoading = true;
+    private string? erreurCarte;
+
+    protected override void OnParametersSet()
+    {
+        coordUnique = Activite is not null && CoordonneesHelper.TryParse(Activite.Coordonnees, out var lat, out var lon)
+            ? (lat, lon)
+            : null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Activite is not null)
+        {
+            await InitialiserUniqueAsync();
+        }
+        else if (!globaleInitialisee)
+        {
+            globaleInitialisee = true;
+            await InitialiserGlobaleAsync();
+        }
+    }
+
+    private async Task InitialiserUniqueAsync()
+    {
+        if (Activite is null || coordUnique is not { } c || idInitialise == Activite.IdActivite) return;
+
+        idInitialise = Activite.IdActivite;
+        try
+        {
+            await JS.InvokeVoidAsync("activityLocationMap.initialize",
+                "activity-location-map", c.Lat, c.Lon, Activite.Nom, Activite.Lieu);
+        }
+        catch (JSException exception)
+        {
+            erreurCarte = "La carte n'a pas pu être initialisée.";
+            Console.Error.WriteLine(exception);
+            StateHasChanged();
+        }
+    }
+
+    private async Task InitialiserGlobaleAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("activityMap.initialize");
+            var activites = await ChargerActivitesAsync();
+            await JS.InvokeVoidAsync("activityMap.addMarkers", activites);
+        }
+        catch (Exception exception) when (exception is not JSDisconnectedException)
+        {
+            erreurCarte = "Les activités n'ont pas pu être chargées.";
+            Console.Error.WriteLine(exception);
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task<List<MapActivity>> ChargerActivitesAsync()
+    {
+        await using var context = await DbFactory.CreateDbContextAsync();
+        var activites = await context.Activites
+            .AsNoTracking()
+            .Where(a => a.Coordonnees != null && a.Statut == "ouverte" && a.DateHeureDebut >= DateTime.Today)
+            .OrderBy(a => a.DateHeureDebut)
+            .ToListAsync();
+
+        var resultat = new List<MapActivity>();
+        foreach (var a in activites)
+        {
+            if (CoordonneesHelper.TryParse(a.Coordonnees, out var lat, out var lon))
+                resultat.Add(new MapActivity(a.IdActivite, a.Nom, a.Lieu, lat, lon));
+        }
+        return resultat;
+    }
+
+    private sealed record MapActivity(uint Id, string Name, string Address, double Latitude, double Longitude);
+}

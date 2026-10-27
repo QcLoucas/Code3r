@@ -1,0 +1,10 @@
+@page "/carte"
+
+@rendermode InteractiveServer
+@using System.Globalization
+@using Microsoft.EntityFrameworkCore
+@using Portail3R.Data.Entities
+@inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
+@inject IJSRuntime JS
+
+<ActivityMap />

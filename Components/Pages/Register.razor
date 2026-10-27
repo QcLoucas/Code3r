@@ -12,13 +12,6 @@
 @inject MailjetEmailService MailjetEmailService
 @inject IJSRuntime JS
 
-<!-- <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-    crossorigin="" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-      crossorigin=""></script> -->
-
 <PageTitle>Inscription @activity?.Nom</PageTitle>
 
 <section class="w-100">
@@ -120,33 +113,14 @@
 
         <p class="text-center"><strong>Lieu :</strong> @activity.Lieu</p>
 
-        @if (latitude.HasValue && longitude.HasValue)
-        {
-            <div id="activity-location-map"
-                class="activity-location-map"
-                data-map-latitude="@latitude.Value.ToString(CultureInfo.InvariantCulture)"
-                data-map-longitude="@longitude.Value.ToString(CultureInfo.InvariantCulture)"
-                data-map-name="@activity.Nom"
-                data-map-address="@activity.Lieu"
-                aria-label="Carte du lieu de l'activité">
-            </div>
+        <ActivityMap Activite="activity" />
 
-            @if (mapError is not null)
-            {
-                <p class="text-danger text-center">@mapError</p>
-            }
-        }
-        
-        else
-        {
-            <p class="text-center text-muted">La carte du lieu n'est pas disponible.</p>
-        }
-        <!-- section cartes -->
-        <div class="d-flex align-items-stretch justify-content-around flex-wrap gap-3 mt-5">
+        <!-- Activités similaires -->
+        <div class="d-flex align-items-stretch justify-content-center flex-wrap gap-3 mt-5">
             <h2 class="text-center w-100">Activités similaires</h2>
         @if (!activites.Any())
         {
-            <p><em>Il n'y a aucune activité à afficher.</em></p>
+            <p><em>Aucune activité similaire.</em></p>
         }
         else if (!ActivitesFiltrees.Any())
         {
@@ -156,64 +130,10 @@
         {
             @foreach (var resultat in ActivitesAffichees)
             {
-                var activity = resultat.Activite;
-                var jours = (activity.DateHeureDebut.Date - DateTime.Today).Days;
-                var placesRestantes = activity.NombrePlaces - (activity.Inscriptions?.Count ?? 0);
-
-                <div class="d-flex flex-column rounded-4 bg-white shadow-lg mb-3" style="width: 23rem;">
-                    @if (activity.UrlImage == null)
-                    {
-                        <img src="/images/Logo-V3R-carre-2022.svg" class="card-img-top rounded-top-4" alt="..." height="200px">
-                    }
-                    else
-                    {
-                        <img src="/images/activite/@activity.UrlImage" class="card-img-top rounded-top-4" alt="Aucune image enrigistrée" height="200px" onerror="this.onerror=null; this.src='/images/Logo-V3R-carre-2022.svg';">
-                    }
-
-                    <div class="text-center pt-4 d-flex flex-column flex-grow-1">
-                        <h5 class="text-secondary mb-0">
-                            @(jours > 0 ? $"dans {jours} jours" : jours == 0 ? "aujourd'hui" : "En cours")
-                        </h5>
-                        <h4 class="fw-bold">@activity.Nom</h4>
-                        <p class="mb-5">
-                            @(activity.Description?.Length > 50
-                                ? activity.Description[..50] + "..."
-                                : activity.Description ?? "")
-                        </p>
-                        <p class="mb-5">
-                        score : @resultat.Score
-                        </p>
-                        <div class="d-flex align-items-center justify-content-around bg-primary-subtle rounded-bottom-4 mt-auto">
-                            <div class="px-2 col py-4">
-                                <h5>Places disponibles</h5>
-                                <h4 class="fw-bold">@placesRestantes/@activity.NombrePlaces</h4>
-                            </div>
-
-                            @if (placesRestantes <= 0 || activity.DateHeureDebut.Date < DateTime.Today)
-                            {
-                                <div class="px-2 col py-4 btn disabled rounded-0">
-                                    <a href="@($"/register/{activity.IdActivite}")" class="h5 text-decoration-none fst-italic">aucune place restante</a>
-                                </div>
-                            }
-                            else
-                            {
-                                <div class="px-2 col py-4">
-                                    <a href="@($"/register/{activity.IdActivite}")" class="btn btn-success h5 fw-bold text-decoration-none p-3">Détails</a>
-                                </div>
-                            }
-
-                            <div class="px-2 col py-4 h-100">
-                                <h5>@activity.DateHeureDebut.ToString("d MMM yyyy", fr)</h5>
-                                <h5 class="fw-bold">@activity.DateHeureDebut.ToString("HH'h'mm")</h5>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <ActivityCard Activite="resultat.Activite" TexteBouton="Détails" Score="resultat.Score" />
             }
         }
     </div>
-
-
     }
 </section>
 
@@ -225,10 +145,7 @@
     private string? message;
     private string messageCssClass = "alert-success";
     private bool isSubmitting;
-    private decimal? latitude;
-    private decimal? longitude;
-    private bool locationMapInitialized;
-    private string? mapError;
+
     private List<Activite> activites = new();
     private IEnumerable<(Activite Activite, double Score)> ActivitesAffichees
     {
@@ -260,8 +177,11 @@
                 .Take(6);
         }
     }
+
     private static readonly CultureInfo fr = new("fr-CA");
+    
     private string searchTerm = "";
+
     private IEnumerable<Activite> ActivitesFiltrees => activites.Where(a =>
     a.IdActivite != (uint)ActivityId &&
     (string.IsNullOrEmpty(searchTerm) ||
@@ -281,62 +201,11 @@
                 .Where(inscription => inscription.Statut == "confirmee"))
             .FirstOrDefaultAsync(a => a.IdActivite == (uint)ActivityId);
 
-        if (activity is not null && TryParseCoordinates(activity.Coordonnees, out var activityLatitude, out var activityLongitude))
-        {
-            latitude = activityLatitude;
-            longitude = activityLongitude;
-        }
-
         activites = await context.Activites
             .Include(a => a.Inscriptions.Where(inscription => inscription.Statut == "confirmee"))
             .Include(a => a.PivotInterets).ThenInclude(pi => pi.Interet)
             .Include(a => a.PivotPublics).ThenInclude(pp => pp.Public)
             .ToListAsync();
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (locationMapInitialized || !latitude.HasValue || !longitude.HasValue || activity is null)
-        {
-            return;
-        }
-
-        locationMapInitialized = true;
-        try
-        {
-            Console.WriteLine($"Initialisation de la carte pour l'activité {ActivityId}: [{latitude}, {longitude}]");
-            await Task.Delay(100);
-            await JS.InvokeVoidAsync(
-                "activityLocationMap.initialize",
-                "activity-location-map",
-                latitude.Value,
-                longitude.Value,
-                activity.Nom,
-                activity.Lieu);
-        }
-        catch (Exception exception)
-        {
-            mapError = "La carte n'a pas pu être initialisée.";
-            Console.Error.WriteLine($"Erreur de la carte de l'activité: {exception.Message}");
-            await InvokeAsync(StateHasChanged);
-        }
-    }
-
-    private static bool TryParseCoordinates(
-        string? coordinates,
-        out decimal latitude,
-        out decimal longitude)
-    {
-        latitude = 0;
-        longitude = 0;
-
-        var values = coordinates?
-            .Trim()
-            .Trim('[', ']')
-            .Split(',', 2, StringSplitOptions.TrimEntries);
-        return values is { Length: 2 }
-            && decimal.TryParse(values[0], NumberStyles.Float, CultureInfo.InvariantCulture, out latitude)
-            && decimal.TryParse(values[1], NumberStyles.Float, CultureInfo.InvariantCulture, out longitude);
     }
 
     private async Task SubmitAsync()

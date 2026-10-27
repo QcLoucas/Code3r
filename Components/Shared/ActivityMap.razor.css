@@ -1,0 +1,25 @@
+.map-container {
+    position: relative;
+    border-radius: 60px;
+    overflow: hidden;
+}
+
+.activity-location-map {
+    position: relative;
+    height: 400px;
+    width: 100%;
+    border-radius: 100px 100px 100px 100px;
+}
+
+#map { height: 580px; }
+
+.map-loading {
+    align-items: center;
+    background: rgba(255, 255, 255, 0.9);
+    display: flex;
+    gap: 0.75rem;
+    inset: 0;
+    justify-content: center;
+    position: absolute;
+    z-index: 1000;
+}

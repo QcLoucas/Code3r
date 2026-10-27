@@ -4,6 +4,7 @@
 @using Portail3R.Data.Entities
 @using Microsoft.EntityFrameworkCore
 @using Portail3R.Data
+@using Portail3R.Helpers
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 @rendermode InteractiveServer
 
@@ -120,56 +121,7 @@
         {
             @foreach (var activity in ActivitesAffichees)
             {
-                var jours = (activity.DateHeureDebut.Date - DateTime.Today).Days;
-                var placesRestantes = activity.NombrePlaces - (activity.Inscriptions?.Count ?? 0);
-
-                <div class="d-flex flex-column rounded-4 bg-white shadow-lg mb-3" style="width: 23rem;">
-                    @if (activity.UrlImage == null)
-                    {
-                        <img src="/images/Logo-V3R-carre-2022.svg" class="card-img-top rounded-top-4" alt="..." height="200px">
-                    }
-                    else
-                    {
-                        <img src="/images/activite/@activity.UrlImage" class="card-img-top rounded-top-4" alt="Aucune image enrigistrée" height="200px" onerror="this.onerror=null; this.src='/images/Logo-V3R-carre-2022.svg';">
-                    }
-
-                    <div class="text-center pt-4 d-flex flex-column flex-grow-1">
-                        <h5 class="text-secondary mb-0">
-                            @(jours > 0 ? $"dans {jours} jours" : jours == 0 ? "aujourd'hui" : "En cours")
-                        </h5>
-                        <h4 class="fw-bold">@activity.Nom</h4>
-                        <p class="mb-5">
-                            @(activity.Description?.Length > 50
-                                ? activity.Description[..50] + "..."
-                                : activity.Description ?? "")
-                        </p>
-
-                        <div class="d-flex align-items-center justify-content-around bg-primary-subtle rounded-bottom-4 mt-auto">
-                            <div class="px-2 col py-4">
-                                <h5>Places disponibles</h5>
-                                <h4 class="fw-bold">@placesRestantes/@activity.NombrePlaces</h4>
-                            </div>
-
-                            @if (placesRestantes <= 0 || activity.DateHeureDebut.Date < DateTime.Today)
-                            {
-                                <div class="px-2 col py-4 btn disabled rounded-0">
-                                    <a href="@($"/register/{activity.IdActivite}")" class="h5 text-decoration-none fst-italic">aucune place restante</a>
-                                </div>
-                            }
-                            else
-                            {
-                                <div class="px-2 col py-4">
-                                    <a href="@($"/register/{activity.IdActivite}")" class="btn btn-success h5 fw-bold text-decoration-none p-3">S'inscrire</a>
-                                </div>
-                            }
-
-                            <div class="px-2 col py-4 h-100">
-                                <h5>@activity.DateHeureDebut.ToString("d MMM yyyy", fr)</h5>
-                                <h5 class="fw-bold">@activity.DateHeureDebut.ToString("HH'h'mm")</h5>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <ActivityCard Activite="activity" />
             }
         }
     </div>
@@ -188,180 +140,158 @@
 </section>
 
 @code {
-private List<Activite> activites = new();
-private List<Interet> interets = new();
-private List<Public> publics = new();
-private HashSet<uint> interetsSelectionnes = new();
-private HashSet<uint> publicsSelectionnes = new();
-private string searchTerm = "";
-private string adresse = "";
-private int? rayonDistance;
-private bool calendrierOuvert;
-private bool emplacementOuvert;
-private bool interetsOuvert;
-private bool publicOuvert;
-private DateTime? date1Calendrier;
-private DateTime? date2Calendrier;
-private static readonly CultureInfo fr = new("fr-CA");
-private string? erreurEmplacement;
-private double? origineLat;
-private double? origineLon;
-private int? rayonActif;
-private int pageActuelle = 1;
-private const int ActivitesParPage = 20;
+    private List<Activite> activites = new();
+    private List<Interet> interets = new();
+    private List<Public> publics = new();
+    private HashSet<uint> interetsSelectionnes = new();
+    private HashSet<uint> publicsSelectionnes = new();
+    private string searchTerm = "";
+    private string adresse = "";
+    private int? rayonDistance;
+    private bool calendrierOuvert;
+    private bool emplacementOuvert;
+    private bool interetsOuvert;
+    private bool publicOuvert;
+    private DateTime? date1Calendrier;
+    private DateTime? date2Calendrier;
+    private static readonly CultureInfo fr = new("fr-CA");
+    private string? erreurEmplacement;
+    private double? origineLat;
+    private double? origineLon;
+    private int? rayonActif;
+    private int pageActuelle = 1;
+    private const int ActivitesParPage = 20;
 
-private int NombrePages => (int)Math.Ceiling(ActivitesFiltrees.Count() / (double)ActivitesParPage);
-private int PageAffichee => Math.Clamp(pageActuelle, 1, Math.Max(1, NombrePages));
-private IEnumerable<Activite> ActivitesAffichees => ActivitesFiltrees
-    .Skip((PageAffichee - 1) * ActivitesParPage)
-    .Take(ActivitesParPage);
+    private int NombrePages => (int)Math.Ceiling(ActivitesFiltrees.Count() / (double)ActivitesParPage);
+    private int PageAffichee => Math.Clamp(pageActuelle, 1, Math.Max(1, NombrePages));
+    private IEnumerable<Activite> ActivitesAffichees => ActivitesFiltrees
+        .Skip((PageAffichee - 1) * ActivitesParPage)
+        .Take(ActivitesParPage);
 
-private void ChangerPage(int page) => pageActuelle = page;
+    private void ChangerPage(int page) => pageActuelle = page;
 
-// Initialisation des inscriptions,publics et interets des activités
-protected override async Task OnInitializedAsync()
-{
-    using var context = DbFactory.CreateDbContext();
-    interets = await context.Interets.OrderBy(interet => interet.NomInteret).ToListAsync();
-    publics = await context.Publics.OrderBy(publicCible => publicCible.NomPublic).ToListAsync();
-    activites = await context.Activites
-        .Include(a => a.Inscriptions.Where(inscription => inscription.Statut == "confirmee"))
-        .Include(a => a.PivotInterets).ThenInclude(pi => pi.Interet)
-        .Include(a => a.PivotPublics).ThenInclude(pp => pp.Public)
-        .ToListAsync();
-}
-
-
-// Affichage du menu de chaque bouton de filtre 
-private void AffichageCalendrier()
-{
-    emplacementOuvert = interetsOuvert = publicOuvert = false;
-    calendrierOuvert = !calendrierOuvert;
-}
-
-private void AffichageEmplacement()
-{
-    calendrierOuvert = interetsOuvert = publicOuvert = false;
-    emplacementOuvert = !emplacementOuvert;
-}
-
-private void AffichageInterets()
-{
-    calendrierOuvert = emplacementOuvert = publicOuvert = false;
-    interetsOuvert = !interetsOuvert;
-}
-
-private void AffichagePublic()
-{
-    calendrierOuvert = emplacementOuvert = interetsOuvert = false;
-    publicOuvert = !publicOuvert;
-}
-
-private void BasculerInteret(uint idInteret)
-{
-    if (!interetsSelectionnes.Add(idInteret))
-        interetsSelectionnes.Remove(idInteret);
-}
-
-private void BasculerPublic(uint idPublic)
-{
-    if (!publicsSelectionnes.Add(idPublic))
-        publicsSelectionnes.Remove(idPublic);
-}
-
-
-//mise en place des filtre en temps réel
-private IEnumerable<Activite> ActivitesFiltrees => activites.Where(a =>
-    (string.IsNullOrEmpty(searchTerm) ||
-        a.Nom.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) &&
-    (a.DateHeureDebut.Date >= DateTime.Today) &&
-    (date1Calendrier is null || a.DateHeureDebut.Date >= date1Calendrier.Value.Date) &&
-    (date2Calendrier is null || a.DateHeureDebut.Date <= date2Calendrier.Value.Date) &&
-    (interetsSelectionnes.Count == 0 || a.PivotInterets.Any(p => interetsSelectionnes.Contains(p.IdInteret))) &&
-    (publicsSelectionnes.Count == 0 || a.PivotPublics.Any(p => publicsSelectionnes.Contains(p.IdPublic))) &&
-    DansLeRayon(a) &&
-    (a.Statut == "ouverte"));
-// Vérification des données de filtre emplacement 
-private bool DansLeRayon(Activite a)
-{
-    if (origineLat is null || origineLon is null || rayonActif is null)
-        return true;
-
-    if (!TryParseCoordonnees(a.Coordonnees, out var lat, out var lon))
-        return false;
-
-    return DistanceKm(origineLat.Value, origineLon.Value, lat, lon) <= rayonActif.Value;
-}
-
-// Vérifie que le rayon n'est pas 0, reset si c'est le cas 
-protected void FiltrerParEmplacement()
-{
-    erreurEmplacement = null;
-
-    // Rayon vide ou 0 => on retire le filtre (liste complète)
-    if (rayonDistance is null or <= 0)
+    // Initialisation des inscriptions,publics et interets des activités
+    protected override async Task OnInitializedAsync()
     {
-        ReinitialiserEmplacement();
-        return;
+        using var context = DbFactory.CreateDbContext();
+        interets = await context.Interets.OrderBy(interet => interet.NomInteret).ToListAsync();
+        publics = await context.Publics.OrderBy(publicCible => publicCible.NomPublic).ToListAsync();
+        activites = await context.Activites
+            .Include(a => a.Inscriptions.Where(inscription => inscription.Statut == "confirmee"))
+            .Include(a => a.PivotInterets).ThenInclude(pi => pi.Interet)
+            .Include(a => a.PivotPublics).ThenInclude(pp => pp.Public)
+            .ToListAsync();
     }
 
-    if (!TryParseCoordonnees(adresse, out var lat, out var lon))
+
+    // Affichage du menu de chaque bouton de filtre 
+    private void AffichageCalendrier()
     {
-        erreurEmplacement = "Format invalide. Exemple : 46.3432, -72.5477";
-        return;
+        emplacementOuvert = interetsOuvert = publicOuvert = false;
+        calendrierOuvert = !calendrierOuvert;
     }
 
-    origineLat = lat;
-    origineLon = lon;
-    rayonActif = rayonDistance;
-}
+    private void AffichageEmplacement()
+    {
+        calendrierOuvert = interetsOuvert = publicOuvert = false;
+        emplacementOuvert = !emplacementOuvert;
+    }
 
-private void ReinitialiserEmplacement()
-{
-    origineLat = null;
-    origineLon = null;
-    rayonActif = null;
-    rayonDistance = null;
-    erreurEmplacement = null;
-}
+    private void AffichageInterets()
+    {
+        calendrierOuvert = emplacementOuvert = publicOuvert = false;
+        interetsOuvert = !interetsOuvert;
+    }
 
-private static bool TryParseCoordonnees(string? texte, out double lat, out double lon)
-{
-    lat = lon = 0;
-    if (string.IsNullOrWhiteSpace(texte)) return false;
+    private void AffichagePublic()
+    {
+        calendrierOuvert = emplacementOuvert = interetsOuvert = false;
+        publicOuvert = !publicOuvert;
+    }
 
-    var t = texte.Replace("(", "").Replace(")", "").Trim();
-    string[] parts;
+    private void BasculerInteret(uint idInteret)
+    {
+        if (!interetsSelectionnes.Add(idInteret))
+            interetsSelectionnes.Remove(idInteret);
+    }
 
-    if (t.Contains(';'))
-        parts = t.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-    else if (t.Count(c => c == ',') == 1)
-        parts = t.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-    else
-        parts = t.Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+    private void BasculerPublic(uint idPublic)
+    {
+        if (!publicsSelectionnes.Add(idPublic))
+            publicsSelectionnes.Remove(idPublic);
+    }
 
-    if (parts.Length != 2) return false;
 
-    var ok = double.TryParse(parts[0].Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out lat)
-          && double.TryParse(parts[1].Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out lon);
+    //mise en place des filtre en temps réel
+    private IEnumerable<Activite> ActivitesFiltrees => activites.Where(a =>
+        (string.IsNullOrEmpty(searchTerm) ||
+            a.Nom.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) &&
+        (a.DateHeureDebut.Date >= DateTime.Today) &&
+        (date1Calendrier is null || a.DateHeureDebut.Date >= date1Calendrier.Value.Date) &&
+        (date2Calendrier is null || a.DateHeureDebut.Date <= date2Calendrier.Value.Date) &&
+        (interetsSelectionnes.Count == 0 || a.PivotInterets.Any(p => interetsSelectionnes.Contains(p.IdInteret))) &&
+        (publicsSelectionnes.Count == 0 || a.PivotPublics.Any(p => publicsSelectionnes.Contains(p.IdPublic))) &&
+        DansLeRayon(a) &&
+        (a.Statut == "ouverte"));
+    // Vérification des données de filtre emplacement 
+    private bool DansLeRayon(Activite a)
+    {
+        if (origineLat is null || origineLon is null || rayonActif is null)
+            return true;
 
-    return ok && lat is >= -90 and <= 90 && lon is >= -180 and <= 180;
-}
-// calcul de la distance entre deux points géographiques
-private static double DistanceKm(double lat1, double lon1, double lat2, double lon2)
-{
-    const double rayonTerrestreKm = 6371;
-    var dLat = (lat2 - lat1) * Math.PI / 180;
-    var dLon = (lon2 - lon1) * Math.PI / 180;
-    var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
-            Math.Cos(lat1 * Math.PI / 180) * Math.Cos(lat2 * Math.PI / 180) *
-            Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
-    return rayonTerrestreKm * 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
-}
+        if (!CoordonneesHelper.TryParse(a.Coordonnees, out var lat, out var lon))
+            return false;
 
-private void ReinitialiserDates()
-{
-    date1Calendrier = null;
-    date2Calendrier = null;
-}
+        return DistanceKm(origineLat.Value, origineLon.Value, lat, lon) <= rayonActif.Value;
+    }
+
+    // Vérifie que le rayon n'est pas 0, reset si c'est le cas 
+    protected void FiltrerParEmplacement()
+    {
+        erreurEmplacement = null;
+
+        // Rayon vide ou 0 => on retire le filtre (liste complète)
+        if (rayonDistance is null or <= 0)
+        {
+            ReinitialiserEmplacement();
+            return;
+        }
+
+        if (!CoordonneesHelper.TryParse(adresse, out var lat, out var lon))
+        {
+            erreurEmplacement = "Format invalide. Exemple : 46.3432, -72.5477";
+            return;
+        }
+
+        origineLat = lat;
+        origineLon = lon;
+        rayonActif = rayonDistance;
+    }
+
+    private void ReinitialiserEmplacement()
+    {
+        origineLat = null;
+        origineLon = null;
+        rayonActif = null;
+        rayonDistance = null;
+        erreurEmplacement = null;
+    }
+    
+    // calcul de la distance entre deux points géographiques
+    private static double DistanceKm(double lat1, double lon1, double lat2, double lon2)
+    {
+        const double rayonTerrestreKm = 6371;
+        var dLat = (lat2 - lat1) * Math.PI / 180;
+        var dLon = (lon2 - lon1) * Math.PI / 180;
+        var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+                Math.Cos(lat1 * Math.PI / 180) * Math.Cos(lat2 * Math.PI / 180) *
+                Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+        return rayonTerrestreKm * 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+    }
+
+    private void ReinitialiserDates()
+    {
+        date1Calendrier = null;
+        date2Calendrier = null;
+    }
 }
