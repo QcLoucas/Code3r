@@ -327,3 +327,15 @@
     .admin-form-field--wide { grid-column: auto; }
     .admin-modal .modal-body { padding: 1rem; }
 }
+
+#activityCreationModal .modal-dialog {
+    height: calc(100% - 1rem);
+}
+
+#activityCreationModal .modal-content {
+    max-height: calc(100vh - 1rem);
+}
+
+#activityCreationModal .modal-body {
+    overflow-y: auto;
+}

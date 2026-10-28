@@ -14,6 +14,7 @@ public sealed class MailjetOptions
     public string PrivateKey { get; set; } = "";
     public string FromEmail { get; set; } = "inscription@code-3r.ca";
     public string FromName { get; set; } = "Portail 3R";
+    public string PublicBaseUrl { get; set; } = "http://localhost:5052";
 }
 
 public sealed class MailjetEmailService(IOptions<MailjetOptions> options)
@@ -64,6 +65,8 @@ public sealed class MailjetEmailService(IOptions<MailjetOptions> options)
         var description = registration.ActivityDescription ?? "Aucune description";
         var unsubscribeUrl = $"http://localhost:5052/unsubscribe/{registration.InscriptionToken}";
         var mapsUrl = $"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(registration.ActivityLocation)}";
+        var calendarUrl =
+            $"{options.PublicBaseUrl.TrimEnd('/')}/calendrier/{Uri.EscapeDataString(registration.InscriptionToken)}.ics";
 
         await SendEmailAsync(
             registration.RecipientEmail,
@@ -82,9 +85,46 @@ public sealed class MailjetEmailService(IOptions<MailjetOptions> options)
             $"<strong>Heure :</strong> {WebUtility.HtmlEncode(heure)}</p>" +
             $"<p><strong>Description :</strong> {WebUtility.HtmlEncode(description)}<br>" +
             $"<p>Pour se rendre à l'activité : <a href=\"{WebUtility.HtmlEncode(mapsUrl)}\">{WebUtility.HtmlEncode(registration.ActivityLocation)}</a></p>" +
+            $"<p><a href=\"{WebUtility.HtmlEncode(calendarUrl)}\" style=\"display:inline-block;background-color:#198754;color:#ffffff;padding:12px 20px;text-decoration:none;border-radius:4px;\">Ajouter au calendrier</a></p>" +
             $"<p>Si vous changez d'avis, vous pouvez cliquer sur le bouton ci-dessous pour vous désinscrire <strong>Sans frais</strong> :</p>" +
             $"<p><a href=\"{WebUtility.HtmlEncode(unsubscribeUrl)}\" style=\"display:inline-block;background-color:#0d6efd;color:#ffffff;padding:12px 20px;text-decoration:none;border-radius:4px;\">Se désinscrire</a></p>");
     }
+
+    public static string CreateCalendarContent(RegistrationResult registration)
+    {
+        var start = ToUtc(registration.ActivityStart);
+        var end = ToUtc(registration.ActivityEnd);
+        var calendarContent =
+            "BEGIN:VCALENDAR\r\n" +
+            "VERSION:2.0\r\n" +
+            "PRODID:-//Portail 3R//Activites//FR\r\n" +
+            "BEGIN:VEVENT\r\n" +
+            $"UID:{registration.InscriptionToken}@portail3r\r\n" +
+            $"DTSTAMP:{DateTime.UtcNow:yyyyMMdd'T'HHmmss'Z'}\r\n" +
+            $"DTSTART:{start:yyyyMMdd'T'HHmmss'Z'}\r\n" +
+            $"DTEND:{end:yyyyMMdd'T'HHmmss'Z'}\r\n" +
+            $"SUMMARY:{EscapeCalendarText(registration.ActivityName)}\r\n" +
+            $"DESCRIPTION:{EscapeCalendarText(registration.ActivityDescription ?? "Aucune description")}\r\n" +
+            $"LOCATION:{EscapeCalendarText(registration.ActivityLocation)}\r\n" +
+            "END:VEVENT\r\n" +
+            "END:VCALENDAR\r\n";
+
+        return calendarContent;
+    }
+
+    private static DateTime ToUtc(DateTime dateTime)
+    {
+        var localDateTime = DateTime.SpecifyKind(dateTime, DateTimeKind.Local);
+        return localDateTime.ToUniversalTime();
+    }
+
+    private static string EscapeCalendarText(string value) =>
+        value.Replace("\\", "\\\\")
+            .Replace(";", "\\;")
+            .Replace(",", "\\,")
+            .Replace("\r\n", "\\n")
+            .Replace("\r", "\\n")
+            .Replace("\n", "\\n");
 
     private async Task SendEmailAsync(
         string recipientEmail,

@@ -1,7 +1,7 @@
 @using System.Globalization
 @using Portail3R.Data.Entities
 
-<div class="d-flex flex-column rounded-4 bg-white shadow-lg mb-3" style="width: 23rem;">
+<div class="d-flex flex-column rounded-4 bg-white shadow-lg mb-5" style="width: 23rem;">
     <img src="@UrlImage"
          class="card-img-top rounded-top-4"
          alt=""
@@ -24,7 +24,7 @@
                 <h4 class="fw-bold">@PlacesRestantes/@Activite.NombrePlaces</h4>
             </div>
 
-            <div class="px-2 col py-4">
+            <div class="px-2 col py-5">
                 @if (EstComplete)
                 {
                     <span class="h5 fst-italic">aucune place restante</span>
@@ -32,7 +32,7 @@
                 else
                 {
                     <a href="/register/@Activite.IdActivite"
-                       class="btn btn-success h5 fw-bold text-decoration-none p-3">Détails</a>
+                       class="btn btn-primary h5 fw-bold text-decoration-none">Détails</a>
                 }
             </div>
 
@@ -56,7 +56,7 @@
     private int Jours => (Activite.DateHeureDebut.Date - DateTime.Today).Days;
     private string LibelleJours => Jours > 0 ? $"dans {Jours} jours" : Jours == 0 ? "aujourd'hui" : "En cours";
 
-    private string DescriptionCourte => Activite.Description?.Length > 50
+    private string DescriptionCourte => Activite.Description?.Length > 200
         ? Activite.Description[..50] + "..."
         : Activite.Description ?? "";
 

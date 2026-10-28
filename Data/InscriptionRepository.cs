@@ -15,6 +15,14 @@ public sealed record RegistrationResult(
     string ActivityLocation,
     string Message);
 
+public sealed record CalendarEventResult(
+    string ActivityName,
+    string? ActivityDescription,
+    DateTime ActivityStart,
+    DateTime ActivityEnd,
+    string ActivityLocation,
+    string InscriptionToken);
+
 public class InscriptionRepository
 {
     private readonly IDbContextFactory<EngagementCitoyenDbContext> _contextFactory;
@@ -250,6 +258,27 @@ public class InscriptionRepository
         await context.SaveChangesAsync();
 
         return "Vous êtes désinscrit de cette activité!";
+    }
+
+    public async Task<CalendarEventResult?> ObtenirEvenementCalendrierAsync(
+        string tokenDesinscription)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+
+        return await (
+            from inscription in context.Inscriptions
+            join activite in context.Activites
+                on inscription.IdActivite equals activite.IdActivite
+            where inscription.TokenDesinscription == tokenDesinscription
+                  && inscription.Statut == "confirmee"
+            select new CalendarEventResult(
+                activite.Nom,
+                activite.Description,
+                activite.DateHeureDebut,
+                activite.DateHeureFin,
+                activite.Lieu,
+                inscription.TokenDesinscription))
+            .FirstOrDefaultAsync();
     }
 
     private static string CreateUnsubscribeToken()

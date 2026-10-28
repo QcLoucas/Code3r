@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -88,6 +89,33 @@ app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+
+app.MapGet("/calendrier/{token}.ics", async Task<IResult> (
+    string token,
+    InscriptionRepository inscriptions) =>
+{
+    var evenement = await inscriptions.ObtenirEvenementCalendrierAsync(token);
+    if (evenement is null)
+    {
+        return Results.NotFound();
+    }
+
+    var registration = new RegistrationResult(
+        true,
+        evenement.InscriptionToken,
+        "",
+        evenement.ActivityName,
+        evenement.ActivityDescription,
+        evenement.ActivityStart,
+        evenement.ActivityEnd,
+        evenement.ActivityLocation,
+        "");
+
+    return Results.File(
+        Encoding.UTF8.GetBytes(MailjetEmailService.CreateCalendarContent(registration)),
+        "text/calendar",
+        "activite.ics");
+});
 
 // Connexion administrateur
 app.MapPost("/auth/connexion", async (
