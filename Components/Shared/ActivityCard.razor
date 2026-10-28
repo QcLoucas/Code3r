@@ -32,7 +32,7 @@
                 else
                 {
                     <a href="/register/@Activite.IdActivite"
-                       class="btn btn-success h5 fw-bold text-decoration-none p-3">@TexteBouton</a>
+                       class="btn btn-success h5 fw-bold text-decoration-none p-3">Détails</a>
                 }
             </div>
 
@@ -48,7 +48,6 @@
     private static readonly CultureInfo Fr = new("fr-CA");
 
     [Parameter, EditorRequired] public Activite Activite { get; set; } = default!;
-    [Parameter] public string TexteBouton { get; set; } = "S'inscrire";
     [Parameter] public double? Score { get; set; }
 
     private int PlacesRestantes => (int)Activite.NombrePlaces - (Activite.Inscriptions?.Count ?? 0);

@@ -1,10 +1,13 @@
 .entete {
     --vert-fonce: #1E492D;
  
+    width: 100%;
     max-width: 90rem;
     margin-inline: auto;
     padding: 0.75rem 0.75rem 0;
     font-family: 'Poppins', system-ui, sans-serif;
+    position: relative;
+    z-index: 1100;
 }
  
 .entete-cadre {

@@ -50,14 +50,8 @@
 
 .tuile-activite {
     --rayon-tuile: 2.5rem;
-    min-height: 26rem;
+    aspect-ratio: 1;
     background-color: var(--vert-fonce);
-}
-
-@media (min-width: 992px) {
-    .tuile-activite {
-        min-height: 36rem;
-    }
 }
 
 .tuile-image {

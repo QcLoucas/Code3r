@@ -1,19 +1,21 @@
 ﻿@inherits LayoutComponentBase
 
-<Header />
+<div class="main-layout">
+    <Header />
 
-<div class="page">
-    <main>
-        <article class="content">
-            @Body
-        </article>
-    </main>
+    <div class="page">
+        <main>
+            <article class="content">
+                @Body
+            </article>
+        </main>
+    </div>
+
+    <footer class="bg-dark py-3 text-center">
+        <p class="text-light fw-bold mb-0">© 2026 Code3R. Tous droits nous sont réservés.</p>
+        <NavLink href="/connexion-admin">Administration </NavLink>
+    </footer>
 </div>
-
-<footer class="bg-dark py-5 text-center">
-    <p class="text-light fw-bold">© 2026 Code3R. Tous droits nous sont réservés.</p>
-    <NavLink href="/connexion-admin">Administration </NavLink>
-</footer>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
