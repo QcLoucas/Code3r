@@ -79,6 +79,10 @@ h1:focus {
     z-index: 2010 !important;
 }
 
+#registerModal {
+    z-index: 2010 !important;
+}
+
 /* Le formulaire occupe la hauteur disponible dans le modal. */
 #activityCreationModal .modal-dialog-scrollable {
     height: calc(100vh - 1rem);
