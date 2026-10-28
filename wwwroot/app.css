@@ -13,7 +13,7 @@
 /* Couleur d'arrière-plan */
 html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-    background-color: rgba(246, 246, 246, 0.163);
+    background-color: #d2d6ce;
 }
 
 .content {

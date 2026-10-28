@@ -10,11 +10,11 @@
 
 <!-- Liste activités -->
 <section id="section2">
-    <h1 class="titre text-center w-100 mb-5 p-3 mx-auto">Nos activités</h1>
 
-    <input type="search" class="form-control w-50 mx-auto mb-5 p-3" placeholder="Rechercher une activité..." @bind="searchTerm" @bind:event="oninput" />
+    <input type="search" class="form-control w-100 mx-auto text-center my-3 p-3 rounded-3" placeholder="Rechercher une activité" @bind="searchTerm" @bind:event="oninput" />
 
-    <div class="d-flex justify-content-center flex-wrap gap-3">
+    <!-- Filtres -->
+    <div class="d-flex justify-content-center flex-wrap gap-2">
 
         <div class="position-relative mb-5">
             <button class="btn btn-primary" @onclick="AffichageCalendrier">
