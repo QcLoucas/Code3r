@@ -85,38 +85,12 @@
         {
             var activitesDuJour = ObtenirActivitesDuJour(selectedDate);
 
-            <section class="mt-4" aria-live="polite">
-                <h3 class="h5">
-                    Activités du @selectedDate.ToString("d MMMM yyyy", FrenchCulture)
-                </h3>
-
-                @if (activitesDuJour.Count == 0)
+            <div class="d-flex align-items-stretch justify-content-center flex-wrap gap-3">
+                @foreach (var activity in activitesDuJour)
                 {
-                    <p>Aucune activité prévue pour cette journée.</p>
+                    <ActivityCard Activite="activity" />
                 }
-                else
-                {
-                    @foreach (var activite in activitesDuJour)
-                    {
-                        <article class="border rounded p-3 mb-2">
-                            <h4 class="h6 fw-bold">@activite.Nom</h4>
-
-                            <p class="mb-1">
-                                @activite.DateHeureDebut.ToString("HH'h'mm", FrenchCulture)
-                                @if (!string.IsNullOrWhiteSpace(activite.Lieu))
-                                {
-                                    <span> — @activite.Lieu</span>
-                                }
-                            </p>
-
-                            @if (!string.IsNullOrWhiteSpace(activite.Description))
-                            {
-                                <p class="mb-0">@activite.Description</p>
-                            }
-                        </article>
-                    }
-                }
-            </section>
+            </div>
         }
     }
 </div>

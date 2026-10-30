@@ -19,35 +19,33 @@
     }
     else
     {
-        <div class="my-5">
+        <div class="mx-5 pt-4">
+            <div class="d-flex flex-column align-items-center gap-3 mb-2">
+                @if (activity.PivotPublics.Any())
+                {
+                    <div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
+                        @foreach (var pivot in activity.PivotPublics)
+                        {
+                            <span class="badge rounded-pill text-bg-primary">@pivot.Public.NomPublic</span>
+                        }
+                    </div>
+                }
+
+                @if (activity.PivotInterets.Any())
+                {
+                    <div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
+                        @foreach (var pivot in activity.PivotInterets)
+                        {
+                            <span class="badge rounded-pill text-bg-success">@pivot.Interet.NomInteret</span>
+                        }
+                    </div>
+                }
+            </div>
             <h1 class="titre text-center">@activity.Nom</h1>
-
-        </div>
-        <div class="d-flex flex-column align-items-center gap-3 mb-4">
-            @if (activity.PivotPublics.Any())
-            {
-                <div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
-                    @foreach (var pivot in activity.PivotPublics)
-                    {
-                        <span class="badge rounded-pill text-bg-primary">@pivot.Public.NomPublic</span>
-                    }
-                </div>
-            }
-
-            @if (activity.PivotInterets.Any())
-            {
-                <div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
-                    @foreach (var pivot in activity.PivotInterets)
-                    {
-                        <span class="badge rounded-pill text-bg-success">@pivot.Interet.NomInteret</span>
-                    }
-                </div>
-            }
+            <p class="p-3 border-2 text-center">@activity.Description</p>
         </div>
 
-        <p class="text-center p-3">@activity.Description</p>
-
-        <div class="fs-5 fw-bold text-center">
+        <div class="fs-5 fw-bold text-center bg-white">
             @if (activity.DateHeureDebut.ToString("dddd d MMMM yyyy") == activity.DateHeureFin.ToString("dddd d MMMM yyyy"))
             {
                 <p class="mb-0">@activity.DateHeureDebut.ToString("dddd d MMMM yyyy")</p>
@@ -60,7 +58,7 @@
             }
         </div>
 
-        <!-- Si suffisament de place le bouton S'inscire s'affiche -->
+        <!-- Si suffisament de place le bouton S'inscrire s'affiche -->
         @if (PlacesRestantes <= 0 || activity.DateHeureDebut.Date < DateTime.Today)
         {
             <div class="d-flex flex-column align-items-center gap-3 my-5">
@@ -72,11 +70,12 @@
 
         else
         {
-            <div class="d-flex flex-column align-items-center gap-3 mt-4">
-                <button type="button" class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#registerModal">
-                    S'inscrire
+            <div class="d-flex flex-column align-items-center py-3 mb-5">
+                <p class="fw-bold text-center">@PlacesRestantes/@activity.NombrePlaces places restantes</p>
+
+                <button type="button" class="btn border-2 border-dark btn-light btn-lg" data-bs-toggle="modal" data-bs-target="#registerModal">
+                    INSCRIPTION
                 </button>
-                <p class="fw-bold text-center fs-5">@PlacesRestantes/@activity.NombrePlaces places restantes</p>
             </div>
 
             <!-- Modale d'inscription -->
