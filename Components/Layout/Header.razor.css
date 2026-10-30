@@ -1,42 +1,93 @@
 .entete {
-    --vert-fonce: #1E492D;
- 
     width: 100%;
     max-width: 90rem;
     margin-inline: auto;
     padding: 0.75rem 0.75rem 0;
-    font-family: 'Poppins', system-ui, sans-serif;
-    position: relative;
-    z-index: 1001;
 }
- 
+
 .entete-cadre {
+    position: relative;
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 1rem 1rem 0.75rem;
-    border: 2px solid var(--vert-fonce);
+    justify-content: center;
+    padding: 1.1rem 1.5rem 1.2rem;
     border-radius: 1.75rem;
-    background: #fff;
+    background:
+        radial-gradient(120% 140% at 85% 0%, #2b6331 0%, transparent 60%),
+        #1E492D;
+    box-shadow: 0 0.25rem 1rem rgb(11 35 65 / 0.18);
 }
- 
+
+.entete-cadre::before {
+    content: "";
+    position: absolute;
+    inset: 0.5rem;
+    border: 1px solid rgb(255 255 255 / 0.35);
+    border-radius: 1.25rem;
+    pointer-events: none;
+}
+
 .entete ::deep .marque {
     display: flex;
     flex-direction: column;
     align-items: center;
-    color: var(--marine);
+    gap: 0.15rem;
+    padding: 0.25rem 1rem;
+    border-radius: 1rem;
+    color: #fff;
     text-decoration: none;
 }
 
 .marque-ville {
-    font-size: 1.1rem;
-    line-height: 1.1;
+    font-family: 'Poppins', system-ui, sans-serif;
+    font-size: clamp(0.7rem, 0.65rem + 0.3vw, 0.85rem);
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    color: rgb(255 255 255 / 0.85);
 }
- 
+
 .marque-nom {
     font-family: 'Alumni Sans', 'Poppins', system-ui, sans-serif;
     font-weight: 800;
-    font-size: 2.75rem;
+    font-size: clamp(2.5rem, 2rem + 2.5vw, 3.5rem);
     line-height: 0.9;
+}
+
+/* Focus avec la souris */
+.marque-nom::after {
+    content: "";
+    display: block;
+    width: 2.5rem;
+    height: 0.25rem;
+    margin: 0.4rem auto 0;
+    border-radius: 999px;
+    background: #d2d6ce;
+}
+
+/* Focus au clavier */
+.entete ::deep .marque:focus-visible {
+    outline: 3px solid #d2d6ce;
+    outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .marque-nom::after {
+        transition: width 0.25s ease;
+    }
+}
+
+.entete ::deep .marque:hover .marque-nom::after,
+.entete ::deep .marque:focus-visible .marque-nom::after {
+    width: 100%;
+}
+
+@media (min-width: 48rem) {
+    .entete {
+        padding: 1rem 1rem 0;
+    }
+
+    .entete-cadre {
+        padding: 1.5rem 2rem 1.6rem;
+    }
 }
