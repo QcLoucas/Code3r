@@ -36,6 +36,10 @@
                         data-bs-toggle="modal" data-bs-target="#emailTestModal">
                     Tester un courriel
                 </button>
+                <button type="button" class="admin-button admin-button--secondary"
+                        data-bs-toggle="modal" data-bs-target="#addressCompleteTestModal">
+                    Tester adresse complète
+                </button>
                 <button type="button" class="admin-button admin-button--quiet"
                         data-bs-toggle="modal" data-bs-target="#passwordHashModal">
                     Générer un hash
@@ -167,7 +171,7 @@
     </section>
 </main>
 
-<div class="modal fade" id="passwordHashModal" tabindex="-1" aria-labelledby="passwordHashModalLabel" aria-hidden="true">
+<div class="modal fade" id="passwordHashModal" tabindex="-1" aria-labelledby="passwordHashModalLabel" aria-hidden="true" style="z-index: 2010;">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content admin-modal">
             <div class="modal-header">
@@ -196,7 +200,7 @@
     </div>
 </div>
 
-<div class="modal fade" id="interestCRUDModal" tabindex="-1" aria-labelledby="interestCRUDModalLabel" aria-hidden="true">
+<div class="modal fade" id="interestCRUDModal" tabindex="-1" aria-labelledby="interestCRUDModalLabel" aria-hidden="true" style="z-index: 2010;">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content admin-modal">
             <div class="modal-header">
@@ -252,7 +256,7 @@
     </div>
 </div>
 
-<div class="modal fade" id="audienceCRUDModal" tabindex="-1" aria-labelledby="audienceCRUDModalLabel" aria-hidden="true">
+<div class="modal fade" id="audienceCRUDModal" tabindex="-1" aria-labelledby="audienceCRUDModalLabel" aria-hidden="true" style="z-index: 2010;">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content admin-modal">
             <div class="modal-header">
@@ -308,7 +312,7 @@
     </div>
 </div>
 
-<div class="modal fade" id="emailTestModal" tabindex="-1" aria-labelledby="emailTestModalLabel" aria-hidden="true">
+<div class="modal fade" id="emailTestModal" tabindex="-1" aria-labelledby="emailTestModalLabel" aria-hidden="true" style="z-index: 2010;">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content admin-modal">
             <div class="modal-header">
@@ -351,7 +355,40 @@
     </div>
 </div>
 
-<div class="modal fade" id="activityCreationModal" tabindex="-1" aria-labelledby="activityCreationModalLabel" aria-hidden="true">
+<div class="modal fade" id="addressCompleteTestModal" tabindex="-1" aria-labelledby="addressCompleteTestModalLabel" aria-hidden="true" style="z-index: 2010;">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content admin-modal">
+            <div class="modal-header">
+                <div>
+                    <p class="admin-modal__eyebrow">Vérification du service</p>
+                    <h2 class="modal-title" id="addressCompleteTestModalLabel">Tester adresse complète</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <form @onsubmit="TestAddressComplete" @onsubmit:preventDefault="true">
+                <div class="modal-body">
+                    <label for="addressCompleteTestInput" class="form-label">Adresse</label>
+                    <input id="addressCompleteTestInput" type="text" class="form-control"
+                           placeholder="Commencez à saisir une adresse"
+                           @bind="addressCompleteTestValue" @bind:event="oninput"
+                           autocomplete="street-address" required />
+                    @if (!string.IsNullOrWhiteSpace(addressCompleteTestResult))
+                    {
+                        <div class="admin-form-message admin-form-message--success mt-3" role="status">
+                            Valeur envoyée : @addressCompleteTestResult
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="admin-button admin-button--quiet" data-bs-dismiss="modal">Fermer</button>
+                    <button type="submit" class="admin-button admin-button--primary">Simuler l’envoi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="activityCreationModal" tabindex="-1" aria-labelledby="activityCreationModalLabel" aria-hidden="true" style="z-index: 2010;">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content admin-modal">
             <div class="modal-header">
@@ -374,7 +411,7 @@
                         <div class="admin-form-field admin-form-field--wide">
                             <label for="adresse" class="form-label">Adresse complète</label>
                             <input id="adresse" type="text" class="form-control" placeholder="Adresse de l’activité"
-                                   @bind="adresse" @bind:event="oninput" required />
+                                   @bind="adresse" @bind:event="oninput" autocomplete="street-address" required />
                         </div>
 
                         <div class="admin-form-field">
@@ -495,7 +532,7 @@
     </div>
 </div>
 
-<div class="modal fade" id="activityEditModal" tabindex="-1" aria-labelledby="activityEditModalLabel" aria-hidden="true">
+<div class="modal fade" id="activityEditModal" tabindex="-1" aria-labelledby="activityEditModalLabel" aria-hidden="true" style="z-index: 2010;">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content admin-modal">
             <div class="modal-header">
@@ -609,7 +646,71 @@
     </div>
 </div>
 
-<link rel="stylesheet" type="text/css" href="http://ws1.postescanada-canadapost.ca/css/addresscomplete-2.50.min.css?key=gt33-gt97-cr42-ut98" /><script type="text/javascript" src="http://ws1.postescanada-canadapost.ca/js/addresscomplete-2.50.min.js?key=gt33-gt97-cr42-ut98"></script>
+<script>
+    (() => {
+        const initializeAddressComplete = () => {
+            const addressInput = document.getElementById("adresse");
+            if (!addressInput || !window.pca) {
+                return false;
+            }
+
+            if (window.portail3rAddressCompleteInitialized ||
+                addressInput.dataset.addressCompleteInitialized) {
+                return true;
+            }
+
+            window.portail3rAddressCompleteInitialized = true;
+            addressInput.dataset.addressCompleteInitialized = "true";
+
+            const control = new pca.Address(
+                [{ element: "adresse", field: "AddressComplete" }],
+                { key: "gt33-gt97-cr42-ut98", language: "fra" });
+            control.listen("populate", () => {
+                addressInput.dispatchEvent(new Event("input", { bubbles: true }));
+                addressInput.dispatchEvent(new Event("change", { bubbles: true }));
+            });
+
+            return true;
+        };
+
+        const waitForAddressComplete = () => {
+            if (!initializeAddressComplete()) {
+                window.setTimeout(waitForAddressComplete, 250);
+            }
+        };
+
+        waitForAddressComplete();
+    })();
+</script>
+
+<script>
+    (() => {
+        const initializeAddressCompleteTest = () => {
+            const addressInput = document.getElementById("addressCompleteTestInput");
+            if (!addressInput || !window.pca || addressInput.dataset.addressCompleteInitialized) {
+                return Boolean(addressInput?.dataset.addressCompleteInitialized);
+            }
+
+            addressInput.dataset.addressCompleteInitialized = "true";
+            const control = new pca.Address(
+                [{ element: "addressCompleteTestInput", field: "AddressComplete" }],
+                { key: "yk33-jw33-gn44-wz74", language: "fra" });
+            control.listen("populate", () => {
+                addressInput.dispatchEvent(new Event("input", { bubbles: true }));
+                addressInput.dispatchEvent(new Event("change", { bubbles: true }));
+            });
+            return true;
+        };
+
+        const waitForAddressCompleteTest = () => {
+            if (!initializeAddressCompleteTest()) {
+                window.setTimeout(waitForAddressCompleteTest, 250);
+            }
+        };
+
+        waitForAddressCompleteTest();
+    })();
+</script>
 
 @code {
 
@@ -645,6 +746,8 @@
     private bool isSendingAudience;
     private string passwordToHash = "";
     private string? passwordHash;
+    private string addressCompleteTestValue = "";
+    private string? addressCompleteTestResult;
 
     private uint? activiteEnEditionId;
     private string editNom = "";
@@ -717,6 +820,11 @@
     {
         if (pageCourante < NombrePages)
             pageCourante++;
+    }
+
+    private void TestAddressComplete()
+    {
+        addressCompleteTestResult = addressCompleteTestValue.Trim();
     }
 
     private static string LibelleStatut(string? statut) => statut switch
