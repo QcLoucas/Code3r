@@ -73,9 +73,16 @@
             <div class="d-flex flex-column align-items-center py-3 mb-5">
                 <p class="fw-bold text-center">@PlacesRestantes/@activity.NombrePlaces places restantes</p>
 
-                <button type="button" class="btn border-2 border-dark btn-light btn-lg" data-bs-toggle="modal" data-bs-target="#registerModal">
+                <button type="button" class="btn border-2 border-dark btn-light btn-lg mb-3 p-3" data-bs-toggle="modal" data-bs-target="#registerModal">
                     INSCRIPTION
                 </button>
+
+                @if (!string.IsNullOrWhiteSpace(message))
+                {
+                    <div class="text-center alert @messageCssClass mb-0" role="alert">
+                        @message
+                    </div>
+                }
             </div>
 
             <!-- Modale d'inscription -->
@@ -106,18 +113,11 @@
                                     <label class="form-label">Courriel</label>
                                     <InputText type="email" @bind-Value="model.Email" class="form-control" />
                                 </div>
-
-                                @if (!string.IsNullOrWhiteSpace(message))
-                                {
-                                    <div class="alert @messageCssClass mb-0" role="alert">
-                                        @message
-                                    </div>
-                                }
                             </div>
 
                             <div class="modal-footer">
                                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-                                <button type="submit" class="btn btn-success" disabled="@isSubmitting">
+                                <button type="submit" class="btn btn-success" data-bs-dismiss="modal" disabled="@isSubmitting">
                                     @(isSubmitting ? "Inscription en cours..." : "Confirmer l'inscription")
                                 </button>
                             </div>
@@ -250,6 +250,7 @@
                 try
                 {
                     await MailjetEmailService.SendRegistrationEmailAsync(registration);
+                    
                     message += " Un courriel de confirmation a été envoyé.";
                 }
                 catch (Exception)
