@@ -1,0 +1,153 @@
+/* ===== Conteneur ===== */
+.activite-page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 2rem 1rem 3rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+/* ===== Titre ===== */
+.activite-titre {
+    margin: 0;
+    text-align: center;
+    color: #0B2341;
+    line-height: 1.1;
+    font-size: clamp(2rem, 6vw, 3.25rem);
+}
+
+/* ===== Badges ===== */
+.activite-badges {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.activite-badges-groupe {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.badge-public,
+.badge-interet {
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #fff;
+}
+
+.badge-public {
+    background-color: #0076D5;
+}
+
+.badge-interet {
+    background-color: #1E492D;
+}
+
+/* ===== Description ===== */
+.activite-description {
+    width: 100%;
+    margin: 0;
+    padding: 1.5rem;
+    text-align: center;
+    line-height: 1.6;
+    background-color: #fff;
+    border-left: 6px solid #0076D5;
+    border-radius: 1.25rem;
+    box-shadow: 0 2px 10px rgba(11, 35, 65, 0.08);
+}
+
+/* ===== Dates ===== */
+.activite-dates {
+    width: 100%;
+    padding: 1.25rem 1.5rem;
+    text-align: center;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #fff;
+    background-color: #0B2341;
+    border-radius: 1.25rem;
+}
+
+.activite-dates-ligne {
+    margin: 0;
+}
+
+.activite-dates-ligne + .activite-dates-ligne {
+    margin-top: 0.25rem;
+}
+
+/* ===== Inscription ===== */
+.activite-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+}
+
+.btn-inscription,
+.btn-complet {
+    padding: 0.85rem 2.5rem;
+    border: none;
+    border-radius: 999px;
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.btn-inscription {
+    color: #fff;
+    background-color: #1E492D;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.btn-inscription:hover {
+    color: #fff;
+    background-color: #0B2341;
+    transform: translateY(-2px);
+}
+
+.btn-inscription:focus-visible {
+    outline: 3px solid #0076D5;
+    outline-offset: 3px;
+}
+
+.btn-complet,
+.btn-complet:disabled {
+    color: #495057;
+    background-color: #e9ecef;
+    opacity: 1;
+}
+
+.activite-places {
+    margin: 0;
+    padding: 0.4rem 1.1rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #0B2341;
+    background-color: rgba(120, 198, 224, 0.35);
+    border-radius: 999px;
+}
+
+/* ===== Mobile ===== */
+@media (max-width: 576px) {
+    .activite-page {
+        padding-top: 1.25rem;
+        gap: 1.25rem;
+    }
+
+    .activite-dates {
+        font-size: 1.05rem;
+    }
+
+    .btn-inscription,
+    .btn-complet {
+        width: 100%;
+    }
+}
