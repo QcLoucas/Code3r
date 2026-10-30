@@ -646,72 +646,6 @@
     </div>
 </div>
 
-<script>
-    (() => {
-        const initializeAddressComplete = () => {
-            const addressInput = document.getElementById("adresse");
-            if (!addressInput || !window.pca) {
-                return false;
-            }
-
-            if (window.portail3rAddressCompleteInitialized ||
-                addressInput.dataset.addressCompleteInitialized) {
-                return true;
-            }
-
-            window.portail3rAddressCompleteInitialized = true;
-            addressInput.dataset.addressCompleteInitialized = "true";
-
-            const control = new pca.Address(
-                [{ element: "adresse", field: "AddressComplete" }],
-                { key: "gt33-gt97-cr42-ut98", language: "fra" });
-            control.listen("populate", () => {
-                addressInput.dispatchEvent(new Event("input", { bubbles: true }));
-                addressInput.dispatchEvent(new Event("change", { bubbles: true }));
-            });
-
-            return true;
-        };
-
-        const waitForAddressComplete = () => {
-            if (!initializeAddressComplete()) {
-                window.setTimeout(waitForAddressComplete, 250);
-            }
-        };
-
-        waitForAddressComplete();
-    })();
-</script>
-
-<script>
-    (() => {
-        const initializeAddressCompleteTest = () => {
-            const addressInput = document.getElementById("addressCompleteTestInput");
-            if (!addressInput || !window.pca || addressInput.dataset.addressCompleteInitialized) {
-                return Boolean(addressInput?.dataset.addressCompleteInitialized);
-            }
-
-            addressInput.dataset.addressCompleteInitialized = "true";
-            const control = new pca.Address(
-                [{ element: "addressCompleteTestInput", field: "AddressComplete" }],
-                { key: "yk33-jw33-gn44-wz74", language: "fra" });
-            control.listen("populate", () => {
-                addressInput.dispatchEvent(new Event("input", { bubbles: true }));
-                addressInput.dispatchEvent(new Event("change", { bubbles: true }));
-            });
-            return true;
-        };
-
-        const waitForAddressCompleteTest = () => {
-            if (!initializeAddressCompleteTest()) {
-                window.setTimeout(waitForAddressCompleteTest, 250);
-            }
-        };
-
-        waitForAddressCompleteTest();
-    })();
-</script>
-
 @code {
 
     private const int TaillePage = 10;
@@ -1412,7 +1346,11 @@
         publics = await context.Publics.AsNoTracking().OrderBy(x => x.NomPublic).ToListAsync();
         await ChargerActivites();
     }
+
+
 }
+
+
 
 <script>
     window.activityModalInterop = {
