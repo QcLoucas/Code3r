@@ -128,21 +128,19 @@
         <!-- Activités similaires -->
         <div class="d-flex align-items-stretch justify-content-center flex-wrap gap-3 mt-5">
             <h2 class="text-center titre w-100">Activités similaires</h2>
-        @if (!activites.Any())
-        {
-            <p><em>Aucune activité similaire.</em></p>
-        }
-        else if (!ActivitesFiltrees.Any())
-        {
-            <p><em>Aucune activité ne correspond à vos critères.</em></p>
-        }
-        else
-        {
-            @foreach (var resultat in ActivitesAffichees)
+            <input type="search" class="form-control" placeholder="Rechercher une activité similaire"
+                   @bind="searchTerm" @bind:event="oninput" @bind:after="ChargerActivitesSimilaires" />
+            @if (activitesSimilaires.Count == 0)
             {
-                <ActivityCard Activite="resultat.Activite" Score="resultat.Score" />
+                <p><em>Aucune activité ne correspond à vos critères.</em></p>
             }
-        }
+            else
+            {
+                @foreach (var resultat in activitesSimilaires)
+                {
+                    <ActivityCard Activite="resultat.Activite" Score="resultat.Score" />
+                }
+            }
     </div>
     }
 </section>
@@ -158,46 +156,8 @@
     private string messageCssClass = "alert-success";
     private bool isSubmitting;
 
-    private List<Activite> activites = new();
-    private IEnumerable<(Activite Activite, double Score)> ActivitesAffichees
-    {
-        get
-        {
-            var reference = activites.FirstOrDefault(a => a.IdActivite == (uint)ActivityId);
-            if (reference is null)
-            {
-                return Enumerable.Empty<(Activite, double)>();
-            }
-
-            var interetsActuels = reference.PivotInterets
-                .Select(p => p.IdInteret)
-                .ToHashSet();
-            var publicsActuels = reference.PivotPublics
-                .Select(p => p.IdPublic)
-                .ToHashSet();
-
-            return ActivitesFiltrees
-                .Select(candidate => (
-                    Activite: candidate,
-                    Score:
-                        candidate.PivotInterets.Count(p => interetsActuels.Contains(p.IdInteret)) * 10 +
-                        candidate.PivotPublics.Count(p => publicsActuels.Contains(p.IdPublic))* 10 +
-                        DateTime.Today.Subtract(candidate.DateHeureDebut.Date).Days * 0.5 -
-                        (candidate.Inscriptions.Count > 0 ? (candidate.NombrePlaces - candidate.Inscriptions.Count) / candidate.Inscriptions.Count * 0.001 : 0)
-                        ))
-                .OrderByDescending(result => result.Score)
-                .Take(6);
-        }
-    }
-    
     private string searchTerm = "";
-
-    private IEnumerable<Activite> ActivitesFiltrees => activites.Where(a =>
-    a.IdActivite != (uint)ActivityId &&
-    (string.IsNullOrEmpty(searchTerm) ||
-        a.Nom.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) &&
-    (a.DateHeureDebut.Date >= DateTime.Today) &&
-    (a.Statut == "ouverte"));
+    private List<(Activite Activite, double Score)> activitesSimilaires = new();
 
     private int PlacesRestantes => activity is null
         ? 0
@@ -215,11 +175,57 @@
                 .ThenInclude(pivot => pivot.Public)
             .FirstOrDefaultAsync(a => a.IdActivite == (uint)ActivityId);
 
-        activites = await context.Activites
-            .Include(a => a.Inscriptions.Where(inscription => inscription.Statut == "confirmee"))
-            .Include(a => a.PivotInterets).ThenInclude(pi => pi.Interet)
-            .Include(a => a.PivotPublics).ThenInclude(pp => pp.Public)
+        await ChargerActivitesSimilaires();
+    }
+
+    private async Task ChargerActivitesSimilaires()
+    {
+        if (activity is null)
+        {
+            activitesSimilaires.Clear();
+            return;
+        }
+
+        var interetsActuels = activity.PivotInterets
+            .Select(pivot => pivot.IdInteret)
+            .ToHashSet();
+        var publicsActuels = activity.PivotPublics
+            .Select(pivot => pivot.IdPublic)
+            .ToHashSet();
+
+        await using var context = await DbFactory.CreateDbContextAsync();
+        var query = context.Activites
+            .AsNoTracking()
+            .Where(candidate => candidate.IdActivite != (uint)ActivityId &&
+                                candidate.DateHeureDebut >= DateTime.Today &&
+                                candidate.Statut == "ouverte");
+
+        var terme = searchTerm.Trim();
+        if (!string.IsNullOrEmpty(terme))
+            query = query.Where(candidate => candidate.Nom.Contains(terme));
+
+        var candidates = await query
+            .Include(candidate => candidate.Inscriptions
+                .Where(inscription => inscription.Statut == "confirmee"))
+            .Include(candidate => candidate.PivotInterets)
+            .Include(candidate => candidate.PivotPublics)
             .ToListAsync();
+
+        activitesSimilaires = candidates
+            .Select(candidate =>
+            {
+                var score = candidate.PivotInterets.Count(pivot => interetsActuels.Contains(pivot.IdInteret)) * 10d +
+                            candidate.PivotPublics.Count(pivot => publicsActuels.Contains(pivot.IdPublic)) * 10d +
+                            (DateTime.Today - candidate.DateHeureDebut.Date).Days * 0.5 -
+                            (candidate.Inscriptions.Count > 0
+                                ? ((double)candidate.NombrePlaces - candidate.Inscriptions.Count) /
+                                  candidate.Inscriptions.Count * 0.001
+                                : 0);
+                return (Activite: candidate, Score: score);
+            })
+            .OrderByDescending(result => result.Score)
+            .Take(6)
+            .ToList();
     }
 
     private async Task SubmitAsync()

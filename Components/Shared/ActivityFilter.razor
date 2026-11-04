@@ -12,13 +12,7 @@
 <div class="d-flex justify-content-center flex-wrap gap-2">
 
     <div class="position-relative mb-5">
-        <button class="btn btn-primary" @onclick="AffichageCalendrier">
-            Dates
-        </button>
-
-        @if (calendrierOuvert)
-        {
-            <div class="card shadow p-3 position-absolute top-100 start-0 mt-2" style="z-index:10; width:18rem;">
+                <h1 >Calendrier</h1>
                 <label class="form-label mb-1">Entre le</label>
                 <input type="date" class="form-control mb-2" @bind="date1Calendrier" @bind:after="NotifierModifications" />
 
@@ -26,17 +20,9 @@
                 <input type="date" class="form-control mb-3" @bind="date2Calendrier" @bind:after="NotifierModifications" />
 
                 <button class="btn btn-outline-secondary btn-sm" @onclick="ReinitialiserDates">Réinitialiser</button>
-            </div>
-        }
     </div>
     <div class="position-relative mb-5">
-        <button class="btn btn-primary" @onclick="AffichageEmplacement">
-            Emplacement
-        </button>
-
-        @if (emplacementOuvert)
-        {
-            <div class="card shadow p-3 position-absolute top-100 start-0 mt-2" style="z-index:10; width:18rem;">
+                <h1 >Emplacement</h1>
                 <label class="form-label mb-1">Distance maximum de votre domicile (en km)</label>
                 <input type="number" class="form-control mb-2" @bind="rayonDistance" />
 
@@ -52,17 +38,9 @@
                     <button class="btn btn-outline-secondary btn-sm" @onclick="FiltrerParEmplacement">Filtrer</button>
                     <button class="btn btn-outline-secondary btn-sm" @onclick="ReinitialiserEmplacement">Réinitialiser</button>
                 </div>
-            </div>
-        }
     </div>
     <div class="position-relative mb-5">
-        <button class="btn btn-primary" @onclick="AffichageInterets">
-            Intérêts
-        </button>
-
-        @if (interetsOuvert)
-        {
-            <div class="card shadow p-3 position-absolute top-100 start-0 mt-2" style="z-index:10; width:18rem;">
+                <h1 >Intérets</h1>
                 @foreach (var interet in interets)
                 {
                     <div class="form-check">
@@ -75,17 +53,9 @@
                         </label>
                     </div>
                 }
-            </div>
-        }
     </div>
     <div class="position-relative mb-5">
-        <button class="btn btn-primary" @onclick="AffichagePublic">
-            Publics
-        </button>
-
-        @if (publicOuvert)
-        {
-            <div class="card shadow p-3 position-absolute top-100 start-0 mt-2" style="z-index:10; width:18rem;">
+                <h1 >Public</h1>
                 @foreach (var publicCible in publics)
                 {
                     <div class="form-check">
@@ -98,8 +68,6 @@
                         </label>
                     </div>
                 }
-            </div>
-        }
     </div>
 </div>
 
@@ -122,48 +90,18 @@
     private DateTime? date1Calendrier;
     private DateTime? date2Calendrier;
     private static readonly CultureInfo fr = new("fr-CA");
-    private List<Activite> activites = new();
+    private bool aucuneActiviteDansLaBase;
 
 
     // Initialisation des inscriptions,publics et interets des activités
     protected override async Task OnInitializedAsync()
     {
-        using var context = DbFactory.CreateDbContext();
+        await using var context = await DbFactory.CreateDbContextAsync();
         interets = await context.Interets.OrderBy(interet => interet.NomInteret).ToListAsync();
         publics = await context.Publics.OrderBy(publicCible => publicCible.NomPublic).ToListAsync();
-        activites = await context.Activites
-            .Include(a => a.Inscriptions.Where(inscription => inscription.Statut == "confirmee"))
-            .Include(a => a.PivotInterets).ThenInclude(pi => pi.Interet)
-            .Include(a => a.PivotPublics).ThenInclude(pp => pp.Public)
-            .ToListAsync();
+        aucuneActiviteDansLaBase = !await context.Activites.AnyAsync();
 
         await NotifierModifications();
-    }
-
-
-    // Affichage du menu de chaque bouton de filtre
-    private void AffichageCalendrier()
-    {
-        emplacementOuvert = interetsOuvert = publicOuvert = false;
-        calendrierOuvert = !calendrierOuvert;
-    }
-
-    private void AffichageEmplacement()
-    {
-        calendrierOuvert = interetsOuvert = publicOuvert = false;
-        emplacementOuvert = !emplacementOuvert;
-    }
-
-    private void AffichageInterets()
-    {
-        calendrierOuvert = emplacementOuvert = publicOuvert = false;
-        interetsOuvert = !interetsOuvert;
-    }
-
-    private void AffichagePublic()
-    {
-        calendrierOuvert = emplacementOuvert = interetsOuvert = false;
-        publicOuvert = !publicOuvert;
     }
 
     private async Task BasculerInteret(uint idInteret)
@@ -183,17 +121,6 @@
     }
 
 
-    //mise en place des filtre en temps réel
-    private IEnumerable<Activite> ActivitesFiltrees => activites.Where(a =>
-        (string.IsNullOrEmpty(searchTerm) ||
-            a.Nom.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) &&
-        (a.DateHeureDebut.Date >= DateTime.Today) &&
-        (date1Calendrier is null || a.DateHeureDebut.Date >= date1Calendrier.Value.Date) &&
-        (date2Calendrier is null || a.DateHeureDebut.Date <= date2Calendrier.Value.Date) &&
-        (interetsSelectionnes.Count == 0 || a.PivotInterets.Any(p => interetsSelectionnes.Contains(p.IdInteret))) &&
-        (publicsSelectionnes.Count == 0 || a.PivotPublics.Any(p => publicsSelectionnes.Contains(p.IdPublic))) &&
-        DansLeRayon(a) &&
-        (a.Statut == "ouverte"));
     // Vérification des données de filtre emplacement
     private bool DansLeRayon(Activite a)
     {
@@ -266,7 +193,42 @@
 
     private async Task NotifierModifications()
     {
-        await ResultatsFiltresChanged.InvokeAsync(ActivitesFiltrees.ToList());
-        await AucuneActiviteChanged.InvokeAsync(activites.Count == 0);
+        await using var context = await DbFactory.CreateDbContextAsync();
+        var query = context.Activites
+            .AsNoTracking()
+            .Where(a => a.Statut == "ouverte" && a.DateHeureDebut >= DateTime.Today);
+
+        var terme = searchTerm.Trim();
+        if (!string.IsNullOrEmpty(terme))
+        {
+            query = query.Where(a =>
+                a.Nom.Contains(terme) ||
+                (terme.Length > 3 && a.Description != null && a.Description.Contains(terme)));
+        }
+
+        if (date1Calendrier is DateTime dateDebut)
+            query = query.Where(a => a.DateHeureDebut >= dateDebut.Date);
+
+        if (date2Calendrier is DateTime dateFin)
+            query = query.Where(a => a.DateHeureDebut < dateFin.Date.AddDays(1));
+
+        if (interetsSelectionnes.Count > 0)
+            query = query.Where(a => a.PivotInterets.Any(p => interetsSelectionnes.Contains(p.IdInteret)));
+
+        if (publicsSelectionnes.Count > 0)
+            query = query.Where(a => a.PivotPublics.Any(p => publicsSelectionnes.Contains(p.IdPublic)));
+
+        var resultats = await query
+            .Include(a => a.Inscriptions.Where(inscription => inscription.Statut == "confirmee"))
+            .Include(a => a.PivotInterets).ThenInclude(pivot => pivot.Interet)
+            .Include(a => a.PivotPublics).ThenInclude(pivot => pivot.Public)
+            .OrderBy(a => a.DateHeureDebut)
+            .ToListAsync();
+
+        if (rayonActif is not null)
+            resultats = resultats.Where(DansLeRayon).ToList();
+
+        await ResultatsFiltresChanged.InvokeAsync(resultats);
+        await AucuneActiviteChanged.InvokeAsync(aucuneActiviteDansLaBase);
     }
 }
