@@ -1,46 +1,51 @@
 @using System.Globalization
 @using Portail3R.Data.Entities
 
-<div class="d-flex flex-column rounded-4 bg-white shadow-lg mb-5" style="width: 23rem;">
-    <img src="@UrlImage"
-         class="card-img-top rounded-top-4"
-         alt=""
-         height="200"
-         onerror="this.onerror=null; this.src='/images/Logo-V3R-carre-2022.svg';" />
+<div class="card mb-2">
+    <div class="card-media">
+        <img src="@UrlImage"
+             alt=""
+             loading="lazy"
+             onerror="this.onerror=null; this.src='/images/Logo-V3R-carre-2022.svg';" />
+        <span class="card-days">@LibelleJours</span>
+    </div>
 
-    <div class="text-center pt-4 d-flex flex-column flex-grow-1">
-        <h5 class="text-secondary mb-0">@LibelleJours</h5>
-        <h4 class="fw-bold">@Activite.Nom</h4>
-        <p class="mb-5">@DescriptionCourte</p>
+    <div class="card-body">
+        <h3 class="card-title">@Activite.Nom</h3>
+        <p class="card-desc">@DescriptionCourte</p>
 
         @if (Score.HasValue)
         {
-            <p class="mb-5">score : @Score.Value</p>
+            <p class="card-score">Score : @Score.Value</p>
         }
+    </div>
 
-        <div class="d-flex align-items-center justify-content-around bg-primary-subtle rounded-bottom-4 mt-auto">
-            <div class="px-2 col py-4">
-                <h5>Places restantes</h5>
-                <h4 class="fw-bold">@PlacesRestantes/@Activite.NombrePlaces</h4>
+    <div class="card-footer">
+        <dl class="card-info">
+            <div>
+                <dt>Places restantes</dt>
+                <dd>@PlacesRestantes/@Activite.NombrePlaces</dd>
             </div>
+            <div>
+                <dt>@Activite.DateHeureDebut.ToString("d MMM yyyy", Fr)</dt>
+                <dd>
+                    <time datetime="@Activite.DateHeureDebut.ToString("s")">
+                        @Activite.DateHeureDebut.ToString("HH'h'mm")
+                    </time>
+                </dd>
+            </div>
+        </dl>
 
-            <div class="px-2 col py-5">
-                @if (EstComplete)
-                {
-                    <span class="h5 fst-italic">aucune place restante</span>
-                }
-                else
-                {
-                    <a href="/register/@Activite.IdActivite"
-                       class="btn btn-primary h5 fw-bold text-decoration-none">Détails</a>
-                }
-            </div>
-
-            <div class="px-2 col py-4 h-100">
-                <h5>@Activite.DateHeureDebut.ToString("d MMM yyyy", Fr)</h5>
-                <h5 class="fw-bold">@Activite.DateHeureDebut.ToString("HH'h'mm")</h5>
-            </div>
-        </div>
+        @if (EstComplete)
+        {
+            <span class="card-complete">Aucune place restante</span>
+        }
+        else
+        {
+            <a class="card-register" href="/register/@Activite.IdActivite">
+                S'inscrire<span class="visually-hidden"> : @Activite.Nom</span>
+            </a>
+        }
     </div>
 </div>
 
@@ -54,7 +59,13 @@
     private bool EstComplete => PlacesRestantes <= 0 || Activite.DateHeureDebut.Date < DateTime.Today;
 
     private int Jours => (Activite.DateHeureDebut.Date - DateTime.Today).Days;
-    private string LibelleJours => Jours > 0 ? $"dans {Jours} jours" : Jours == 0 ? "aujourd'hui" : "En cours";
+    private string LibelleJours => Jours switch
+    {
+        1 => "demain",
+        > 1 => $"dans {Jours} jours",
+        0 => "aujourd'hui",
+        _ => "en cours"
+    };
 
     private string DescriptionCourte => Activite.Description?.Length > 200
         ? Activite.Description[..50] + "..."

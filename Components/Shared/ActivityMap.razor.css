@@ -4,10 +4,9 @@
 }
 
 .activity-location-map {
-    border: black 2px solid;
     position: relative;
-    height: 250px;
-    width: 100%;
+    height: 500px;
+    width: 500px;
 }
 
 #map { height: 580px; }
