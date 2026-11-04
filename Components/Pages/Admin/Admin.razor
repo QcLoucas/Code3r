@@ -2,6 +2,7 @@
 
 @page "/admin"
 @rendermode InteractiveServer
+@implements IDisposable
 
 @using Portail3R.Data
 @using Portail3R.Data.Entities
@@ -27,32 +28,29 @@
         </div>
 
         <div class="admin-header__actions">
-            <button type="button" class="admin-button admin-button--primary"
-                    data-bs-toggle="modal" data-bs-target="#activityCreationModal">
+            <button type="button" class="admin-button admin-button--primary" data-bs-toggle="modal"
+                    data-bs-target="#activityCreationModal">
                 <span aria-hidden="true">＋</span> Créer une activité
             </button>
             <div class="admin-tools">
-                <button type="button" class="admin-button admin-button--secondary"
-                        data-bs-toggle="modal" data-bs-target="#emailTestModal">
+                <button type="button" class="admin-button admin-button--secondary" data-bs-toggle="modal"
+                        data-bs-target="#emailTestModal">
                     Tester un courriel
                 </button>
-                <button type="button" class="admin-button admin-button--secondary"
-                        data-bs-toggle="modal" data-bs-target="#addressCompleteTestModal">
-                    Tester adresse complète
-                </button>
-                <button type="button" class="admin-button admin-button--quiet"
-                        data-bs-toggle="modal" data-bs-target="#passwordHashModal">
+                <button type="button" class="admin-button admin-button--quiet" data-bs-toggle="modal"
+                        data-bs-target="#passwordHashModal">
                     Générer un hash
                 </button>
-                <button type="button" class="admin-button admin-button--quiet"
-                        data-bs-toggle="modal" data-bs-target="#interestCRUDModal">
+                <button type="button" class="admin-button admin-button--quiet" data-bs-toggle="modal"
+                        data-bs-target="#interestCRUDModal">
                     Gérer les intérêts
                 </button>
-                <button type="button" class="admin-button admin-button--quiet"
-                        data-bs-toggle="modal" data-bs-target="#audienceCRUDModal">
+                <button type="button" class="admin-button admin-button--quiet" data-bs-toggle="modal"
+                        data-bs-target="#audienceCRUDModal">
                     Gérer les publics
                 </button>
             </div>
+
         </div>
     </header>
 
@@ -145,8 +143,7 @@
                                     </span>
                                 </td>
                                 <td class="admin-row-action">
-                                    <button type="button" class="admin-cancel-button"
-                                            disabled="@(activite.Statut == "annulee")"
+                                    <button type="button" class="admin-cancel-button" disabled="@(activite.Statut == "annulee")"
                                             @onclick="() => AnnulerActivite(activite.IdActivite)">
                                         @(activite.Statut == "annulee" ? "Annulée" : "Annuler")
                                     </button>
@@ -171,7 +168,8 @@
     </section>
 </main>
 
-<div class="modal fade" id="passwordHashModal" tabindex="-1" aria-labelledby="passwordHashModalLabel" aria-hidden="true" style="z-index: 2010;">
+<div class="modal fade" id="passwordHashModal" tabindex="-1" aria-labelledby="passwordHashModalLabel" aria-hidden="true"
+     style="z-index: 2010;">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content admin-modal">
             <div class="modal-header">
@@ -188,11 +186,13 @@
                     @if (!string.IsNullOrEmpty(passwordHash))
                     {
                         <label for="generatedPasswordHash" class="form-label mt-3">Hash à copier</label>
-                        <textarea id="generatedPasswordHash" class="form-control" rows="4" readonly @bind="passwordHash"></textarea>
+                        <textarea id="generatedPasswordHash" class="form-control" rows="4" readonly
+                                  @bind="passwordHash"></textarea>
                     }
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="admin-button admin-button--quiet" data-bs-dismiss="modal">Fermer</button>
+                    <button type="button" class="admin-button admin-button--quiet"
+                            data-bs-dismiss="modal">Fermer</button>
                     <button type="submit" class="admin-button admin-button--primary">Générer</button>
                 </div>
             </form>
@@ -200,7 +200,8 @@
     </div>
 </div>
 
-<div class="modal fade" id="interestCRUDModal" tabindex="-1" aria-labelledby="interestCRUDModalLabel" aria-hidden="true" style="z-index: 2010;">
+<div class="modal fade" id="interestCRUDModal" tabindex="-1" aria-labelledby="interestCRUDModalLabel" aria-hidden="true"
+     style="z-index: 2010;">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content admin-modal">
             <div class="modal-header">
@@ -246,7 +247,8 @@
                            placeholder="Ex. Sport, musique, art" required />
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="admin-button admin-button--quiet" data-bs-dismiss="modal">Fermer</button>
+                    <button type="button" class="admin-button admin-button--quiet"
+                            data-bs-dismiss="modal">Fermer</button>
                     <button type="submit" class="admin-button admin-button--primary" disabled="@isSendingInterest">
                         @(isSendingInterest ? "Création…" : "Ajouter l’intérêt")
                     </button>
@@ -256,7 +258,8 @@
     </div>
 </div>
 
-<div class="modal fade" id="audienceCRUDModal" tabindex="-1" aria-labelledby="audienceCRUDModalLabel" aria-hidden="true" style="z-index: 2010;">
+<div class="modal fade" id="audienceCRUDModal" tabindex="-1" aria-labelledby="audienceCRUDModalLabel" aria-hidden="true"
+     style="z-index: 2010;">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content admin-modal">
             <div class="modal-header">
@@ -302,7 +305,8 @@
                            placeholder="Ex. Enfants, adolescents, adultes" required />
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="admin-button admin-button--quiet" data-bs-dismiss="modal">Fermer</button>
+                    <button type="button" class="admin-button admin-button--quiet"
+                            data-bs-dismiss="modal">Fermer</button>
                     <button type="submit" class="admin-button admin-button--primary" disabled="@isSendingAudience">
                         @(isSendingAudience ? "Création…" : "Ajouter le public")
                     </button>
@@ -312,7 +316,8 @@
     </div>
 </div>
 
-<div class="modal fade" id="emailTestModal" tabindex="-1" aria-labelledby="emailTestModalLabel" aria-hidden="true" style="z-index: 2010;">
+<div class="modal fade" id="emailTestModal" tabindex="-1" aria-labelledby="emailTestModalLabel" aria-hidden="true"
+     style="z-index: 2010;">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content admin-modal">
             <div class="modal-header">
@@ -337,7 +342,8 @@
                     }
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="admin-button admin-button--quiet" data-bs-dismiss="modal">Annuler</button>
+                    <button type="button" class="admin-button admin-button--quiet"
+                            data-bs-dismiss="modal">Annuler</button>
                     <button type="submit" class="admin-button admin-button--primary" disabled="@isSendingEmail">
                         @if (isSendingEmail)
                         {
@@ -355,40 +361,8 @@
     </div>
 </div>
 
-<div class="modal fade" id="addressCompleteTestModal" tabindex="-1" aria-labelledby="addressCompleteTestModalLabel" aria-hidden="true" style="z-index: 2010;">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content admin-modal">
-            <div class="modal-header">
-                <div>
-                    <p class="admin-modal__eyebrow">Vérification du service</p>
-                    <h2 class="modal-title" id="addressCompleteTestModalLabel">Tester adresse complète</h2>
-                </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-            </div>
-            <form @onsubmit="TestAddressComplete" @onsubmit:preventDefault="true">
-                <div class="modal-body">
-                    <label for="addressCompleteTestInput" class="form-label">Adresse</label>
-                    <input id="addressCompleteTestInput" type="text" class="form-control"
-                           placeholder="Commencez à saisir une adresse"
-                           @bind="addressCompleteTestValue" @bind:event="oninput"
-                           autocomplete="street-address" required />
-                    @if (!string.IsNullOrWhiteSpace(addressCompleteTestResult))
-                    {
-                        <div class="admin-form-message admin-form-message--success mt-3" role="status">
-                            Valeur envoyée : @addressCompleteTestResult
-                        </div>
-                    }
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="admin-button admin-button--quiet" data-bs-dismiss="modal">Fermer</button>
-                    <button type="submit" class="admin-button admin-button--primary">Simuler l’envoi</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" id="activityCreationModal" tabindex="-1" aria-labelledby="activityCreationModalLabel" aria-hidden="true" style="z-index: 2010;">
+<div class="modal fade" id="activityCreationModal" tabindex="-1" aria-labelledby="activityCreationModalLabel"
+     aria-hidden="true" style="z-index: 2010;">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content admin-modal">
             <div class="modal-header">
@@ -408,10 +382,11 @@
                                    @bind="nom" @bind:event="oninput" required />
                         </div>
 
+
                         <div class="admin-form-field admin-form-field--wide">
                             <label for="adresse" class="form-label">Adresse complète</label>
-                            <input id="adresse" type="text" class="form-control" placeholder="Adresse de l’activité"
-                                   @bind="adresse" @bind:event="oninput" autocomplete="street-address" required />
+                            <gmp-place-autocomplete id="adresse-autocomplete"
+                                                    placeholder="Adresse de l’activité"></gmp-place-autocomplete>
                         </div>
 
                         <div class="admin-form-field">
@@ -441,8 +416,8 @@
                         <div class="admin-form-field admin-form-field--wide">
                             <label for="description" class="form-label">Description</label>
                             <textarea id="description" class="form-control" rows="4"
-                                      placeholder="Présentez l’activité aux citoyens"
-                                      @bind="description" @bind:event="oninput" required></textarea>
+                                      placeholder="Présentez l’activité aux citoyens" @bind="description"
+                                      @bind:event="oninput" required></textarea>
                         </div>
 
                         <div class="admin-form-field admin-form-field--wide">
@@ -467,11 +442,11 @@
                                 @foreach (var interet in interets)
                                 {
                                     <div class="form-check">
-                                        <input class="form-check-input" type="checkbox"
-                                               id="admin-interet-@interet.IdInteret"
+                                        <input class="form-check-input" type="checkbox" id="admin-interet-@interet.IdInteret"
                                                checked="@interetsSelectionnes.Contains(interet.IdInteret)"
                                                @onchange="() => BasculerInteret(interet.IdInteret)" />
-                                        <label class="form-check-label" for="admin-interet-@interet.IdInteret">@interet.NomInteret</label>
+                                        <label class="form-check-label"
+                                               for="admin-interet-@interet.IdInteret">@interet.NomInteret</label>
                                     </div>
                                 }
                             }
@@ -488,11 +463,11 @@
                                 @foreach (var publicCible in publics)
                                 {
                                     <div class="form-check">
-                                        <input class="form-check-input" type="checkbox"
-                                               id="admin-public-@publicCible.IdPublic"
+                                        <input class="form-check-input" type="checkbox" id="admin-public-@publicCible.IdPublic"
                                                checked="@publicsSelectionnes.Contains(publicCible.IdPublic)"
                                                @onchange="() => BasculerPublic(publicCible.IdPublic)" />
-                                        <label class="form-check-label" for="admin-public-@publicCible.IdPublic">@publicCible.NomPublic</label>
+                                        <label class="form-check-label"
+                                               for="admin-public-@publicCible.IdPublic">@publicCible.NomPublic</label>
                                     </div>
                                 }
                             }
@@ -514,7 +489,8 @@
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="admin-button admin-button--quiet" data-bs-dismiss="modal">Annuler</button>
+                    <button type="button" class="admin-button admin-button--quiet"
+                            data-bs-dismiss="modal">Annuler</button>
                     <button type="submit" class="admin-button admin-button--primary" disabled="@isSubmitting">
                         @if (isSubmitting)
                         {
@@ -532,7 +508,8 @@
     </div>
 </div>
 
-<div class="modal fade" id="activityEditModal" tabindex="-1" aria-labelledby="activityEditModalLabel" aria-hidden="true" style="z-index: 2010;">
+<div class="modal fade" id="activityEditModal" tabindex="-1" aria-labelledby="activityEditModalLabel" aria-hidden="true"
+     style="z-index: 2010;">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content admin-modal">
             <div class="modal-header">
@@ -567,7 +544,8 @@
                             </div>
                             <div class="admin-form-field">
                                 <label for="editHeureDebut" class="form-label">Heure de début</label>
-                                <input id="editHeureDebut" type="time" class="form-control" @bind="editHeureDebut" required />
+                                <input id="editHeureDebut" type="time" class="form-control" @bind="editHeureDebut"
+                                       required />
                             </div>
                             <div class="admin-form-field">
                                 <label for="editDateFin" class="form-label">Date de fin</label>
@@ -579,72 +557,77 @@
                             </div>
                             <div class="admin-form-field">
                                 <label for="editNombrePlaces" class="form-label">Nombre de places</label>
-                                <input id="editNombrePlaces" type="number" class="form-control" min="1" @bind="editNombrePlaces" required />
+                                <input id="editNombrePlaces" type="number" class="form-control" min="1"
+                                       @bind="editNombrePlaces" required />
                             </div>
                             <div class="admin-form-field admin-form-field--wide">
                                 <label for="editDescription" class="form-label">Description</label>
-                                <textarea id="editDescription" class="form-control" rows="4" @bind="editDescription" required></textarea>
+                                <textarea id="editDescription" class="form-control" rows="4" @bind="editDescription"
+                                          required></textarea>
                             </div>
                             <div class="admin-form-field admin-form-field--wide">
                                 <label for="editImage" class="form-label">Remplacer l’image (PNG, maximum 5 Mo)</label>
-                                <InputFile id="editImage" class="form-control" OnChange="HandleEditImageUpload" accept=".png" />
+                                <InputFile id="editImage" class="form-control" OnChange="HandleEditImageUpload"
+                                           accept=".png" />
                                 @if (editImage is not null)
                                 {
                                     <small class="admin-help">Nouvelle image : @editImage.Name</small>
                                 }
                                 else if (!string.IsNullOrWhiteSpace(editImageActuelle))
                                 {
-                                    <small class="admin-help">L’image actuelle sera conservée si aucun fichier n’est choisi.</small>
-                                }
+                                    <small class="admin-help">L’image actuelle sera conservée si aucun fichier n’est
+                                        choisi.</small>
+                                    }
+                                </div>
                             </div>
-                        </div>
 
-                        <div class="admin-choice-grid">
-                            <fieldset class="admin-choice-panel">
-                                <legend>Intérêts</legend>
-                                @foreach (var interet in interets)
-                                {
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox"
-                                               id="edit-interet-@interet.IdInteret"
-                                               checked="@editInteretsSelectionnes.Contains(interet.IdInteret)"
-                                               @onchange="() => BasculerEditInteret(interet.IdInteret)" />
-                                        <label class="form-check-label" for="edit-interet-@interet.IdInteret">@interet.NomInteret</label>
-                                    </div>
-                                }
-                            </fieldset>
-                            <fieldset class="admin-choice-panel">
-                                <legend>Publics visés</legend>
-                                @foreach (var publicCible in publics)
-                                {
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox"
-                                               id="edit-public-@publicCible.IdPublic"
-                                               checked="@editPublicsSelectionnes.Contains(publicCible.IdPublic)"
-                                               @onchange="() => BasculerEditPublic(publicCible.IdPublic)" />
-                                        <label class="form-check-label" for="edit-public-@publicCible.IdPublic">@publicCible.NomPublic</label>
-                                    </div>
-                                }
-                            </fieldset>
-                        </div>
+                            <div class="admin-choice-grid">
+                                <fieldset class="admin-choice-panel">
+                                    <legend>Intérêts</legend>
+                                    @foreach (var interet in interets)
+                                    {
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="edit-interet-@interet.IdInteret"
+                                                   checked="@editInteretsSelectionnes.Contains(interet.IdInteret)"
+                                                   @onchange="() => BasculerEditInteret(interet.IdInteret)" />
+                                            <label class="form-check-label"
+                                                   for="edit-interet-@interet.IdInteret">@interet.NomInteret</label>
+                                        </div>
+                                    }
+                                </fieldset>
+                                <fieldset class="admin-choice-panel">
+                                    <legend>Publics visés</legend>
+                                    @foreach (var publicCible in publics)
+                                    {
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="edit-public-@publicCible.IdPublic"
+                                                   checked="@editPublicsSelectionnes.Contains(publicCible.IdPublic)"
+                                                   @onchange="() => BasculerEditPublic(publicCible.IdPublic)" />
+                                            <label class="form-check-label"
+                                                   for="edit-public-@publicCible.IdPublic">@publicCible.NomPublic</label>
+                                        </div>
+                                    }
+                                </fieldset>
+                            </div>
 
-                        @if (!string.IsNullOrWhiteSpace(editError))
-                        {
-                            <div class="admin-form-message admin-form-message--error">@editError</div>
+                            @if (!string.IsNullOrWhiteSpace(editError))
+                            {
+                                <div class="admin-form-message admin-form-message--error">@editError</div>
+                            }
                         }
-                    }
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="admin-button admin-button--quiet" data-bs-dismiss="modal">Annuler</button>
-                    <button type="submit" class="admin-button admin-button--primary"
-                            disabled="@(chargementModification || enregistrementModification)">
-                        @(enregistrementModification ? "Enregistrement…" : "Enregistrer les changements")
-                    </button>
-                </div>
-            </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="admin-button admin-button--quiet"
+                                data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="admin-button admin-button--primary"
+                                disabled="@(chargementModification || enregistrementModification)">
+                            @(enregistrementModification ? "Enregistrement…" : "Enregistrer les changements")
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
-</div>
 
 @code {
 
@@ -653,6 +636,7 @@
     private string description = "";
     private string nom = "";
     private string adresse = "";
+    private DotNetObjectReference<Admin>? addressInteropReference;
     private DateOnly? dateActivite;
     private DateOnly? dateFinActivite;
     private TimeOnly? heureDebut;
@@ -1347,6 +1331,26 @@
         await ChargerActivites();
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        addressInteropReference = DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("adresseAutoComplete.initialize", addressInteropReference);
+    }
+
+    [JSInvokable]
+    public Task SetAddress(string value)
+    {
+        adresse = value;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        addressInteropReference?.Dispose();
+    }
 
 }
 
