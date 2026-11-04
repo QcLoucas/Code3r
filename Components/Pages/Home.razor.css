@@ -1,9 +1,9 @@
-.accueil {
+.home {
     --vert-fonce: #1E492D;
     --bleu: #0076D5;
     --marine: #0B2341;
 
-    --rayon-tuile: 1.75rem;
+    --rayon-tile: 1.75rem;
     --retrait-filet: 0.6rem;
 
     max-width: 90rem;
@@ -11,29 +11,29 @@
     font-family: 'Poppins', system-ui, sans-serif;
 }
 
-.tuile {
+.tile {
     position: relative;
     overflow: hidden;
-    border-radius: var(--rayon-tuile);
+    border-radius: var(--rayon-tile);
 }
 
 /* Effet de profondeur arrondi */
-.tuile::after {
+.tile::after {
     content: "";
     position: absolute;
     inset: var(--retrait-filet);
     border: 2px solid rgba(255, 255, 255, 0.35);
-    border-radius: calc(var(--rayon-tuile) - var(--retrait-filet));
+    border-radius: calc(var(--rayon-tile) - var(--retrait-filet));
     pointer-events: none;
     z-index: 3;
 }
 
-.tuile-contenu {
+.tile-content {
     position: relative;
     z-index: 2;
 }
 
-.tuile-titre {
+.tile-title {
     font-family: 'Alumni Sans', 'Poppins', system-ui, sans-serif;
     font-weight: 800;
     font-size: clamp(2rem, 1.5rem + 1.5vw, 2.75rem);
@@ -41,20 +41,19 @@
     overflow-wrap: anywhere;
 }
 
-.tuile-titre-grand {
-    font-size: clamp(2.75rem, 2rem + 3vw, 4.5rem);
+.tile-large-title {
     margin-bottom: 1rem;
 }
 
-/* Tuile 1 : Prochaines activités */
+/* tile 1 : Prochaines activités */
 
-.tuile-activite {
-    --rayon-tuile: 2.5rem;
+.tile-activity {
+    --rayon-tile: 2.5rem;
     aspect-ratio: 1;
     background-color: var(--vert-fonce);
 }
 
-.tuile-image {
+.tile-image {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -103,27 +102,27 @@
     outline-offset: 2px;
 }
 
-/* Tuile 2 & 3 : Liens */
+/* tile 2 & 3 : Liens */
 
-.tuile-lien {
+.tile-link {
     min-height: 11rem;
     transition: filter 0.2s ease;
 }
 
-.tuile-lien:hover {
+.tile-link:hover {
     filter: brightness(1.15);
 }
 
-.tuile-lien:focus-visible {
+.tile-link:focus-visible {
     outline: 3px solid var(--marine);
     outline-offset: 3px;
 }
 
-.tuile-bleu {
+.tile-blue {
     background-color: var(--bleu);
 }
 
-.tuile-marine {
+.tile-marine {
     background-color: var(--marine);
 }
 
@@ -132,15 +131,15 @@
     height: 2.75rem;
 }
 
-/* Tuile 4 : Carte interactive */
+/* tile 4 : Carte interactive */
 
-.tuile-carte {
+.tile-card {
     background-color: var(--vert-fonce);
     min-height: 11rem;
 }
 
 @media (min-width: 992px) {
-    .tuile-carte {
+    .tile-card {
         min-height: 22rem;
     }
 }

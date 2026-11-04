@@ -7,7 +7,10 @@
              alt=""
              loading="lazy"
              onerror="this.onerror=null; this.src='/images/Logo-V3R-carre-2022.svg';" />
-        <span class="card-days">@LibelleJours</span>
+        @if (Activite.DateHeureDebut.Date <= DateTime.Now.AddDays(7))
+        {
+            <span class="card-days">@LibelleJours</span>
+        }
     </div>
 
     <div class="card-body">
@@ -24,7 +27,7 @@
         <dl class="card-info">
             <div>
                 <dt>Places restantes</dt>
-                <dd>@PlacesRestantes/@Activite.NombrePlaces</dd>
+                <dd>@PlacesRestantes</dd>
             </div>
             <div>
                 <dt>@Activite.DateHeureDebut.ToString("d MMM yyyy", Fr)</dt>
