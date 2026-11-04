@@ -2,10 +2,11 @@
 @rendermode InteractiveServer
 
 @using System.Globalization
+@using Microsoft.EntityFrameworkCore
 @using Portail3R.Data
 @using Portail3R.Data.Entities
 
-@inject ActiviteRepository ActiviteRepo
+@inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 
 <div class="mx-auto min-vh-100 p-3 p-md-4" style="width: 100%;">
     @if (_erreurChargement is not null)
@@ -114,8 +115,10 @@
     private List<Activite> _activites = new();
     private HashSet<DateTime> _activitySet = new();
     private List<List<DateTime>> _weeks = new();
+    private DateTime _gridStart;
+    private DateTime _gridEndExclusive;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         if (!_calendarBuilt)
         {
@@ -130,17 +133,30 @@
             _currentMonth = PremierJourDuMois(Month.Value);
             _selectedDate = null;
             BuildCalendar();
+            await ChargerActivitesAsync();
         }
     }
 
     protected override async Task OnInitializedAsync()
     {
+        await ChargerActivitesAsync();
+    }
+
+    private async Task ChargerActivitesAsync()
+    {
+        _erreurChargement = null;
         try
         {
-            _activites = await ActiviteRepo.ObtenirToutesAsync();
+            await using var context = await DbFactory.CreateDbContextAsync();
+            _activites = await context.Activites
+                .AsNoTracking()
+                .Where(activite => activite.Statut != "annulee" &&
+                                   activite.DateHeureDebut >= _gridStart &&
+                                   activite.DateHeureDebut < _gridEndExclusive)
+                .OrderBy(activite => activite.DateHeureDebut)
+                .ToListAsync();
 
             _activitySet = _activites
-                .Where(activite => activite.Statut != "annulee")
                 .Select(activite => activite.DateHeureDebut.Date)
                 .ToHashSet();
         }
@@ -166,18 +182,19 @@
     private static DateTime PremierJourDuMois(DateTime date) =>
         new(date.Year, date.Month, 1);
 
-    private void MoisPrecedent() => ChangerDeMois(-1);
+    private Task MoisPrecedent() => ChangerDeMois(-1);
 
-    private void MoisSuivant() => ChangerDeMois(1);
+    private Task MoisSuivant() => ChangerDeMois(1);
 
-    private void ChangerDeMois(int decalage)
+    private async Task ChangerDeMois(int decalage)
     {
         _currentMonth = _currentMonth.AddMonths(decalage);
         _selectedDate = null;
         BuildCalendar();
+        await ChargerActivitesAsync();
     }
 
-    private void SelectionnerJour(DateTime day)
+    private async Task SelectionnerJour(DateTime day)
     {
         _selectedDate = day.Date;
 
@@ -186,6 +203,7 @@
         {
             _currentMonth = PremierJourDuMois(day);
             BuildCalendar();
+            await ChargerActivitesAsync();
         }
     }
 
@@ -198,6 +216,8 @@
 
         var gridStart = firstOfMonth.AddDays(-DaysFromMonday(firstOfMonth.DayOfWeek));
         var gridEnd = lastOfMonth.AddDays(6 - DaysFromMonday(lastOfMonth.DayOfWeek));
+        _gridStart = gridStart;
+        _gridEndExclusive = gridEnd.AddDays(1);
 
         var week = new List<DateTime>();
 

@@ -1,153 +1,167 @@
-/* ===== Conteneur ===== */
-.activite-page {
-    max-width: 760px;
+.activity-info {
+    --ink: #0B2341;
+    --text: #1f2d3d;
+    --muted: #4a5a6e;
+    --line: #d5dde6;
+    --soft-bg: #f3f6f9;
+    --accent: #0076D5;
+
+    /* mobile on garde une seule colonne */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+
+    max-width: 72rem;
     margin: 0 auto;
-    padding: 2rem 1rem 3rem;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1.5rem;
-}
-
-/* ===== Titre ===== */
-.activite-titre {
-    margin: 0;
+    padding: 1.75rem 1.25rem 3rem;
     text-align: center;
-    color: #0B2341;
-    line-height: 1.1;
-    font-size: clamp(2rem, 6vw, 3.25rem);
+    color: var(--text);
+    animation: fade-in .5s ease-out both;
 }
 
-/* ===== Badges ===== */
-.activite-badges {
+.activity-tags {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.75rem;
+    gap: .6rem;
 }
 
-.activite-badges-groupe {
+.tag-group {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.5rem;
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-.badge-public,
-.badge-interet {
-    padding: 0.45rem 0.95rem;
+.tag {
+    padding: .3rem .85rem;
     border-radius: 999px;
-    font-size: 0.9rem;
+    font-size: .8rem;
     font-weight: 500;
-    color: #fff;
+    letter-spacing: .02em;
+    border: 1.5px solid var(--ink);
 }
 
-.badge-public {
-    background-color: #0076D5;
-}
+.tag--audience { background: var(--ink); color: #fff; }
+.tag--interest { background: transparent; color: var(--ink); }
 
-.badge-interet {
-    background-color: #1E492D;
-}
-
-/* ===== Description ===== */
-.activite-description {
-    width: 100%;
+.activity-title {
     margin: 0;
-    padding: 1.5rem;
-    text-align: center;
-    line-height: 1.6;
-    background-color: #fff;
-    border-left: 6px solid #0076D5;
-    border-radius: 1.25rem;
-    box-shadow: 0 2px 10px rgba(11, 35, 65, 0.08);
+    font-weight: 800;
+    line-height: .98;
+    letter-spacing: .005em;
+    color: var(--ink);
+    text-wrap: balance;
 }
 
-/* ===== Dates ===== */
-.activite-dates {
+.activity-description {
+    max-width: 60ch;
+    margin: 0 auto;
+    font-size: 1.075rem;
+    line-height: 1.75;
+    color: var(--muted);
+    text-wrap: pretty;
+}
+
+.activity-image {
+    display: block;
     width: 100%;
-    padding: 1.25rem 1.5rem;
-    text-align: center;
-    font-size: 1.2rem;
-    font-weight: 700;
-    color: #fff;
-    background-color: #0B2341;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
     border-radius: 1.25rem;
+    border: 1.5px solid var(--line);
+    background: var(--soft-bg);
 }
 
-.activite-dates-ligne {
-    margin: 0;
-}
-
-.activite-dates-ligne + .activite-dates-ligne {
-    margin-top: 0.25rem;
-}
-
-/* ===== Inscription ===== */
-.activite-actions {
+.activity-when {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.75rem;
-    margin-top: 0.5rem;
+    justify-content: center;
+    padding: .9rem 1.1rem;
+    background: var(--soft-bg);
+    border: 1.5px solid var(--line);
+    border-radius: 1.25rem;
 }
 
-.btn-inscription,
-.btn-complet {
-    padding: 0.85rem 2.5rem;
-    border: none;
-    border-radius: 999px;
-    font-size: 1.15rem;
-    font-weight: 600;
+.when-text { text-align: center; }
+.when-text p { margin: 0; }
+
+.activity-form {
+    width: 90%;
+    max-width: 32rem;
+    margin: 0 auto;
+    text-align: left;
 }
 
-.btn-inscription {
-    color: #fff;
-    background-color: #1E492D;
-    transition: background-color 0.2s ease, transform 0.2s ease;
+.activity-map {
+    width: 100%;
+    height: 18rem;
+    overflow: hidden;
+    border: 1.5px solid var(--line);
+    border-radius: 2rem;
 }
 
-.btn-inscription:hover {
-    color: #fff;
-    background-color: #0B2341;
-    transform: translateY(-2px);
-}
+.activity-map > * { height: 100%; }
 
-.btn-inscription:focus-visible {
-    outline: 3px solid #0076D5;
-    outline-offset: 3px;
-}
-
-.btn-complet,
-.btn-complet:disabled {
-    color: #495057;
-    background-color: #e9ecef;
-    opacity: 1;
-}
-
-.activite-places {
-    margin: 0;
-    padding: 0.4rem 1.1rem;
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: #0B2341;
-    background-color: rgba(120, 198, 224, 0.35);
-    border-radius: 999px;
-}
-
-/* ===== Mobile ===== */
-@media (max-width: 576px) {
-    .activite-page {
-        padding-top: 1.25rem;
-        gap: 1.25rem;
+/* PC : deux colonnes (image + carte | infos + formulaire) */
+@media (min-width: 992px) {
+    .activity-info {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+        grid-template-rows: auto auto auto 1fr auto;
+        grid-template-areas:
+            "image tags"
+            "image title"
+            "image desc"
+            "image when"
+            "map   form";
+        column-gap: 2.5rem;
+        align-items: start;
+        padding-top: 2.5rem;
+        text-align: left;
     }
 
-    .activite-dates {
-        font-size: 1.05rem;
+    .activity-tags  { grid-area: tags;  align-items: flex-start; }
+    .tag-group      { justify-content: flex-start; }
+    .activity-title { grid-area: title; }
+    .activity-description { grid-area: desc; margin: 0; }
+    .activity-image { grid-area: image; aspect-ratio: 4 / 3; }
+    .activity-when  { grid-area: when; justify-self: start; }
+    .activity-form  { grid-area: form; margin: 0; max-width: none; }
+
+    /* La carte s'étire pour atteindre la hauteur du formulaire */
+    .activity-map {
+        grid-area: map;
+        align-self: stretch;
+        height: auto;
+        min-height: 18rem;
     }
 
-    .btn-inscription,
-    .btn-complet {
-        width: 100%;
+    /* Sans image : une seule colonne d'informations, puis carte | formulaire */
+    .activity-info--no-image {
+        grid-template-rows: auto;
+        grid-template-areas:
+            "tags  tags"
+            "title title"
+            "desc  desc"
+            "when  when"
+            "map   form";
+        text-align: center;
     }
+
+    .activity-info--no-image .activity-tags { align-items: center; }
+    .activity-info--no-image .tag-group { justify-content: center; }
+    .activity-info--no-image .activity-description { margin: 0 auto; }
+    .activity-info--no-image .activity-when { justify-self: center; }
+}
+
+/* Animation */
+@keyframes fade-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .activity-info { animation: none; }
 }

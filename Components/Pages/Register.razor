@@ -19,139 +19,135 @@
     }
     else
     {
-        <div class="mx-5 pt-4">
-            <div class="d-flex flex-column align-items-center gap-3 mb-2">
-                @if (activity.PivotPublics.Any())
-                {
-                    <div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
-                        @foreach (var pivot in activity.PivotPublics)
-                        {
-                            <span class="badge rounded-pill text-bg-primary">@pivot.Public.NomPublic</span>
-                        }
-                    </div>
-                }
+        <!-- Informations concernant l'activité -->
+        <div class="activity-info @(string.IsNullOrWhiteSpace(activity.UrlImage) ? "activity-info--no-image" : "")"
+                 aria-labelledby="activity-title">
 
-                @if (activity.PivotInterets.Any())
-                {
-                    <div class="d-flex flex-wrap justify-content-center align-items-center gap-2">
-                        @foreach (var pivot in activity.PivotInterets)
-                        {
-                            <span class="badge rounded-pill text-bg-success">@pivot.Interet.NomInteret</span>
-                        }
-                    </div>
-                }
-            </div>
-            <h1 class="titre text-center">@activity.Nom</h1>
-            <p class="p-3 border-2 text-center">@activity.Description</p>
-        </div>
-
-        <div class="fs-5 fw-bold text-center bg-white">
-            @if (activity.DateHeureDebut.ToString("dddd d MMMM yyyy") == activity.DateHeureFin.ToString("dddd d MMMM yyyy"))
+            <!-- Tags -->
+            @if (activity.PivotPublics.Any() || activity.PivotInterets.Any())
             {
-                <p class="mb-0">@activity.DateHeureDebut.ToString("dddd d MMMM yyyy")</p>
-                <p>de @activity.DateHeureDebut.ToString("HH'h'mm") à @activity.DateHeureFin.ToString("HH'h'mm")</p>
+                <div class="activity-tags">
+                    @if (activity.PivotPublics.Any())
+                    {
+                        <ul class="tag-group" aria-label="Publics visés">
+                            @foreach (var pivot in activity.PivotPublics)
+                            {
+                                <li class="tag tag--audience">@pivot.Public.NomPublic</li>
+                            }
+                        </ul>
+                    }
+
+                    @if (activity.PivotInterets.Any())
+                    {
+                        <ul class="tag-group" aria-label="Intérêts">
+                            @foreach (var pivot in activity.PivotInterets)
+                            {
+                                <li class="tag tag--interest">@pivot.Interet.NomInteret</li>
+                            }
+                        </ul>
+                    }
+                </div>
             }
-            else
+
+            <h1 id="activity-title" class="titre activity-title">@activity.Nom</h1>
+
+            <p class="activity-description">@activity.Description</p>
+
+            <!-- Image décorative : le titre dit déjà de quoi il s'agit (alt vide voulu) -->
+            @if (!string.IsNullOrWhiteSpace(activity.UrlImage))
             {
-                <p class="mb-0">du @activity.DateHeureDebut.ToString("dddd d MMMM yyyy HH'h'mm") </p>
-                <p> au @activity.DateHeureFin.ToString("dddd d MMMM yyyy HH'h'mm")</p>
+                <img class="activity-image" src="@($"/images/activite/{activity.UrlImage}")" alt="" />
             }
-        </div>
 
-        <!-- Si suffisament de place le bouton S'inscrire s'affiche -->
-        @if (PlacesRestantes <= 0 || activity.DateHeureDebut.Date < DateTime.Today)
-        {
-            <div class="d-flex flex-column align-items-center gap-3 my-5">
-                <button type="button" class="btn btn-secondary btn-lg disabled" data-bs-toggle="modal" data-bs-target="#registerModal">
-                    Aucune place restante
-                </button>
-            </div>
-        }
-
-        else
-        {
-            <div class="d-flex flex-column align-items-center py-3 mb-5">
-                <p class="fw-bold text-center">@PlacesRestantes/@activity.NombrePlaces places restantes</p>
-
-                <button type="button" class="btn border-2 border-dark btn-light btn-lg mb-3 p-3" data-bs-toggle="modal" data-bs-target="#registerModal">
-                    INSCRIPTION
-                </button>
-
-                @if (!string.IsNullOrWhiteSpace(message))
-                {
-                    <div class="text-center alert @messageCssClass mb-0" role="alert">
-                        @message
-                    </div>
-                }
-            </div>
-
-            <!-- Modale d'inscription -->
-            <div class="modal fade" id="registerModal" tabindex="-1" aria-labelledby="registerModalLabel" aria-hidden="true">
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title" id="registerModalLabel">Inscription — @activity.Nom</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                        </div>
-
-                        <EditForm Model="model" FormName="registration-form" OnValidSubmit="SubmitAsync">
-                            <div class="modal-body">
-                                <DataAnnotationsValidator />
-                                <ValidationSummary />
-
-                                <div class="mb-3">
-                                    <label class="form-label">Prénom</label>
-                                    <InputText @bind-Value="model.FirstName" class="form-control" />
-                                </div>
-
-                                <div class="mb-3">
-                                    <label class="form-label">Nom</label>
-                                    <InputText @bind-Value="model.LastName" class="form-control" />
-                                </div>
-
-                                <div class="mb-3">
-                                    <label class="form-label">Courriel</label>
-                                    <InputText type="email" @bind-Value="model.Email" class="form-control" />
-                                </div>
-                            </div>
-
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-                                <button type="submit" class="btn btn-success" data-bs-dismiss="modal" disabled="@isSubmitting">
-                                    @(isSubmitting ? "Inscription en cours..." : "Confirmer l'inscription")
-                                </button>
-                            </div>
-                        </EditForm>
-                    </div>
+            <div class="activity-when">
+                <div class="when-text">
+                    @if (activity.DateHeureDebut.ToString("dddd d MMMM yyyy") == activity.DateHeureFin.ToString("dddd d MMMM yyyy"))
+                    {
+                        <p class="mb-0">@activity.DateHeureDebut.ToString("dddd d MMMM yyyy")</p>
+                        <p>de @activity.DateHeureDebut.ToString("HH'h'mm") à @activity.DateHeureFin.ToString("HH'h'mm")</p>
+                    }
+                    else
+                    {
+                        <p class="mb-0">du @activity.DateHeureDebut.ToString("dddd d MMMM yyyy HH'h'mm")</p>
+                        <p>au @activity.DateHeureFin.ToString("dddd d MMMM yyyy HH'h'mm")</p>
+                    }
                 </div>
             </div>
-        }
 
-        <ActivityMap Activite="activity" />
+            <!-- Le formulaire est disponible uniquement si l'activité accepte encore les inscriptions. -->
+            <div class="activity-form">
+                @if (PlacesRestantes <= 0 || activity.DateHeureDebut.Date < DateTime.Today)
+                {
+                    <p class="text-center fw-bold">Aucune place restante ou période d'inscription terminée.</p>
+                }
+                else
+                {
+                    <p class="fw-bold text-center">@PlacesRestantes places restantes</p>
 
+                    <EditForm Model="model" FormName="registration-form" OnValidSubmit="SubmitAsync">
+                        <DataAnnotationsValidator />
+
+                        <div class="mb-3">
+                            <label for="reg-prenom" class="form-label">Prénom</label>
+                            <InputText id="reg-prenom" @bind-Value="model.FirstName" class="form-control" autocomplete="given-name" />
+                            <ValidationMessage For="() => model.FirstName" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="reg-nom" class="form-label">Nom</label>
+                            <InputText id="reg-nom" @bind-Value="model.LastName" class="form-control" autocomplete="family-name" />
+                            <ValidationMessage For="() => model.LastName" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="reg-courriel" class="form-label">Courriel</label>
+                            <InputText id="reg-courriel" type="email" @bind-Value="model.Email" class="form-control" autocomplete="email" />
+                            <ValidationMessage For="() => model.Email" />
+                        </div>
+
+                        <button type="submit" class="btn btn-success" disabled="@isSubmitting">
+                            @(isSubmitting ? "Inscription en cours..." : "Confirmer l'inscription")
+                        </button>
+                    </EditForm>
+
+                    @if (!string.IsNullOrWhiteSpace(message))
+                    {
+                        <div class="text-center alert @messageCssClass mt-3 mb-0" role="alert">
+                            @message
+                        </div>
+                    }
+                }
+            </div>
+
+            <!-- Carte spécifique pour cette activité -->
+            <div class="activity-map">
+                <ActivityMap Activite="activity" />
+            </div>
+        </div>
+        
         <!-- Activités similaires -->
         <div class="d-flex align-items-stretch justify-content-center flex-wrap gap-3 mt-5">
             <h2 class="text-center titre w-100">Activités similaires</h2>
-        @if (!activites.Any())
-        {
-            <p><em>Aucune activité similaire.</em></p>
-        }
-        else if (!ActivitesFiltrees.Any())
-        {
-            <p><em>Aucune activité ne correspond à vos critères.</em></p>
-        }
-        else
-        {
-            @foreach (var resultat in ActivitesAffichees)
+            <input type="search" class="form-control" placeholder="Rechercher une activité similaire"
+                   @bind="searchTerm" @bind:event="oninput" @bind:after="ChargerActivitesSimilaires" />
+            @if (activitesSimilaires.Count == 0)
             {
-                <ActivityCard Activite="resultat.Activite" Score="resultat.Score" />
+                <p><em>Aucune activité ne correspond à vos critères.</em></p>
             }
-        }
+            else
+            {
+                @foreach (var resultat in activitesSimilaires)
+                {
+                    <ActivityCard Activite="resultat.Activite" Score="resultat.Score" />
+                }
+            }
     </div>
     }
 </section>
 
 @code {
+    private static readonly System.Globalization.CultureInfo Fr = new("fr-CA");
+
     [Parameter]
     public int ActivityId { get; set; }
     private Activite? activity;
@@ -160,46 +156,8 @@
     private string messageCssClass = "alert-success";
     private bool isSubmitting;
 
-    private List<Activite> activites = new();
-    private IEnumerable<(Activite Activite, double Score)> ActivitesAffichees
-    {
-        get
-        {
-            var reference = activites.FirstOrDefault(a => a.IdActivite == (uint)ActivityId);
-            if (reference is null)
-            {
-                return Enumerable.Empty<(Activite, double)>();
-            }
-
-            var interetsActuels = reference.PivotInterets
-                .Select(p => p.IdInteret)
-                .ToHashSet();
-            var publicsActuels = reference.PivotPublics
-                .Select(p => p.IdPublic)
-                .ToHashSet();
-
-            return ActivitesFiltrees
-                .Select(candidate => (
-                    Activite: candidate,
-                    Score:
-                        candidate.PivotInterets.Count(p => interetsActuels.Contains(p.IdInteret)) * 10 +
-                        candidate.PivotPublics.Count(p => publicsActuels.Contains(p.IdPublic))* 10 +
-                        DateTime.Today.Subtract(candidate.DateHeureDebut.Date).Days * 0.5 -
-                        (candidate.Inscriptions.Count > 0 ? (candidate.NombrePlaces - candidate.Inscriptions.Count) / candidate.Inscriptions.Count * 0.001 : 0)
-                        ))
-                .OrderByDescending(result => result.Score)
-                .Take(6);
-        }
-    }
-    
     private string searchTerm = "";
-
-    private IEnumerable<Activite> ActivitesFiltrees => activites.Where(a =>
-    a.IdActivite != (uint)ActivityId &&
-    (string.IsNullOrEmpty(searchTerm) ||
-        a.Nom.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) &&
-    (a.DateHeureDebut.Date >= DateTime.Today) &&
-    (a.Statut == "ouverte"));
+    private List<(Activite Activite, double Score)> activitesSimilaires = new();
 
     private int PlacesRestantes => activity is null
         ? 0
@@ -217,11 +175,57 @@
                 .ThenInclude(pivot => pivot.Public)
             .FirstOrDefaultAsync(a => a.IdActivite == (uint)ActivityId);
 
-        activites = await context.Activites
-            .Include(a => a.Inscriptions.Where(inscription => inscription.Statut == "confirmee"))
-            .Include(a => a.PivotInterets).ThenInclude(pi => pi.Interet)
-            .Include(a => a.PivotPublics).ThenInclude(pp => pp.Public)
+        await ChargerActivitesSimilaires();
+    }
+
+    private async Task ChargerActivitesSimilaires()
+    {
+        if (activity is null)
+        {
+            activitesSimilaires.Clear();
+            return;
+        }
+
+        var interetsActuels = activity.PivotInterets
+            .Select(pivot => pivot.IdInteret)
+            .ToHashSet();
+        var publicsActuels = activity.PivotPublics
+            .Select(pivot => pivot.IdPublic)
+            .ToHashSet();
+
+        await using var context = await DbFactory.CreateDbContextAsync();
+        var query = context.Activites
+            .AsNoTracking()
+            .Where(candidate => candidate.IdActivite != (uint)ActivityId &&
+                                candidate.DateHeureDebut >= DateTime.Today &&
+                                candidate.Statut == "ouverte");
+
+        var terme = searchTerm.Trim();
+        if (!string.IsNullOrEmpty(terme))
+            query = query.Where(candidate => candidate.Nom.Contains(terme));
+
+        var candidates = await query
+            .Include(candidate => candidate.Inscriptions
+                .Where(inscription => inscription.Statut == "confirmee"))
+            .Include(candidate => candidate.PivotInterets)
+            .Include(candidate => candidate.PivotPublics)
             .ToListAsync();
+
+        activitesSimilaires = candidates
+            .Select(candidate =>
+            {
+                var score = candidate.PivotInterets.Count(pivot => interetsActuels.Contains(pivot.IdInteret)) * 10d +
+                            candidate.PivotPublics.Count(pivot => publicsActuels.Contains(pivot.IdPublic)) * 10d +
+                            (DateTime.Today - candidate.DateHeureDebut.Date).Days * 0.5 -
+                            (candidate.Inscriptions.Count > 0
+                                ? ((double)candidate.NombrePlaces - candidate.Inscriptions.Count) /
+                                  candidate.Inscriptions.Count * 0.001
+                                : 0);
+                return (Activite: candidate, Score: score);
+            })
+            .OrderByDescending(result => result.Score)
+            .Take(6)
+            .ToList();
     }
 
     private async Task SubmitAsync()
@@ -270,4 +274,5 @@
             isSubmitting = false;
         }
     }
+
 }

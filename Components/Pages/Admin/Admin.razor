@@ -222,7 +222,12 @@
                         @foreach (var interet in interets.OrderBy(i => i.NomInteret))
                         {
                             <li>
-                                <span>@interet.NomInteret</span>
+                                <div>
+                                    <input type="hidden" @bind="interet.IdInteret" />
+                                    <input type="text" class="form-control" @bind="interet.NomInteret" required />
+                                </div>
+                                <button type="button" class="admin-button admin-button--primary"
+                                @onclick="() => modificationInteret(interet)">Enregistrer</button>
                                 <button type="button" class="admin-cancel-button"
                                         @onclick="() => SupprimerInteret(interet.IdInteret)">
                                     Supprimer
@@ -280,7 +285,14 @@
                         @foreach (var publicCible in publics.OrderBy(p => p.NomPublic))
                         {
                             <li>
-                                <span>@publicCible.NomPublic</span>
+                                <div>
+                                    <input type="hidden" @bind="publicCible.IdPublic" />
+                                    <input type="text" class="form-control" @bind="publicCible.NomPublic" required />
+                                </div>
+                                <button type="button" class="admin-button admin-button--primary"
+                                    @onclick="() => modificationPublic(publicCible)">
+                                    Enregistrer
+                                </button>
                                 <button type="button" class="admin-cancel-button"
                                         @onclick="() => SupprimerPublic(publicCible.IdPublic)">
                                     Supprimer
@@ -981,6 +993,28 @@
         }
     }
 
+    private async Task modificationInteret(Interet interetToEdit)
+    {
+        interestError = null;
+        interestSuccess = null;
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var interet = await context.Interets.FindAsync(interetToEdit.IdInteret);
+            if (interet is null)
+                return;
+
+            interet.NomInteret = interetToEdit.NomInteret;
+            context.Interets.Update(interet);
+            await context.SaveChangesAsync();
+            interestSuccess = "L’intérêt a été modifié.";
+        }
+        catch (Exception ex)
+        {
+            interestError = "Impossible de modifier l’intérêt : " + ex.Message;
+        }
+    }
+
     private async Task SupprimerInteret(uint idInteret)
     {
         interestError = null;
@@ -1003,6 +1037,28 @@
         catch (Exception ex)
         {
             interestError = "Impossible de supprimer l’intérêt : " + ex.Message;
+        }
+    }
+
+    private async Task modificationPublic(Public publicToEdit)
+    {
+        audienceError = null;
+        audienceSuccess = null;
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var publicCible = await context.Publics.FindAsync(publicToEdit.IdPublic);
+            if (publicCible is null)
+                return;
+
+            publicCible.NomPublic = publicToEdit.NomPublic;
+            context.Publics.Update(publicCible);
+            await context.SaveChangesAsync();
+            audienceSuccess = "Le public a été modifié.";
+        }
+        catch (Exception ex)
+        {
+            audienceError = "Impossible de modifier le public : " + ex.Message;
         }
     }
 
