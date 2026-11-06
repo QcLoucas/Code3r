@@ -433,12 +433,17 @@
                         </div>
 
                         <div class="admin-form-field admin-form-field--wide">
-                            <label for="Image" class="form-label">Image de l’activité (PNG, maximum 5 Mo)</label>
+                            <label for="Image" class="form-label">Image de l’activité</label>
                             <InputFile id="Image" class="form-control" OnChange="HandleImageUpload" accept=".png" />
                             @if (selectedImage is not null)
                             {
                                 <small class="admin-help">Fichier sélectionné : @selectedImage.Name</small>
                             }
+                        </div>
+                            <div class="admin-form-field admin-form-field--wide form-control">
+                            <input id="mobiliteReduite" type="checkbox" class="form-check-input" min="1"
+                                   placeholder="Ex. 25" @bind="mobiliteReduite" required />
+                                   <label for="mobiliteReduite" class="form-check-label">Mobilité réduite</label>
                         </div>
                     </div>
 
@@ -591,7 +596,13 @@
                                         choisi.</small>
                                     }
                                 </div>
+                            <div class="admin-form-field admin-form-field--wide">
+                                <input id="editMobiliteReduite" type="checkbox" class="form-check-input"
+                                       @bind="editMobiliteReduite" />
+                                <label for="editMobiliteReduite" class="form-check-label">Mobilité réduite</label>
                             </div>
+                        </div>
+
 
                             <div class="admin-choice-grid">
                                 <fieldset class="admin-choice-panel">
@@ -678,6 +689,7 @@
     private string? passwordHash;
     private string addressCompleteTestValue = "";
     private string? addressCompleteTestResult;
+    private bool mobiliteReduite = false;
 
     private uint? activiteEnEditionId;
     private string editNom = "";
@@ -688,6 +700,7 @@
     private TimeOnly? editHeureDebut;
     private TimeOnly? editHeureFin;
     private int editNombrePlaces;
+    private bool editMobiliteReduite;
     private string? editImageActuelle;
     private IBrowserFile? editImage;
     private string? editError;
@@ -845,6 +858,7 @@
                 Lieu = adresse,
                 NombrePlaces = (uint)nombreParticipants.Value,
                 UrlImage = imageUrl,
+                MobiliteReduite = mobiliteReduite,
                 PivotInterets = interets
                     .Where(interet => interetsSelectionnes.Contains(interet.IdInteret))
                     .Select(interet => new PivotInteret { IdInteret = interet.IdInteret })
@@ -898,6 +912,7 @@
         heureDebut = null;
         heureFin = null;
         nombreParticipants = null;
+        mobiliteReduite = false;
         selectedImage = null;
         imageUrl = null;
         dateError = null;
@@ -1206,6 +1221,7 @@
             editHeureDebut = TimeOnly.FromDateTime(activite.DateHeureDebut);
             editHeureFin = TimeOnly.FromDateTime(activite.DateHeureFin);
             editNombrePlaces = (int)activite.NombrePlaces;
+            editMobiliteReduite = activite.MobiliteReduite;
             editImageActuelle = activite.UrlImage ?? string.Empty;
 
             foreach (var pivot in activite.PivotInterets)
@@ -1318,6 +1334,7 @@
             activite.DateHeureDebut = debut;
             activite.DateHeureFin = fin;
             activite.NombrePlaces = (uint)editNombrePlaces;
+            activite.MobiliteReduite = editMobiliteReduite;
             if (nouvelleImage is not null)
                 activite.UrlImage = nouvelleImage;
 

@@ -25,6 +25,8 @@ public partial class Activite
 
     public uint IdAdministrateur { get; set; }
 
+    public bool MobiliteReduite { get; set; }
+
     public DateTime DateCreation { get; set; }
 
     public DateTime DateModification { get; set; }

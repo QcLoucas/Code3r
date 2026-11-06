@@ -5,7 +5,7 @@
 @using Portail3R.Helpers
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 
-<input type="search" class="form-control w-100 mx-auto text-center my-3 p-3 rounded-3" placeholder="Rechercher une activité" @bind="searchTerm" @bind:event="oninput" @bind:after="NotifierModifications" />
+<input type="search" class="form-control w-100 mx-auto text-center my-3 p-3 rounded-3" placeholder="Rechercher une activité" @bind="searchTerm" @bind:event="oninput" @bind:after="appelBD" />
 
 <!-- Filtres -->
 <div class="d-flex justify-content-center flex-wrap gap-2">
@@ -13,10 +13,10 @@
     <div class="position-relative mb-5">
                 <h1 >Calendrier</h1>
                 <label class="form-label mb-1">Entre le</label>
-                <input type="date" class="form-control mb-2" @bind="date1Calendrier" @bind:after="NotifierModifications" />
+                <input type="date" class="form-control mb-2" @bind="date1Calendrier" @bind:after="appelBD" />
 
                 <label class="form-label mb-1">Et le</label>
-                <input type="date" class="form-control mb-3" @bind="date2Calendrier" @bind:after="NotifierModifications" />
+                <input type="date" class="form-control mb-3" @bind="date2Calendrier" @bind:after="appelBD" />
 
                 <button class="btn btn-outline-secondary btn-sm" @onclick="ReinitialiserDates">Réinitialiser</button>
     </div>
@@ -68,6 +68,17 @@
                     </div>
                 }
     </div>
+    <div class="position-relative mb-5">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox"
+                                id="mobilite-reduite"
+                                checked="@mobiliteReduite"
+                                @onchange="() => MobiliteReduite(!mobiliteReduite)" />
+                        <label class="form-check-label" for="mobilite-reduite">
+                            Mobilité réduite
+                        </label>
+                    </div>
+    </div>
 </div>
 
 @code {
@@ -79,6 +90,7 @@
     private List<Public> publics = new();
     private HashSet<uint> interetsSelectionnes = new();
     private HashSet<uint> publicsSelectionnes = new();
+    private bool mobiliteReduite = false;
     private string searchTerm = "";
     private string adresse = "";
     private int? rayonDistance;
@@ -95,7 +107,7 @@
         publics = await context.Publics.OrderBy(publicCible => publicCible.NomPublic).ToListAsync();
         aucuneActiviteDansLaBase = !await context.Activites.AnyAsync();
 
-        await NotifierModifications();
+        await appelBD();
     }
 
     private async Task BasculerInteret(uint idInteret)
@@ -103,7 +115,7 @@
         if (!interetsSelectionnes.Add(idInteret))
             interetsSelectionnes.Remove(idInteret);
 
-        await NotifierModifications();
+        await appelBD();
     }
 
     private async Task BasculerPublic(uint idPublic)
@@ -111,7 +123,13 @@
         if (!publicsSelectionnes.Add(idPublic))
             publicsSelectionnes.Remove(idPublic);
 
-        await NotifierModifications();
+        await appelBD();
+    }
+
+    private async Task MobiliteReduite(bool value)
+    {
+        mobiliteReduite = value;
+        await appelBD();
     }
 
 
@@ -148,7 +166,7 @@
         origineLat = lat;
         origineLon = lon;
         rayonActif = rayonDistance;
-        await NotifierModifications();
+        await appelBD();
     }
 
     private async Task ReinitialiserEmplacement()
@@ -158,7 +176,7 @@
         rayonActif = null;
         rayonDistance = null;
         erreurEmplacement = null;
-        await NotifierModifications();
+        await appelBD();
     }
 
     // calcul de la distance entre deux points géographiques
@@ -177,7 +195,7 @@
     {
         date1Calendrier = null;
         date2Calendrier = null;
-        await NotifierModifications();
+        await appelBD();
     }
 
     [Parameter] public List<Activite> ResultatsFiltres { get; set; } = new();
@@ -185,7 +203,7 @@
     [Parameter] public bool AucuneActivite { get; set; }
     [Parameter] public EventCallback<bool> AucuneActiviteChanged { get; set; }
 
-    private async Task NotifierModifications()
+    private async Task appelBD()
     {
         await using var context = await DbFactory.CreateDbContextAsync();
         var query = context.Activites
@@ -211,6 +229,9 @@
 
         if (publicsSelectionnes.Count > 0)
             query = query.Where(a => a.PivotPublics.Any(p => publicsSelectionnes.Contains(p.IdPublic)));
+
+        if (mobiliteReduite)
+            query = query.Where(a => a.MobiliteReduite);
 
         var resultats = await query
             .Include(a => a.Inscriptions.Where(inscription => inscription.Statut == "confirmee"))
