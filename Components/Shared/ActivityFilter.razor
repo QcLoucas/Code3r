@@ -1,5 +1,4 @@
 ﻿
-@using System.Globalization
 @using Portail3R.Data.Entities
 @using Microsoft.EntityFrameworkCore
 @using Portail3R.Data
@@ -83,13 +82,8 @@
     private string searchTerm = "";
     private string adresse = "";
     private int? rayonDistance;
-    private bool calendrierOuvert;
-    private bool emplacementOuvert;
-    private bool interetsOuvert;
-    private bool publicOuvert;
     private DateTime? date1Calendrier;
     private DateTime? date2Calendrier;
-    private static readonly CultureInfo fr = new("fr-CA");
     private bool aucuneActiviteDansLaBase;
 
 

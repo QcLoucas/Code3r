@@ -128,8 +128,6 @@
         <!-- Activités similaires -->
         <div class="d-flex align-items-stretch justify-content-center flex-wrap gap-3 mt-5">
             <h2 class="text-center titre w-100">Activités similaires</h2>
-            <input type="search" class="form-control" placeholder="Rechercher une activité similaire"
-                   @bind="searchTerm" @bind:event="oninput" @bind:after="ChargerActivitesSimilaires" />
             @if (activitesSimilaires.Count == 0)
             {
                 <p><em>Aucune activité ne correspond à vos critères.</em></p>
@@ -156,7 +154,7 @@
     private string messageCssClass = "alert-success";
     private bool isSubmitting;
 
-    private string searchTerm = "";
+
     private List<(Activite Activite, double Score)> activitesSimilaires = new();
 
     private int PlacesRestantes => activity is null
@@ -200,9 +198,6 @@
                                 candidate.DateHeureDebut >= DateTime.Today &&
                                 candidate.Statut == "ouverte");
 
-        var terme = searchTerm.Trim();
-        if (!string.IsNullOrEmpty(terme))
-            query = query.Where(candidate => candidate.Nom.Contains(terme));
 
         var candidates = await query
             .Include(candidate => candidate.Inscriptions
