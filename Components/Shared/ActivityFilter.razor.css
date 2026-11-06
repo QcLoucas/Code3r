@@ -1,0 +1,7 @@
+﻿.body {
+    width: 90%;
+    max-width: 90rem;
+    margin-inline: auto;
+    padding: 0.75rem 0.75rem 0;
+    z-index: 1000;
+}

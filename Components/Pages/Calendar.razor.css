@@ -1,1 +1,6 @@
- 
+ .body {
+    background-color: #e8e8e8fc;
+    width: 100%;
+    max-width: 90rem;
+    margin-inline: auto;
+}

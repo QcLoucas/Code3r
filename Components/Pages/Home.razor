@@ -11,6 +11,7 @@
 <PageTitle>@Txt("Accueil", "Home")</PageTitle>
 
 <div class="home container-fluid py-3">
+    <!-- Traduction -->
     <div class="d-flex justify-content-end mb-3">
         <nav class="nav nav-pills" aria-label="@Txt("Choisir la langue", "Choose language")">
             <a class="nav-link @(IsEnglish ? "" : "active")"
@@ -21,7 +22,8 @@
                href="/Culture/Set?culture=en-CA&amp;returnUrl=%2F">EN</a>
         </nav>
     </div>
-    <div class="row g-3 pb-3">
+
+    <div class="row g-3 pb-2">
         <!-- Tuile 1 : Prochaine activité -->
         <div class="col-12 col-lg-5">
             <section class="tile tile-activity text-white" aria-labelledby="titre-prochaine">
@@ -137,6 +139,8 @@
             </section>
         </div>
     </div>
+
+    <hr>
 
     <!-- Tuiles d'activités à venir -->
     <section class="mb-5" aria-labelledby="titre-activites-a-venir">

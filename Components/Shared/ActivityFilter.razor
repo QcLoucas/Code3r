@@ -7,81 +7,89 @@
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 @inject IJSRuntime JS
 
-<input type="search" class="form-control w-100 mx-auto text-center my-3 p-3 rounded-3" placeholder="Rechercher une activité" @bind="searchTerm" @bind:event="oninput" @bind:after="appelBD" />
+<div class="body p-2 bg-white rounded-5 mb-3">
+    <input type="search" class="mb-3 mx-auto form-control p-3 my-2 rounded-4" placeholder="Rechercher une activité" @bind="searchTerm" @bind:event="oninput" @bind:after="appelBD" />
 
-<!-- Filtres -->
-<div class="d-flex justify-content-center flex-wrap gap-2">
+    <div class="d-flex justify-content-center gap-1">
+        <!-- Début / Fin -->
+        <div class="position-relative d-flex flex-column mb-2">
+            <label class="form-label mb-1">Entre le</label>
+            <input type="date" class="form-control mb-2" @bind="date1Calendrier" @bind:after="appelBD" />
 
-    <div class="position-relative mb-5">
-                <h1 >Calendrier</h1>
-                <label class="form-label mb-1">Entre le</label>
-                <input type="date" class="form-control mb-2" @bind="date1Calendrier" @bind:after="appelBD" />
+            <label class="form-label mb-1">Et le</label>
+            <input type="date" class="form-control mb-2" @bind="date2Calendrier" @bind:after="appelBD" />
 
-                <label class="form-label mb-1">Et le</label>
-                <input type="date" class="form-control mb-3" @bind="date2Calendrier" @bind:after="appelBD" />
+            <button class="btn btn-outline-secondary btn-sm" @onclick="ReinitialiserDates">Réinitialiser</button>
+        </div>
 
-                <button class="btn btn-outline-secondary btn-sm" @onclick="ReinitialiserDates">Réinitialiser</button>
+        <!-- Rayon -->
+        <div class="position-relative d-flex flex-column mb-2">
+            <label class="form-label mb-1">Rayon (km)</label>
+            <input type="number" class="form-control mb-2" @bind="rayonDistance" />
+
+            <label for="adresse-autocomplete-filter" class="form-label">Domicile</label>
+            <gmp-place-autocomplete class="bg-white" id="adresse-autocomplete-filter"
+                placeholder="Adresse de l’activité"></gmp-place-autocomplete>
+
+            @if (!string.IsNullOrEmpty(erreurEmplacement))
+            {
+                <div class="text-danger small mb-2">@erreurEmplacement</div>
+            }
+
+            <div class="d-flex gap-2">
+                <button class="btn btn-outline-secondary btn-sm" @onclick="FiltrerParEmplacement">Filtrer</button>
+                <button class="btn btn-outline-secondary btn-sm" @onclick="ReinitialiserEmplacement">Réinitialiser</button>
+            </div>
+        </div>
     </div>
-    <div class="position-relative mb-5">
-                <h1 >Emplacement</h1>
-                <label class="form-label mb-1">Distance maximum de votre domicile (en km)</label>
-                <input type="number" class="form-control mb-2" @bind="rayonDistance" />
 
-                            <label for="adresse-autocomplete-filter" class="form-label">Adresse complète</label>
-                            <gmp-place-autocomplete id="adresse-autocomplete-filter"
-                                                    placeholder="Adresse de l’activité"></gmp-place-autocomplete>
+    <hr>
 
-
-                @if (!string.IsNullOrEmpty(erreurEmplacement))
-                {
-                    <div class="text-danger small mb-2">@erreurEmplacement</div>
-                }
-
-                <div class="d-flex gap-2">
-                    <button class="btn btn-outline-secondary btn-sm" @onclick="FiltrerParEmplacement">Filtrer</button>
-                    <button class="btn btn-outline-secondary btn-sm" @onclick="ReinitialiserEmplacement">Réinitialiser</button>
-                </div>
-    </div>
-    <div class="position-relative mb-5">
-                <h1 >Intérets</h1>
-                @foreach (var interet in interets)
-                {
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox"
-                                id="interet-@interet.IdInteret"
-                                checked="@interetsSelectionnes.Contains(interet.IdInteret)"
-                                @onchange="() => BasculerInteret(interet.IdInteret)" />
-                        <label class="form-check-label" for="interet-@interet.IdInteret">
-                            @interet.NomInteret
-                        </label>
-                    </div>
-                }
-    </div>
-    <div class="position-relative mb-5">
-                <h1 >Public</h1>
-                @foreach (var publicCible in publics)
-                {
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox"
-                                id="public-@publicCible.IdPublic"
-                                checked="@publicsSelectionnes.Contains(publicCible.IdPublic)"
-                                @onchange="() => BasculerPublic(publicCible.IdPublic)" />
-                        <label class="form-check-label" for="public-@publicCible.IdPublic">
-                            @publicCible.NomPublic
-                        </label>
-                    </div>
-                }
-    </div>
-    <div class="position-relative mb-5">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox"
-                                id="mobilite-reduite"
-                                checked="@mobiliteReduite"
-                                @onchange="() => MobiliteReduite(!mobiliteReduite)" />
-                        <label class="form-check-label" for="mobilite-reduite">
-                            Mobilité réduite
-                        </label>
-                    </div>
+    <!-- Intérêts et publics -->
+    <div class="d-flex justify-content-center mb-2 gap-2">
+        <div class="position-relative mb-2">
+            <div class="d-flex flex-wrap gap-2">
+            @foreach (var interet in interets)
+            {
+                <input class="btn-check" type="checkbox"
+                        id="interet-@interet.IdInteret"
+                        checked="@interetsSelectionnes.Contains(interet.IdInteret)"
+                        autocomplete="off"
+                        @onchange="() => BasculerInteret(interet.IdInteret)" />
+                <label class="btn btn-outline-secondary" for="interet-@interet.IdInteret">
+                    @interet.NomInteret
+                </label>
+            }
+            </div>
+        </div>
+        <div class="position-relative mb-2">
+            <div class="d-flex flex-wrap gap-2">
+            @foreach (var publicCible in publics)
+            {
+                <input class="btn-check" type="checkbox"
+                        id="public-@publicCible.IdPublic"
+                        checked="@publicsSelectionnes.Contains(publicCible.IdPublic)"
+                        autocomplete="off"
+                        @onchange="() => BasculerPublic(publicCible.IdPublic)" />
+                <label class="btn btn-outline-secondary" for="public-@publicCible.IdPublic">
+                    @publicCible.NomPublic
+                </label>
+            }
+            </div>
+        </div>
+        <!-- Mobilité réduite -->
+        <div class="position-relative mb-2">
+            <div class="form-check">
+                <input class="btn-check" type="checkbox"
+                        id="mobilite-reduite"
+                        checked="@mobiliteReduite"
+                    autocomplete="off"
+                        @onchange="() => MobiliteReduite(!mobiliteReduite)" />
+                <label class="btn btn-outline-secondary" for="mobilite-reduite">
+                    <i class="bi bi-person-wheelchair text-primary fs-2"></i>
+                </label>
+            </div>
+        </div>
     </div>
 </div>
 

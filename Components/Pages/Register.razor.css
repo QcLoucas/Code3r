@@ -79,6 +79,7 @@
 .activity-when {
     display: flex;
     justify-content: center;
+    width: 100%;
     padding: .9rem 1.1rem;
     background: var(--soft-bg);
     border: 1.5px solid var(--line);
@@ -96,8 +97,6 @@
 }
 
 .activity-map {
-    width: 100%;
-    height: 18rem;
     overflow: hidden;
     border: 1.5px solid var(--line);
     border-radius: 2rem;

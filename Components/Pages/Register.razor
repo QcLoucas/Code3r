@@ -82,8 +82,6 @@
                 }
                 else
                 {
-                    <p class="fw-bold text-center">@PlacesRestantes places restantes</p>
-
                     <EditForm Model="model" FormName="registration-form" OnValidSubmit="SubmitAsync">
                         <DataAnnotationsValidator />
 
@@ -105,9 +103,13 @@
                             <ValidationMessage For="() => model.Email" />
                         </div>
 
-                        <button type="submit" class="btn btn-success" disabled="@isSubmitting">
-                            @(isSubmitting ? "Inscription en cours..." : "Confirmer l'inscription")
-                        </button>
+                        <div class="d-flex justify-content-between">
+                            <p class="fw-bold">@PlacesRestantes places restantes</p>
+                            <button type="submit" class="btn btn-success" disabled="@isSubmitting">
+                                @(isSubmitting ? "Inscription en cours..." : "Confirmer l'inscription")
+                            </button>
+                        </div>
+
                     </EditForm>
 
                     @if (!string.IsNullOrWhiteSpace(message))
