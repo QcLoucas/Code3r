@@ -5,6 +5,7 @@
 @using Microsoft.EntityFrameworkCore
 @using Portail3R.Data
 @using Portail3R.Data.Entities
+@implements IAsyncDisposable
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 
 <PageTitle>Accueil</PageTitle>
@@ -178,42 +179,106 @@
 </div>
 
 @code {
+    private static readonly CultureInfo Fr = new("fr-CA");
+
     private const int NumberOfCarouselActivites = 5;
     private const int NumberOfNextActivites = 3;
 
-    private static readonly CultureInfo Fr = new("fr-CA");
-
-    private readonly List<Activite> nextActivities = new();
-
-    private readonly List<Activite> randomActivities = new();
+    private List<Activite> nextActivities = new();
+    private List<Activite> randomActivities = new();
     private int indexSelectedActivity;
 
+    // Gestion du timer
+    private PeriodicTimer? _timer;
+    private CancellationTokenSource? _cts;
+
     private Activite? SelectedActivity =>
-        randomActivities.Count > 0 ? randomActivities[indexSelectedActivity] : null;
+        randomActivities.Count > 0 && indexSelectedActivity < randomActivities.Count 
+            ? randomActivities[indexSelectedActivity] 
+            : null;
 
     protected override async Task OnInitializedAsync()
     {
         await using var context = await DbFactory.CreateDbContextAsync();
         var now = DateTime.Now;
         
-        nextActivities.AddRange(await context.Activites
+        // Récupérer toutes les activités ouvertes
+        var upcomingActivities = await context.Activites
             .AsNoTracking()
             .Include(a => a.Inscriptions)
             .Where(a => a.Statut == "ouverte" && a.DateHeureDebut >= now)
             .OrderBy(a => a.DateHeureDebut)
-            .Take(NumberOfNextActivites)
-            .ToListAsync());
+            .ToListAsync();
 
-        var upcomingActivities = await context.Activites
-            .AsNoTracking()
-            .Where(a => a.Statut == "ouverte" && a.DateHeureDebut >= now)
-            .ToArrayAsync();
+        // Activités à venir
+        nextActivities = upcomingActivities.Take(NumberOfNextActivites).ToList();
 
-        Random.Shared.Shuffle(upcomingActivities);
-        randomActivities.AddRange(upcomingActivities.Take(NumberOfCarouselActivites));
+        // Activité aléatoire dans le carrousel : parmi ceux qui ne sont pas affichées dans les activités à venir
+        randomActivities = upcomingActivities
+            .Skip(NumberOfNextActivites)
+            .OrderBy(_ => Random.Shared.Next())
+            .Take(NumberOfCarouselActivites)
+            .ToList();
+
+        // Si peu d'activités, on réutilise celles à venir plutôt qu'une tuile vide
+        if (randomActivities.Count == 0)
+        {
+            randomActivities = upcomingActivities.Take(NumberOfCarouselActivites).ToList();
+        }
+
+        // Carrousel automatique
+        StartCarouselTimer();
     }
 
-    private void SelectActivity(int index) => indexSelectedActivity = index;
+    private void StartCarouselTimer()
+    {
+        // Arrêter l'ancienne boucle et l'ancien timer
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _timer?.Dispose();
+
+        if (randomActivities.Count <= 1) return;
+
+        _cts = new CancellationTokenSource();
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
+        _ = RunCarouselTimerAsync(_timer, _cts.Token);
+    }
+
+    private async Task RunCarouselTimerAsync(PeriodicTimer timer, CancellationToken cancellationToken)
+    {
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                if (randomActivities.Count > 0)
+                {
+                    indexSelectedActivity = (indexSelectedActivity + 1) % randomActivities.Count;
+                    await InvokeAsync(StateHasChanged);
+                }
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_cts != null)
+        {
+            await _cts.CancelAsync();
+            _cts.Dispose();
+        }
+        _timer?.Dispose();
+    }
+
+    private void SelectActivity(int index)
+    {
+        if (index >= 0 && index < randomActivities.Count)
+        {
+            indexSelectedActivity = index;
+            StartCarouselTimer();   // on reset le timer à chaque clic
+        }
+    }
 
     private static string ImageUrl(Activite activite) => $"/images/activite/{activite.UrlImage}";
 

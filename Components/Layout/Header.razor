@@ -1,9 +1,65 @@
+@inject NavigationManager Navigation
+@implements IDisposable
+@rendermode InteractiveServer
+
 <header class="entete">
-    <div class="entete-cadre">
-        <NavLink class="marque" href="/" Match="NavLinkMatch.All"
-                 aria-label="Trois-Rivières événements, accueil">
-            <span class="marque-ville">Trois-Rivières</span>
-            <span class="marque-nom">événements</span>
-        </NavLink>
+    <div class="entete-cadre" @onkeydown="SurTouche">
+        @* Rangée marque + bouton : le bouton reste centré sur la marque même quand le cadre grandit *@
+        <div class="entete-barre">
+            <NavLink class="marque" href="/" Match="NavLinkMatch.All"
+                     aria-label="Trois-Rivières événements, accueil">
+                <span class="marque-ville">Trois-Rivières</span>
+                <span class="marque-nom">événements</span>
+            </NavLink>
+
+            <button @ref="boutonMenu"
+                    type="button"
+                    class="entete-bouton @(menuOuvert ? "ouvert" : "")"
+                    aria-controls="menu-principal"
+                    aria-expanded="@(menuOuvert ? "true" : "false")"
+                    aria-label="@(menuOuvert ? "Fermer le menu" : "Ouvrir le menu")"
+                    @onclick="BasculerMenu">
+                <span class="entete-barres" aria-hidden="true"></span>
+            </button>
+        </div>
+
+        <nav id="menu-principal"
+             class="entete-nav @(menuOuvert ? "ouvert" : "")"
+             aria-label="Navigation principale">
+            <div class="entete-nav-liste">
+                <NavLink class="entete-lien" href="calendrier">Calendrier</NavLink>
+                <NavLink class="entete-lien" href="activites">Activités</NavLink>
+                <NavLink class="entete-lien" href="carte">Carte interactive</NavLink>
+            </div>
+        </nav>
     </div>
 </header>
+
+@code {
+    private bool menuOuvert;
+    private ElementReference boutonMenu;
+
+    protected override void OnInitialized()
+        => Navigation.LocationChanged += SurChangementPage;
+
+    private void BasculerMenu() => menuOuvert = !menuOuvert;
+
+    private async Task SurTouche(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape" && menuOuvert)
+        {
+            menuOuvert = false;
+            await boutonMenu.FocusAsync();
+        }
+    }
+
+    private void SurChangementPage(object? sender, LocationChangedEventArgs e)
+    {
+        if (!menuOuvert) return;
+        menuOuvert = false;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+        => Navigation.LocationChanged -= SurChangementPage;
+}

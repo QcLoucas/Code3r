@@ -9,7 +9,8 @@
 .entete-cadre {
     position: relative;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
     padding: 1.1rem 1.5rem 1.2rem;
     border-radius: 1.75rem;
     background:
@@ -18,6 +19,7 @@
     box-shadow: 0 0.25rem 1rem rgb(11 35 65 / 0.18);
 }
 
+/* Le filet est ancré aux 4 bords du cadre : il suit son agrandissement */
 .entete-cadre::before {
     content: "";
     position: absolute;
@@ -25,6 +27,14 @@
     border: 1px solid rgb(255 255 255 / 0.35);
     border-radius: 1.25rem;
     pointer-events: none;
+}
+
+/* ---------- Rangée marque + bouton ---------- */
+.entete-barre {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    width: 100%;
 }
 
 .entete ::deep .marque {
@@ -83,6 +93,137 @@
     width: 100%;
 }
 
+/* ---------- Bouton hamburger (PC et mobile) ---------- */
+.entete-bouton {
+    position: absolute;
+    top: 50%;
+    right: -0.75rem;           /* déborde dans le padding du cadre */
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 2.75rem;            /* cible tactile de 44 px */
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+}
+
+.entete-bouton:hover {
+    background: rgb(255 255 255 / 0.12);
+}
+
+.entete-bouton:focus-visible {
+    outline: 3px solid #d2d6ce;
+    outline-offset: 2px;
+}
+
+/* Trois barres dessinées en CSS, transformées en X à l'ouverture */
+.entete-barres,
+.entete-barres::before,
+.entete-barres::after {
+    display: block;
+    width: 1.4rem;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+}
+
+.entete-barres {
+    position: relative;
+}
+
+.entete-barres::before,
+.entete-barres::after {
+    content: "";
+    position: absolute;
+    left: 0;
+}
+
+.entete-barres::before { top: -0.45rem; }
+.entete-barres::after  { top: 0.45rem; }
+
+.entete-bouton.ouvert .entete-barres {
+    background: transparent;
+}
+
+.entete-bouton.ouvert .entete-barres::before {
+    transform: translateY(0.45rem) rotate(45deg);
+}
+
+.entete-bouton.ouvert .entete-barres::after {
+    transform: translateY(-0.45rem) rotate(-45deg);
+}
+
+.entete-nav {
+    display: grid;
+    grid-template-rows: 0fr;
+    width: 100%;
+    visibility: hidden;
+}
+
+.entete-nav.ouvert {
+    grid-template-rows: 1fr;
+    visibility: visible;
+}
+
+.entete-nav-liste {
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+}
+
+.entete-nav.ouvert .entete-nav-liste {
+    padding-top: 0.75rem;
+}
+
+.entete-nav ::deep .entete-lien {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    border-radius: 999px;
+    color: #fff;
+    text-decoration: none;
+}
+
+.entete-nav ::deep .entete-lien:hover {
+    background: rgb(255 255 255 / 0.12);
+}
+
+.entete-nav ::deep .entete-lien:focus-visible {
+    outline: 3px solid #d2d6ce;
+    outline-offset: 2px;
+}
+
+.entete-nav ::deep .entete-lien.active {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.4rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .entete-barres,
+    .entete-barres::before,
+    .entete-barres::after {
+        transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .entete-nav {
+        transition: grid-template-rows 0.3s ease, visibility 0s linear 0.3s;
+    }
+
+    .entete-nav.ouvert {
+        transition: grid-template-rows 0.3s ease, visibility 0s;
+    }
+}
+
 @media (min-width: 48rem) {
     .entete {
         padding: 1rem 1rem 0;
@@ -90,5 +231,13 @@
 
     .entete-cadre {
         padding: 1.5rem 2rem 1.6rem;
+    }
+
+    /* PC : liens en rangée centrée */
+    .entete-nav-liste {
+        flex-direction: row;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
     }
 }
