@@ -1,5 +1,5 @@
 window.adresseAutoComplete = {
-    initialized: false,
+    initializedElements: new WeakSet(),
 };
 
 function waitForElement(selector) {
@@ -42,24 +42,29 @@ function waitForGoogleMaps() {
     });
 }
 
-async function init(dotNetReference) {
-    if (window.adresseAutoComplete.initialized) {
+async function init(elementId, dotNetReference) {
+    await waitForGoogleMaps();
+    const addressAutocomplete = await waitForElement(`#${elementId}`);
+    await google.maps.importLibrary('places');
+
+    if (window.adresseAutoComplete.initializedElements.has(addressAutocomplete)) {
         return;
     }
 
-    await waitForGoogleMaps();
-    const addressAutocomplete = await waitForElement('#adresse-autocomplete');
-    await google.maps.importLibrary('places');
-
-    window.adresseAutoComplete.initialized = true;
+    window.adresseAutoComplete.initializedElements.add(addressAutocomplete);
     addressAutocomplete.addEventListener('gmp-select', async ({ placePrediction }) => {
         const place = placePrediction.toPlace();
-        await place.fetchFields({ fields: ['formattedAddress'] });
+        await place.fetchFields({ fields: ['formattedAddress', 'location'] });
 
         if (place.formattedAddress) {
-            await dotNetReference.invokeMethodAsync('SetAddress', place.formattedAddress);
+            await dotNetReference.invokeMethodAsync(
+                'SetAddress',
+                place.formattedAddress,
+                place.location?.lat() ?? null,
+                place.location?.lng() ?? null);
         }
     });
 }
 
-window.adresseAutoComplete.initialize = (dotNetReference) => init(dotNetReference);
+window.adresseAutoComplete.initialize = (elementId, dotNetReference) =>
+    init(elementId, dotNetReference);

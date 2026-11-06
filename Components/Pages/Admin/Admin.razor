@@ -397,7 +397,7 @@
 
                         <div class="admin-form-field admin-form-field--wide">
                             <label for="adresse" class="form-label">Adresse complète</label>
-                            <gmp-place-autocomplete id="adresse-autocomplete"
+                            <gmp-place-autocomplete id="adresse-autocomplete-admin"
                                                     placeholder="Adresse de l’activité"></gmp-place-autocomplete>
                         </div>
 
@@ -1410,11 +1410,14 @@
             return;
 
         addressInteropReference = DotNetObjectReference.Create(this);
-        await JS.InvokeVoidAsync("adresseAutoComplete.initialize", addressInteropReference);
+        await JS.InvokeVoidAsync(
+            "adresseAutoComplete.initialize",
+            "adresse-autocomplete-admin",
+            addressInteropReference);
     }
 
     [JSInvokable]
-    public Task SetAddress(string value)
+    public Task SetAddress(string value, double? latitude, double? longitude)
     {
         adresse = value;
         return InvokeAsync(StateHasChanged);

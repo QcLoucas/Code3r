@@ -3,7 +3,9 @@
 @using Microsoft.EntityFrameworkCore
 @using Portail3R.Data
 @using Portail3R.Helpers
+@implements IDisposable
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
+@inject IJSRuntime JS
 
 <input type="search" class="form-control w-100 mx-auto text-center my-3 p-3 rounded-3" placeholder="Rechercher une activité" @bind="searchTerm" @bind:event="oninput" @bind:after="appelBD" />
 
@@ -25,8 +27,10 @@
                 <label class="form-label mb-1">Distance maximum de votre domicile (en km)</label>
                 <input type="number" class="form-control mb-2" @bind="rayonDistance" />
 
-                <label class="form-label mb-1">Adresse</label>
-                <input type="text" class="form-control mb-2" @bind="adresse" />
+                            <label for="adresse-autocomplete-filter" class="form-label">Adresse complète</label>
+                            <gmp-place-autocomplete id="adresse-autocomplete-filter"
+                                                    placeholder="Adresse de l’activité"></gmp-place-autocomplete>
+
 
                 @if (!string.IsNullOrEmpty(erreurEmplacement))
                 {
@@ -93,11 +97,34 @@
     private bool mobiliteReduite = false;
     private string searchTerm = "";
     private string adresse = "";
+    private DotNetObjectReference<ActivityFilter>? addressInteropReference;
     private int? rayonDistance;
     private DateTime? date1Calendrier;
     private DateTime? date2Calendrier;
     private bool aucuneActiviteDansLaBase;
 
+    // initialisation de l'autocomplétion d'adresse
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        addressInteropReference = DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync(
+            "adresseAutoComplete.initialize",
+            "adresse-autocomplete-filter",
+            addressInteropReference);
+    }
+
+    [JSInvokable]
+    public Task SetAddress(string value, double? latitude, double? longitude)
+    {
+        adresse = value;
+        origineLat = latitude;
+        origineLon = longitude;
+        erreurEmplacement = null;
+        return InvokeAsync(StateHasChanged);
+    }
 
     // Initialisation des inscriptions,publics et interets des activités
     protected override async Task OnInitializedAsync()
@@ -157,14 +184,12 @@
             return;
         }
 
-        if (!CoordonneesHelper.TryParse(adresse, out var lat, out var lon))
+        if (origineLat is null || origineLon is null)
         {
-            erreurEmplacement = "Format invalide. Exemple : 46.3432, -72.5477";
+            erreurEmplacement = "Choisissez une adresse dans la liste de suggestions.";
             return;
         }
 
-        origineLat = lat;
-        origineLon = lon;
         rayonActif = rayonDistance;
         await appelBD();
     }
@@ -175,6 +200,7 @@
         origineLon = null;
         rayonActif = null;
         rayonDistance = null;
+        adresse = "";
         erreurEmplacement = null;
         await appelBD();
     }
@@ -245,5 +271,10 @@
 
         await ResultatsFiltresChanged.InvokeAsync(resultats);
         await AucuneActiviteChanged.InvokeAsync(aucuneActiviteDansLaBase);
+    }
+
+    public void Dispose()
+    {
+        addressInteropReference?.Dispose();
     }
 }
