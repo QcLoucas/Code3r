@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Portail3R.Components;
 using Portail3R.Data;
@@ -11,12 +12,16 @@ using Microsoft.AspNetCore.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
-
 builder.Services
     .AddRazorComponents()
     .AddInteractiveServerComponents();
 
 builder.Services.AddAntiforgery();
+
+builder.Services.AddLocalization(options =>
+{
+    options.ResourcesPath = "Resources";
+});
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -71,8 +76,15 @@ builder.Services.AddDbContextFactory<EngagementCitoyenDbContext>(options =>
             maxRetryDelay: TimeSpan.FromSeconds(10),
             errorNumbersToAdd: null)));
 
-
 var app = builder.Build();
+
+// Langues prises en charge
+var languesSupportees = new[] { "fr-CA", "en-CA" };
+
+var optionsLocalisation = new RequestLocalizationOptions()
+    .SetDefaultCulture("fr-CA")
+    .AddSupportedCultures(languesSupportees)
+    .AddSupportedUICultures(languesSupportees);
 
 // Pipeline HTTP
 if (!app.Environment.IsDevelopment())
@@ -84,12 +96,57 @@ if (!app.Environment.IsDevelopment())
 // En production, assure-toi que le site est servi en HTTPS.
 // app.UseHttpsRedirection();
 
+app.UseRequestLocalization(optionsLocalisation);
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
 
+// Changement de langue
+app.MapGet("/Culture/Set", (
+    string? culture,
+    string? returnUrl,
+    HttpContext http) =>
+{
+    var langue = culture?.ToLowerInvariant() switch
+    {
+        "fr-ca" => "fr-CA",
+        "en-ca" => "en-CA",
+        _ => null
+    };
+
+    if (langue is null)
+    {
+        return (IResult)Results.BadRequest(
+            "Cette langue n’est pas prise en charge.");
+    }
+
+    http.Response.Cookies.Append(
+        CookieRequestCultureProvider.DefaultCookieName,
+        CookieRequestCultureProvider.MakeCookieValue(
+            new RequestCulture(langue)),
+        new CookieOptions
+        {
+            Expires = DateTimeOffset.UtcNow.AddYears(1),
+            IsEssential = true,
+            SameSite = SameSiteMode.Lax,
+            Secure = !app.Environment.IsDevelopment()
+        });
+
+    // N’autorise qu’une redirection vers une adresse locale.
+    var destination =
+        !string.IsNullOrWhiteSpace(returnUrl)
+        && returnUrl.StartsWith("/")
+        && !returnUrl.StartsWith("//")
+            ? returnUrl
+            : "/";
+
+    return Results.LocalRedirect(destination);
+});
+
+// Calendrier
 app.MapGet("/calendrier/{token}.ics", async Task<IResult> (
     string token,
     InscriptionRepository inscriptions) =>
@@ -112,7 +169,8 @@ app.MapGet("/calendrier/{token}.ics", async Task<IResult> (
         "");
 
     return Results.File(
-        Encoding.UTF8.GetBytes(MailjetEmailService.CreateCalendarContent(registration)),
+        Encoding.UTF8.GetBytes(
+            MailjetEmailService.CreateCalendarContent(registration)),
         "text/calendar",
         "activite.ics");
 });
