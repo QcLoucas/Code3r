@@ -8,9 +8,19 @@
 @implements IAsyncDisposable
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 
-<PageTitle>Accueil</PageTitle>
+<PageTitle>@Txt("Accueil", "Home")</PageTitle>
 
 <div class="home container-fluid py-3">
+    <div class="d-flex justify-content-end mb-3">
+        <nav class="nav nav-pills" aria-label="@Txt("Choisir la langue", "Choose language")">
+            <a class="nav-link @(IsEnglish ? "" : "active")"
+               aria-current="@(IsEnglish ? null : "page")"
+               href="/Culture/Set?culture=fr-CA&amp;returnUrl=%2F">FR</a>
+            <a class="nav-link @(IsEnglish ? "active" : "")"
+               aria-current="@(IsEnglish ? "page" : null)"
+               href="/Culture/Set?culture=en-CA&amp;returnUrl=%2F">EN</a>
+        </nav>
+    </div>
     <div class="row g-3 pb-3">
         <!-- Tuile 1 : Prochaine activité -->
         <div class="col-12 col-lg-5">
@@ -32,26 +42,24 @@
 
                         <h2 id="titre-prochaine" class="tile-title tile-large-title">@activite.Nom</h2>
                         <p class="description">@activite.Description</p>
-                        <p class="fw-bold mb-4">
-                            @activite.DateHeureDebut.ToString("dddd d MMMM yyyy 'à' HH'h'mm", Fr)
-                        </p>
+                        <p class="fw-bold mb-4">@FormatDate(activite.DateHeureDebut)</p>
 
                         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-auto">
                             <NavLink class="btn btn-light btn-lg fw-bold rounded-pill px-4"
                                      href="@($"/register/{activite.IdActivite}")">
-                                S'inscrire
+                                @Txt("S'inscrire", "Register")
                             </NavLink>
 
                             @if (randomActivities.Count > 1)
                             {
-                                <nav class="d-flex align-items-center" aria-label="Choisir une activité">
+                                <nav class="d-flex align-items-center" aria-label="@Txt("Choisir une activité", "Choose an activity")">
                                     @for (var i = 0; i < randomActivities.Count; i++)
                                     {
                                         var index = i;
                                         var estActif = index == indexSelectedActivity;
                                         <button type="button"
                                                 class="point @(estActif ? "actif" : "")"
-                                                aria-label="@($"Afficher l’activité {index + 1} sur {randomActivities.Count} : {randomActivities[index].Nom}")"
+                                                aria-label="@CarouselButtonLabel(index)"
                                                 aria-current="@(estActif ? "true" : null)"
                                                 @onclick="() => SelectActivity(index)"></button>
                                     }
@@ -63,11 +71,11 @@
                 else
                 {
                     <div class="tile-content d-flex flex-column h-100 p-4 p-lg-5">
-                        <h2 id="titre-prochaine" class="tile-title tile-large-title">Aucune activité</h2>
-                        <p>Consultez la liste pour découvrir les prochaines activités.</p>
+                        <h2 id="titre-prochaine" class="tile-title tile-large-title">@Txt("Aucune activité", "No activities")</h2>
+                        <p>@Txt("Consultez la liste pour découvrir les prochaines activités.", "Browse the list to discover upcoming activities.")</p>
                         <a class="btn btn-light btn-lg fw-bold rounded-pill px-4 align-self-start mt-auto"
                            href="/activites">
-                            Voir les activités
+                            @Txt("Voir les activités", "View activities")
                         </a>
                     </div>
                 }
@@ -88,8 +96,8 @@
                             <path d="M8 3v4M16 3v4M3 10h18" />
                         </svg>
                         <span class="tile-content">
-                            <span class="tile-title d-block">Calendrier</span>
-                            <span class="d-none d-sm-block">Les activités jour par jour</span>
+                            <span class="tile-title d-block">@Txt("Calendrier", "Calendar")</span>
+                            <span class="d-none d-sm-block">@Txt("Les activités jour par jour", "Activities by day")</span>
                         </span>
                     </a>
                 </div>
@@ -106,8 +114,8 @@
                             <circle cx="4.5" cy="18" r="1" fill="currentColor" />
                         </svg>
                         <span class="tile-content">
-                            <span class="tile-title d-block">Liste des activités</span>
-                            <span class="d-none d-sm-block">Rechercher et filtrer</span>
+                            <span class="tile-title d-block">@Txt("Liste des activités", "Activity list")</span>
+                            <span class="d-none d-sm-block">@Txt("Rechercher et filtrer", "Search and filter")</span>
                         </span>
                     </a>
                 </div>
@@ -123,7 +131,7 @@
                          alt=""
                          aria-hidden="true" />
                     <div class="position-relative d-flex flex-column gap-3 flex-grow-1">
-                        <h2 id="titre-carte" class="tile-title mb-0">Carte des activités</h2>
+                        <h2 id="titre-carte" class="tile-title mb-0">@Txt("Carte des activités", "Activities map")</h2>
                     </div>
                 </NavLink>
             </section>
@@ -132,6 +140,7 @@
 
     <!-- Tuiles d'activités à venir -->
     <section class="mb-5" aria-labelledby="titre-activites-a-venir">
+        <h2 id="titre-activites-a-venir" class="visually-hidden">@Txt("Activités à venir", "Upcoming activities")</h2>
         @if (nextActivities.Count > 0)
         {
             <div class="row g-3">
@@ -155,14 +164,12 @@
 
                             <h2 id="titre-prochaine" class="tile-title tile-large-title">@activiteAVenir.Nom</h2>
                             <p class="description">@activiteAVenir.Description</p>
-                            <p class="fw-bold mb-4">
-                                @activiteAVenir.DateHeureDebut.ToString("dddd d MMMM yyyy 'à' HH'h'mm", Fr)
-                            </p>
+                            <p class="fw-bold mb-4">@FormatDate(activiteAVenir.DateHeureDebut)</p>
 
                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-auto">
                                 <NavLink class="btn btn-light btn-lg fw-bold rounded-pill px-4"
                                         href="@($"/register/{activiteAVenir.IdActivite}")">
-                                    S'inscrire
+                                    @Txt("S'inscrire", "Register")
                                 </NavLink>
                             </div>
                         </div>
@@ -173,13 +180,12 @@
         }
         else
         {
-            <p>Aucune activité à venir. Consultez la liste pour découvrir les prochaines activités.</p>
+            <p>@Txt("Aucune activité à venir. Consultez la liste pour découvrir les prochaines activités.", "No upcoming activities. Browse the list to discover activities.")</p>
         }
     </section>
 </div>
 
 @code {
-    private static readonly CultureInfo Fr = new("fr-CA");
 
     private const int NumberOfCarouselActivites = 5;
     private const int NumberOfNextActivites = 3;
@@ -191,6 +197,20 @@
     // Gestion du timer
     private PeriodicTimer? _timer;
     private CancellationTokenSource? _cts;
+
+    private bool IsEnglish => CultureInfo.CurrentUICulture.Name.StartsWith(
+        "en", StringComparison.OrdinalIgnoreCase);
+
+    private string Txt(string francais, string anglais) =>
+        IsEnglish ? anglais : francais;
+
+    private string FormatDate(DateTime date) => IsEnglish
+        ? date.ToString("dddd, MMMM d, yyyy 'at' h:mm tt", CultureInfo.CurrentCulture)
+        : date.ToString("dddd d MMMM yyyy 'à' HH'h'mm", CultureInfo.CurrentCulture);
+
+    private string CarouselButtonLabel(int index) => IsEnglish
+        ? $"Show activity {index + 1} of {randomActivities.Count}: {randomActivities[index].Nom}"
+        : $"Afficher l’activité {index + 1} sur {randomActivities.Count} : {randomActivities[index].Nom}";
 
     private Activite? SelectedActivity =>
         randomActivities.Count > 0 && indexSelectedActivity < randomActivities.Count 
@@ -282,14 +302,14 @@
 
     private static string ImageUrl(Activite activite) => $"/images/activite/{activite.UrlImage}";
 
-    private static string daysLabel(Activite activite)
+    private string daysLabel(Activite activite)
     {
         var days = (activite.DateHeureDebut.Date - DateTime.Today).Days;
         return days switch
         {
-            <= 0 => "Aujourd’hui",
-            1 => "Demain",
-            _ => $"Dans {days} jours"
+            <= 0 => IsEnglish ? "Today" : "Aujourd’hui",
+            1 => IsEnglish ? "Tomorrow" : "Demain",
+            _ => IsEnglish ? $"In {days} days" : $"Dans {days} jours"
         };
     }
 }
