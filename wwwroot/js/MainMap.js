@@ -1,17 +1,25 @@
 window.activityMap = {
     map: null,
+    markersLayer: null,
 
     initialize: function () {
         this.map = L.map('map').setView([46.342869, -72.585811], 13);
 
+
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap contributors'
         }).addTo(this.map);
+
+        this.markersLayer = L.layerGroup().addTo(this.map);
     },
 
     addMarkers: function (activities) {
+        
+        // Clear existing markers before adding new ones
+        this.markersLayer.clearLayers();
+
         activities.forEach(activity => {
-            const marker = L.marker([activity.latitude, activity.longitude]).addTo(this.map);
+            const marker = L.marker([activity.latitude, activity.longitude]).addTo(this.markersLayer);
             marker.bindPopup(`<b>${this.escapeHtml(activity.name)}</b><br>${this.escapeHtml(activity.address)}<br><a href="/register/${activity.id}">Lien vers les détails</a>`);
         });
     },

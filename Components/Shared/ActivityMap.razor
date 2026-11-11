@@ -6,7 +6,7 @@
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 @inject IJSRuntime JS
 
-<div class="map-container @(Activite is null ? "map-container-fullscreen" : string.Empty)">
+<div class="map-container @(Activite is null ? "map-container" : string.Empty)">
     @if (Activite is not null)
     {
         @if (coordUnique is { } c)
@@ -46,32 +46,24 @@
 
 
 @code {
-    [Parameter] public Activite? Activite { get; set; }
+    [Parameter]
+    public Activite? Activite { get; set; }          
+
+    [Parameter]
+    public List<Activite>? Activites { get; set; }   
 
     private (double Lat, double Lon)? coordUnique;
     private uint? idInitialise;
     private bool globaleInitialisee;
     private bool isLoading = true;
     private string? erreurCarte;
+    private string? signatureMarqueurs;   
 
     protected override void OnParametersSet()
     {
         coordUnique = Activite is not null && CoordonneesHelper.TryParse(Activite.Coordonnees, out var lat, out var lon)
             ? (lat, lon)
             : null;
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (Activite is not null)
-        {
-            await InitialiserUniqueAsync();
-        }
-        else if (!globaleInitialisee)
-        {
-            globaleInitialisee = true;
-            await InitialiserGlobaleAsync();
-        }
     }
 
     private async Task InitialiserUniqueAsync()
@@ -92,12 +84,48 @@
         }
     }
 
-    private async Task InitialiserGlobaleAsync()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (Activite is not null)
+        {
+            await InitialiserUniqueAsync();
+            return;
+        }
+
+        if (!globaleInitialisee)
+        {
+            globaleInitialisee = true;
+            try
+            {
+                await JS.InvokeVoidAsync("activityMap.initialize");
+            }
+            catch (Exception exception) when (exception is not JSDisconnectedException)
+            {
+                erreurCarte = "La carte n'a pas pu être initialisée.";
+                Console.Error.WriteLine(exception);
+                isLoading = false;
+                StateHasChanged();
+                return;
+            }
+        }
+
+        await MettreAJourMarqueursAsync();
+    }
+
+    private async Task MettreAJourMarqueursAsync()
+    {
+        if (Activites is null && signatureMarqueurs is not null) return;
+
         try
         {
-            await JS.InvokeVoidAsync("activityMap.initialize");
-            var activites = await ChargerActivitesAsync();
+            var activites = Activites is not null
+                ? ConvertirEnMarqueurs(Activites)
+                : await ChargerActivitesAsync();
+
+            var signature = string.Join(",", activites.Select(a => a.Id));
+            if (signature == signatureMarqueurs) return; 
+
+            signatureMarqueurs = signature;
             await JS.InvokeVoidAsync("activityMap.addMarkers", activites);
         }
         catch (Exception exception) when (exception is not JSDisconnectedException)
@@ -107,9 +135,23 @@
         }
         finally
         {
-            isLoading = false;
-            StateHasChanged();
+            if (isLoading)
+            {
+                isLoading = false;
+                StateHasChanged();
+            }
         }
+    }
+
+    private static List<MapActivity> ConvertirEnMarqueurs(IEnumerable<Activite> activites)
+    {
+        var resultat = new List<MapActivity>();
+        foreach (var a in activites)
+        {
+            if (CoordonneesHelper.TryParse(a.Coordonnees, out var lat, out var lon))
+                resultat.Add(new MapActivity(a.IdActivite, a.Nom, a.Lieu, lat, lon));
+        }
+        return resultat;
     }
 
     private async Task<List<MapActivity>> ChargerActivitesAsync()
@@ -121,13 +163,7 @@
             .OrderBy(a => a.DateHeureDebut)
             .ToListAsync();
 
-        var resultat = new List<MapActivity>();
-        foreach (var a in activites)
-        {
-            if (CoordonneesHelper.TryParse(a.Coordonnees, out var lat, out var lon))
-                resultat.Add(new MapActivity(a.IdActivite, a.Nom, a.Lieu, lat, lon));
-        }
-        return resultat;
+        return ConvertirEnMarqueurs(activites);
     }
 
     private sealed record MapActivity(uint Id, string Name, string Address, double Latitude, double Longitude);

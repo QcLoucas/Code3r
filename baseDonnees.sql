@@ -72,7 +72,6 @@ CREATE TABLE activite
     date_modification   DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
                         ON UPDATE CURRENT_TIMESTAMP(6),
     url_image           VARCHAR(100) NULL,
-    mobiliteReduite     BOOLEAN NOT NULL DEFAULT FALSE,
 
     CONSTRAINT pk_activite PRIMARY KEY (id_activite),
     CONSTRAINT fk_activite_administrateur

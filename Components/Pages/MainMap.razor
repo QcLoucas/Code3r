@@ -7,4 +7,12 @@
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 @inject IJSRuntime JS
 
-<ActivityMap />
+<ActivityFilter @bind-ResultatsFiltres="activitesFiltrees"
+                @bind-AucuneActivite="aucuneActivite" />
+
+<ActivityMap Activites="activitesFiltrees" />
+
+@code {
+    private List<Activite> activitesFiltrees = new();
+    private bool aucuneActivite;
+}
