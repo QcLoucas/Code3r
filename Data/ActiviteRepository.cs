@@ -95,7 +95,7 @@ public sealed class ActiviteRepository(
         await context.SaveChangesAsync();
     }
 
-    public async Task AnnulerAsync(uint idActivite)
+    public async Task<string> AnnulerAsync(uint idActivite)
     {
         await using var context =
             await contextFactory.CreateDbContextAsync();
@@ -111,6 +111,7 @@ public sealed class ActiviteRepository(
 
         activite.Statut = "annulee";
         await context.SaveChangesAsync();
+        return activite.Nom;
     }
 
     private async Task<string> ObtenirCoordonneesAsync(string lieu)

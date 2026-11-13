@@ -24,6 +24,8 @@ public partial class EngagementCitoyenDbContext : DbContext
 
     public virtual DbSet<JournalAudit> JournalAudits { get; set; }
 
+    public virtual DbSet<Log> Logs { get; set; }
+
     public virtual DbSet<Interet> Interets { get; set; }
 
     public virtual DbSet<PivotInteret> PivotInterets { get; set; }
@@ -258,6 +260,32 @@ public partial class EngagementCitoyenDbContext : DbContext
             entity.HasOne(d => d.IdAdministrateurNavigation).WithMany(p => p.JournalAudits)
                 .HasForeignKey(d => d.IdAdministrateur)
                 .HasConstraintName("fk_journal_audit_administrateur");
+        });
+
+        modelBuilder.Entity<Log>(entity =>
+        {
+            entity.HasKey(e => e.IdLog).HasName("PRIMARY");
+
+            entity.ToTable("logs");
+
+            entity.Property(e => e.IdLog)
+                .ValueGeneratedOnAdd()
+                .HasColumnName("id_log");
+            entity.Property(e => e.TableChange)
+                .HasColumnType("enum('Activite','Public','Interet')")
+                .HasColumnName("table_change");
+            entity.Property(e => e.AdminResponsable)
+                .HasMaxLength(50)
+                .HasColumnName("admin_responsable");
+            entity.Property(e => e.NomChangement)
+                .HasMaxLength(50)
+                .HasColumnName("nom_changement");
+            entity.Property(e => e.DateChangement)
+                .HasColumnType("datetime(6)")
+                .HasColumnName("date_changment");
+            entity.Property(e => e.NatureChangement)
+                .HasColumnType("enum('Modifier','Ajouter','Supprimer','Annuler')")
+                .HasColumnName("nature_changement");
         });
 
         modelBuilder.Entity<Interet>(entity =>

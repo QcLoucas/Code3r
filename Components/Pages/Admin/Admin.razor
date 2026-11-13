@@ -15,8 +15,11 @@
 @using System.Globalization
 @inject IJSRuntime JS
 @inject ActiviteRepository Activites
+@inject LogRepository Log
 @inject MailjetEmailService Mailjet
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
+@using Microsoft.AspNetCore.Components.Authorization
+
 
 <PageTitle>Administration des activités</PageTitle>
 
@@ -50,6 +53,9 @@
                     data-bs-target="#audienceCRUDModal">
                 Gérer les publics
             </button>
+                <a type="button" class="admin-button admin-button--quiet" href="/admin/Logs">
+                    Accéder aux logs
+                </a>
         </div>
 
     </div>
@@ -713,6 +719,9 @@
 
 private const int TaillePage = 10;
 
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationStateTask { get; set; } = default!;
+
 private string description = "";
 private string nom = "";
 private string adresse = "";
@@ -969,6 +978,8 @@ private async Task SubmitActivity()
                 .ToList()
         };
 
+            await logChange("Activite", activite.Nom, "Ajouter");
+            
         await Activites.AjouterAsync(activite, 1);
         // L’image est maintenant liée à une activité enregistrée : ne pas la supprimer
         // si la fermeture du modal échoue ensuite.
@@ -1051,6 +1062,7 @@ private async Task SendInterest()
         var interet = new Interet { NomInteret = nomInteret };
         context.Interets.Add(interet);
         await context.SaveChangesAsync();
+            await logChange("Interet", nomInteret, "Ajouter");
         interets.Add(interet);
         interestName = "";
         interestSuccess = "L’intérêt a été créé avec succès.";
@@ -1094,6 +1106,7 @@ private async Task SendPublic()
         var publicCible = new Public { NomPublic = nomPublic };
         context.Publics.Add(publicCible);
         await context.SaveChangesAsync();
+            await logChange("Public", nomPublic, "Ajouter");
         publics.Add(publicCible);
         audienceName = "";
         audienceSuccess = "Le public a été créé avec succès.";
@@ -1122,6 +1135,7 @@ private async Task modificationInteret(Interet interetToEdit)
         interet.NomInteret = interetToEdit.NomInteret;
         context.Interets.Update(interet);
         await context.SaveChangesAsync();
+            await logChange("Interet", interetToEdit.NomInteret, "Modifier");
         interestSuccess = "L’intérêt a été modifié.";
     }
     catch (Exception ex)
@@ -1145,6 +1159,7 @@ private async Task SupprimerInteret(uint idInteret)
         context.PivotInterets.RemoveRange(liens);
         context.Interets.Remove(interet);
         await context.SaveChangesAsync();
+            await logChange("Interet", interet.NomInteret, "Supprimer");
         interets.RemoveAll(i => i.IdInteret == idInteret);
         interetsSelectionnes.Remove(idInteret);
         interestSuccess = "L’intérêt a été supprimé.";
@@ -1169,6 +1184,7 @@ private async Task modificationPublic(Public publicToEdit)
         publicCible.NomPublic = publicToEdit.NomPublic;
         context.Publics.Update(publicCible);
         await context.SaveChangesAsync();
+            await logChange("Public", publicToEdit.NomPublic, "Modifier");
         audienceSuccess = "Le public a été modifié.";
     }
     catch (Exception ex)
@@ -1192,6 +1208,7 @@ private async Task SupprimerPublic(uint idPublic)
         context.PivotPublics.RemoveRange(liens);
         context.Publics.Remove(publicCible);
         await context.SaveChangesAsync();
+            await logChange("Public", publicCible.NomPublic, "Supprimer");
         publics.RemoveAll(p => p.IdPublic == idPublic);
         publicsSelectionnes.Remove(idPublic);
         audienceSuccess = "Le public a été supprimé.";
@@ -1285,9 +1302,10 @@ private async Task AnnulerActivite(uint idActivite)
 {
     try
     {
-        await Activites.AnnulerAsync(idActivite);
+        var nomActivite = await Activites.AnnulerAsync(idActivite);
         actionMessage = "L’activité a été annulée.";
         await ChargerActivites();
+            await logChange("Activite", nomActivite, "Annuler");
     }
     catch (Exception ex)
     {
@@ -1456,6 +1474,7 @@ private async Task EnregistrerModification()
             activite.PivotPublics.Add(new PivotPublic { IdPublic = idPublic });
 
         await context.SaveChangesAsync();
+            await logChange("Activite", activite.Nom, "Modifier");
 
         var imageNouvelleEnregistree = nouvelleImage;
         nouvelleImage = null;
@@ -1534,6 +1553,24 @@ public void Dispose()
 {
     addressInteropReference?.Dispose();
 }
+
+    async public Task logChange(string tableChanged, string changeName, string changeNature){
+
+            var utilisateur = (await AuthenticationStateTask).User;
+            var prenomAdmin = utilisateur.FindFirst("prenom")?.Value ?? "";
+            var nomAdmin = utilisateur.FindFirst("nom")?.Value ?? "";
+            
+            var log = new Log
+            {
+                TableChange = tableChanged,
+                AdminResponsable = $"{prenomAdmin} {nomAdmin}".Trim(),
+                NomChangement = changeName,
+                DateChangement = DateTime.Now,
+                NatureChangement = changeNature
+            };  
+
+            await Log.AjouterAsync(log);
+    }
 
 }
 

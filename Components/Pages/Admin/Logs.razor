@@ -1,0 +1,66 @@
+@page "/admin/Logs"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "administrateur")]
+@rendermode InteractiveServer
+@inject LogRepository Log
+
+<PageTitle>Logs</PageTitle>
+
+<main class="admin-page">
+    <header class="admin-header">
+        <div>
+            <p class="admin-eyebrow">Portail 3R · Administration</p>
+            <h1>Logs des administrateurs</h1>
+            <p class="admin-intro">Consultez les logs d'activité des administrateurs.</p>
+        </div>
+
+        <div class="admin-header__actions">
+            <div class="admin-tools">
+                <a type="button" class="admin-button admin-button--secondary" href="/admin">
+                    Retourner à la page d'administration
+                </a>
+            </div>
+
+        </div>
+    </header>
+
+<!--     <section class="admin-list-card" aria-label="Liste des activités">
+        <div class="admin-list-heading">
+            <div>
+                <h2>Logs</h2>
+            </div>
+            <div class="admin-total">
+                <strong>@Log.Count</strong>
+                <span>au total</span>
+            </div>
+        </div>
+
+        <div class="admin-filters">
+            <label class="admin-search">
+                <span>Rechercher</span>
+                <input class="form-control" type="search" placeholder="Nom ou lieu de l’activité"
+                       value="@rechercheLogs" @oninput="MettreAJourRecherche" />
+            </label>
+            <label class="admin-status-filter">
+                <span>Statut</span>
+                <select class="form-select" value="@filtreTable" @onchange="MettreAJourFiltreStatut">
+                    <option value="tous">Toutes les tables</option>
+                    <option value="ouverte">Ouverte</option>
+                    <option value="complete">Complète</option>
+                    <option value="terminee">Terminée</option>
+                    <option value="annulee">Annulée</option>
+                </select>
+            </label>
+            <label class="admin-status-filter">
+                <span>Statut</span>
+                <select class="form-select" value="@filtreNatureChangement" @onchange="MettreAJourFiltreStatut">
+                    <option value="tous">Tous les statuts</option>
+                    <option value="ouverte">Ouverte</option>
+                    <option value="complete">Complète</option>
+                    <option value="terminee">Terminée</option>
+                    <option value="annulee">Annulée</option>
+                </select>
+            </label>
+        </div>
+    </section> -->
+
+</main>

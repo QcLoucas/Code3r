@@ -186,3 +186,14 @@ CREATE INDEX ix_inscription_activite_statut
 
 CREATE INDEX ix_journal_audit_date_action
     ON journal_audit(date_action);
+
+
+CREATE TABLE logs
+(
+    id_log INT auto_increment PRIMARY KEY,
+    table_change ENUM('Activite', 'Public','Interet'),
+    admin_responsable VARCHAR(50),
+    nom_changement VARCHAR(50),
+    date_changment DATETIME (6),
+    nature_changement ENUM('Modifier', 'Ajouter','Supprimer','Annuler')
+);
