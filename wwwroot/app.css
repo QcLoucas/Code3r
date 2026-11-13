@@ -258,3 +258,30 @@ h1:focus {
     background: #254833;
     color: #fff;
 }
+
+/* Defilement de l'onglet Modifier activité en tant qu'Admin(Comme créeation d'activité) */
+
+#activityEditModal .modal-dialog {
+    height: calc(100% - 3.5rem);
+}
+
+#activityEditModal .modal-content {
+    display: flex;
+    flex-direction: column;
+    max-height: 100%;
+    overflow: hidden;
+}
+
+#activityEditModal form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+#activityEditModal .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
