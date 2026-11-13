@@ -1,0 +1,32 @@
+<footer class="bg-dark text-white py-5">
+    <div class="container">
+        <div class="d-flex justify-content-center gap-5">
+
+            <div>
+                <h2 class="h6 text-uppercase text-white-50 mb-3">Navigation</h2>
+                <ul class="pied-nav list-unstyled d-flex flex-column gap-2 mb-0">
+                    <li><NavLink class="link-light link-underline-opacity-0 link-underline-opacity-100-hover" href="" Match="NavLinkMatch.All">Accueil</NavLink></li>
+                    <li><NavLink class="link-light link-underline-opacity-0 link-underline-opacity-100-hover" href="activites">Activités</NavLink></li>
+                    <li><NavLink class="link-light link-underline-opacity-0 link-underline-opacity-100-hover" href="calendrier">Calendrier</NavLink></li>
+                    <li><NavLink class="link-light link-underline-opacity-0 link-underline-opacity-100-hover" href="carte">Carte</NavLink></li>
+                </ul>
+            </div>
+
+            <div>
+                <a class="d-inline-flex align-items-center gap-3 link-light link-underline-opacity-0 link-underline-opacity-100-hover"
+                   href="https://www.v3r.net" target="_blank" rel="noopener noreferrer">
+                    <img src="images/Logo-V3R-carre-2022.svg"
+                         alt="Logo de la Ville de Trois-Rivières"
+                         width="136"
+                         class="bg-white p-2 rounded" />
+                    <span>v3r.net<span class="visually-hidden"> (s'ouvre dans un nouvel onglet)</span></span>
+                </a>
+            </div>
+        </div>
+
+        <div class="border-top border-secondary mt-5 pt-3 d-flex flex-column flex-sm-row justify-content-between gap-2 small">
+            <p class="mb-0 text-white-50">© @DateTime.Now.Year Code3R. Tous droits réservés.</p>
+            <NavLink class="link-light link-underline-opacity-0 link-underline-opacity-100-hover" href="connexion-admin">Administration</NavLink>
+        </div>
+    </div>
+</footer>

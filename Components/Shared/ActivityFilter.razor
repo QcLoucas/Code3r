@@ -8,28 +8,28 @@
 @inject IJSRuntime JS
 
 <div class="body p-2 bg-white rounded-5 mb-3">
-    <input type="search" class="mb-3 mx-auto form-control p-3 my-2 rounded-4" placeholder="Rechercher une activité" @bind="searchTerm" @bind:event="oninput" @bind:after="appelBD" />
+    <input type="search" class="mb-3 mx-auto form-control p-3 my-2 rounded-4" placeholder="Rechercher une activité" aria-label="Rechercher une activité" @bind="searchTerm" @bind:event="oninput" @bind:after="appelBD" />
 
     <div class="d-flex justify-content-center gap-1">
         <!-- Début / Fin -->
         <div class="position-relative d-flex flex-column mb-2">
-            <label class="form-label mb-1">Entre le</label>
-            <input type="date" class="form-control mb-2" @bind="date1Calendrier" @bind:after="appelBD" />
+            <label for="filtre-date-debut" class="form-label mb-1">Entre le</label>
+            <input id="filtre-date-debut" type="date" class="form-control mb-2" @bind="date1Calendrier" @bind:after="appelBD" />
 
-            <label class="form-label mb-1">Et le</label>
-            <input type="date" class="form-control mb-2" @bind="date2Calendrier" @bind:after="appelBD" />
+            <label for="filtre-date-fin" class="form-label mb-1">Et le</label>
+            <input id="filtre-date-fin" type="date" class="form-control mb-2" @bind="date2Calendrier" @bind:after="appelBD" />
 
             <button class="btn btn-outline-secondary btn-sm" @onclick="ReinitialiserDates">Réinitialiser</button>
         </div>
 
         <!-- Rayon -->
         <div class="position-relative d-flex flex-column mb-2">
-            <label class="form-label mb-1">Rayon (km)</label>
-            <input type="number" class="form-control mb-2" @bind="rayonDistance" />
+            <label for="filtre-rayon" class="form-label mb-1">Rayon (km)</label>
+            <input id="filtre-rayon" type="number" class="form-control mb-2" @bind="rayonDistance" />
 
             <label for="adresse-autocomplete-filter" class="form-label">Domicile</label>
             <gmp-place-autocomplete class="bg-white" id="adresse-autocomplete-filter"
-                placeholder="Adresse de l’activité"></gmp-place-autocomplete>
+                placeholder="Votre adresse"></gmp-place-autocomplete>
 
             @if (!string.IsNullOrEmpty(erreurEmplacement))
             {
@@ -86,7 +86,8 @@
                     autocomplete="off"
                         @onchange="() => MobiliteReduite(!mobiliteReduite)" />
                 <label class="btn btn-outline-secondary" for="mobilite-reduite">
-                    <i class="bi bi-person-wheelchair text-primary fs-2"></i>
+                    <i class="bi bi-person-wheelchair text-primary fs-2" aria-hidden="true"></i>
+                    <span class="visually-hidden">Accessible aux personnes à mobilité réduite</span>
                 </label>
             </div>
         </div>
@@ -185,7 +186,7 @@
     {
         erreurEmplacement = null;
 
-        // Rayon vide ou 0 => on retire le filtre (liste complÃ¨te)
+        // Rayon vide ou 0 => on retire le filtre (liste complète)
         if (rayonDistance is null or <= 0)
         {
             await ReinitialiserEmplacement();

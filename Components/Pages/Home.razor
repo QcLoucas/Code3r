@@ -23,18 +23,19 @@
         </nav>
     </div>
 
-    <div class="row g-3 pb-2">
-        <!-- Tuile 1 : Prochaine activité -->
+    <div class="row g-3 pb-3">
+        <!-- Tuile 1 : Activité carrousel -->
         <div class="col-12 col-lg-5">
             <section class="tile tile-activity text-white" aria-labelledby="titre-prochaine">
                 @if (SelectedActivity is { } activite)
                 {
                     @if (!string.IsNullOrWhiteSpace(activite.UrlImage))
                     {
-                        <img class="tile-image opacity-50"
-                             src="@ImageUrl(activite)"
-                             alt=""
-                             onerror="this.style.display='none'" />
+                        <img @key="activite.IdActivite"
+                            class="tile-image opacity-50"
+                            src="@ImageUrl(activite)"
+                            alt=""
+                            onerror="this.style.display='none'" />
                     }
 
                     <div class="tile-content d-flex flex-column h-100 p-4 p-lg-5">
@@ -139,7 +140,6 @@
             </section>
         </div>
     </div>
-    <hr>
 
     <!-- Tuiles d'activités à venir -->
     <section class="mb-5" aria-labelledby="titre-activites-a-venir">
@@ -150,7 +150,7 @@
                 @foreach (var activiteAVenir in nextActivities)
                 {
                     <div class="col-12 col-md-6 col-xl-4">
-                        <section class="tile tile-activity text-white h-100" aria-labelledby="titre-prochaine">
+                        <section class="tile tile-activity text-white h-100" aria-labelledby="titre-avenir-@activiteAVenir.IdActivite">
 
                         @if (!string.IsNullOrWhiteSpace(activiteAVenir.UrlImage))
                         {
@@ -165,7 +165,7 @@
                                 @daysLabel(activiteAVenir)
                             </span>
 
-                            <h2 id="titre-prochaine" class="tile-title tile-large-title">@activiteAVenir.Nom</h2>
+                            <h3 id="titre-avenir-@activiteAVenir.IdActivite" class="tile-title tile-large-title">@activiteAVenir.Nom</h3>
                             <p class="description">@activiteAVenir.Description</p>
                             <p class="fw-bold mb-4">@FormatDate(activiteAVenir.DateHeureDebut)</p>
 

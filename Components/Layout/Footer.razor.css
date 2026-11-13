@@ -1,0 +1,5 @@
+/* Lien de la page active */
+.pied-nav ::deep a.active {
+    font-weight: 700;
+    text-decoration-color: currentColor !important;
+}

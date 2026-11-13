@@ -19,7 +19,6 @@
     box-shadow: 0 0.25rem 1rem rgb(11 35 65 / 0.18);
 }
 
-/* Le filet est ancré aux 4 bords du cadre : il suit son agrandissement */
 .entete-cadre::before {
     content: "";
     position: absolute;
@@ -29,7 +28,6 @@
     pointer-events: none;
 }
 
-/* ---------- Rangée marque + bouton ---------- */
 .entete-barre {
     position: relative;
     display: flex;
@@ -93,15 +91,15 @@
     width: 100%;
 }
 
-/* ---------- Bouton hamburger (PC et mobile) ---------- */
+/* Bouton mobile seulement */
 .entete-bouton {
     position: absolute;
     top: 50%;
-    right: -0.75rem;           /* déborde dans le padding du cadre */
+    right: -0.75rem;
     transform: translateY(-50%);
     display: grid;
     place-items: center;
-    width: 2.75rem;            /* cible tactile de 44 px */
+    width: 2.75rem;
     height: 2.75rem;
     padding: 0;
     border: 0;
@@ -157,6 +155,7 @@
     transform: translateY(-0.45rem) rotate(-45deg);
 }
 
+/* Navigation */
 .entete-nav {
     display: grid;
     grid-template-rows: 0fr;
@@ -175,26 +174,35 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 0.25rem;
+    gap: 0.5rem;
 }
 
 .entete-nav.ouvert .entete-nav-liste {
-    padding-top: 0.75rem;
+    padding-top: 0.9rem;
 }
 
+/* Style liens */
 .entete-nav ::deep .entete-lien {
     display: flex;
     align-items: center;
     justify-content: center;
     min-height: 2.75rem;
-    padding: 0.5rem 1.25rem;
+    padding: 0.5rem 1.5rem;
+    border: 1px solid rgb(255 255 255 / 0.45);
     border-radius: 999px;
+    background: rgb(255 255 255 / 0.14);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
     color: #fff;
+    font-family: 'Poppins', system-ui, sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
     text-decoration: none;
 }
 
 .entete-nav ::deep .entete-lien:hover {
-    background: rgb(255 255 255 / 0.12);
+    background: rgb(255 255 255 / 0.26);
+    border-color: #fff;
 }
 
 .entete-nav ::deep .entete-lien:focus-visible {
@@ -202,10 +210,13 @@
     outline-offset: 2px;
 }
 
+/* Liens quand page active */
 .entete-nav ::deep .entete-lien.active {
+    background: #fff;
+    border-color: #fff;
+    color: #1E492D;
     font-weight: 700;
-    text-decoration: underline;
-    text-underline-offset: 0.4rem;
+    box-shadow: 0 0.15rem 0.5rem rgb(11 35 65 / 0.25);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -222,8 +233,17 @@
     .entete-nav.ouvert {
         transition: grid-template-rows 0.3s ease, visibility 0s;
     }
+
+    .entete-nav ::deep .entete-lien {
+        transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .entete-nav ::deep .entete-lien:hover {
+        transform: translateY(-2px);
+    }
 }
 
+/* PC : Aucun bouton */
 @media (min-width: 48rem) {
     .entete {
         padding: 1rem 1rem 0;
@@ -233,11 +253,27 @@
         padding: 1.5rem 2rem 1.6rem;
     }
 
-    /* PC : liens en rangée centrée */
-    .entete-nav-liste {
+    .entete-bouton {
+        display: none;
+    }
+
+    .entete-nav,
+    .entete-nav.ouvert {
+        grid-template-rows: 1fr;
+        visibility: visible;
+        transition: none;
+    }
+
+    .entete-nav-liste,
+    .entete-nav.ouvert .entete-nav-liste {
         flex-direction: row;
         justify-content: center;
         flex-wrap: wrap;
-        gap: 0.5rem;
+        gap: 0.75rem;
+        padding-top: 1.1rem;
+    }
+
+    .entete-nav ::deep .entete-lien {
+        padding-inline: 1.75rem;
     }
 }

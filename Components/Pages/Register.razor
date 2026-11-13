@@ -1,7 +1,6 @@
 @page "/register/{ActivityId:int}"
 
 @rendermode InteractiveServer
-@using System.Globalization
 @using Microsoft.EntityFrameworkCore
 @using Portail3R.Data
 @using Portail3R.Data.Entities
@@ -53,7 +52,6 @@
 
             <p class="activity-description">@activity.Description</p>
 
-            <!-- Image décorative : le titre dit déjà de quoi il s'agit (alt vide voulu) -->
             @if (!string.IsNullOrWhiteSpace(activity.UrlImage))
             {
                 <img class="activity-image" src="@($"/images/activite/{activity.UrlImage}")" alt="" />
@@ -106,7 +104,7 @@
                         <div class="d-flex justify-content-between">
                             <p class="fw-bold">@PlacesRestantes places restantes</p>
                             <button type="submit" class="btn btn-success" disabled="@isSubmitting">
-                                @(isSubmitting ? "Inscription en cours..." : "Confirmer l'inscription")
+                                @(isSubmitting ? "Réservation en cours..." : "Réserver ma place")
                             </button>
                         </div>
 
@@ -132,7 +130,7 @@
             <h2 class="text-center titre w-100">Activités similaires</h2>
             @if (activitesSimilaires.Count == 0)
             {
-                <p><em>Aucune activité ne correspond à vos critères.</em></p>
+                <p><em>Aucune autre activité à venir pour le moment.</em></p>
             }
             else
             {
@@ -152,8 +150,6 @@
 </section>
 
 @code {
-    private static readonly System.Globalization.CultureInfo Fr = new("fr-CA");
-
     [Parameter]
     public int ActivityId { get; set; }
     private Activite? activity;

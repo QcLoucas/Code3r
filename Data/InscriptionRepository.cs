@@ -51,59 +51,59 @@ public class InscriptionRepository
     }
 
     // Inscrit un citoyen a une activité
-    public async Task<string> InscrireAsync(
-        uint idCitoyen,
-        uint idActivite)
-    {
-        await using var context =
-            await _contextFactory.CreateDbContextAsync();
+    // public async Task<string> InscrireAsync(
+    //     uint idCitoyen,
+    //     uint idActivite)
+    // {
+    //     await using var context =
+    //         await _contextFactory.CreateDbContextAsync();
 
-        // Vérifie si une inscription existe déjà.
-        var inscription = await context.Inscriptions
-            .FirstOrDefaultAsync(i =>
-                i.IdCitoyen == idCitoyen &&
-                i.IdActivite == idActivite);
+    //     // Vérifie si une inscription existe déjà.
+    //     var inscription = await context.Inscriptions
+    //         .FirstOrDefaultAsync(i =>
+    //             i.IdCitoyen == idCitoyen &&
+    //             i.IdActivite == idActivite);
 
-        // Le citoyen ne s'est jamais inscrit à cette activité.
-        if (inscription is null)
-        {
-            var nouvelleInscription = new Inscription
-            {
-                IdCitoyen = idCitoyen,
-                IdActivite = idActivite,
-                TokenDesinscription = CreateUnsubscribeToken(),
-                Statut = "confirmee",
-                DateInscription = DateTime.Now
-            };
+    //     // Le citoyen ne s'est jamais inscrit à cette activité.
+    //     if (inscription is null)
+    //     {
+    //         var nouvelleInscription = new Inscription
+    //         {
+    //             IdCitoyen = idCitoyen,
+    //             IdActivite = idActivite,
+    //             TokenDesinscription = CreateUnsubscribeToken(),
+    //             Statut = "confirmee",
+    //             DateInscription = DateTime.Now
+    //         };
 
-            context.Inscriptions.Add(nouvelleInscription);
+    //         context.Inscriptions.Add(nouvelleInscription);
 
-            await context.SaveChangesAsync();
+    //         await context.SaveChangesAsync();
 
-            return "Vous etes maintenant inscrit à cette activité!";
-        }
+    //         return "Vous etes maintenant inscrit à cette activité!";
+    //     }
 
-        // Le citoyen est déjà inscrit à cette activité.
-        if (inscription.Statut == "confirmee")
-        {
-            return "Vous etes deja inscrit à cette activité!";
-        }
+    //     // Le citoyen est déjà inscrit à cette activité.
+    //     if (inscription.Statut == "confirmee")
+    //     {
+    //         return "Vous etes deja inscrit à cette activité!";
+    //     }
 
-        // Le citoyen s'était désinscrit.
-        // On réactive son ancienne inscription.
-        if (inscription.Statut == "annulee")
-        {
-            inscription.Statut = "confirmee";
-            inscription.DateAnnulation = null;
-            inscription.DateInscription = DateTime.Now;
+    //     // Le citoyen s'était désinscrit.
+    //     // On réactive son ancienne inscription.
+    //     if (inscription.Statut == "annulee")
+    //     {
+    //         inscription.Statut = "confirmee";
+    //         inscription.DateAnnulation = null;
+    //         inscription.DateInscription = DateTime.Now;
 
-            await context.SaveChangesAsync();
+    //         await context.SaveChangesAsync();
 
-            return "Vous etes maintenant reinscrit à cette activité!";
-        }
+    //         return "Vous etes maintenant reinscrit à cette activité!";
+    //     }
 
-        return "Erreur!";
-    }
+    //     return "Erreur!";
+    // }
 
     public async Task<RegistrationResult> InscrireCitoyenAsync(
         uint idActivite,
@@ -200,40 +200,40 @@ public class InscriptionRepository
     }
 
     // Désinscrit un citoyen d'une activité.
-    public async Task<string> DesinscrireAsync(
-        uint idCitoyen,
-        uint idActivite)
-    {
-        await using var context =
-            await _contextFactory.CreateDbContextAsync();
+    // public async Task<string> DesinscrireAsync(
+    //     uint idCitoyen,
+    //     uint idActivite)
+    // {
+    //     await using var context =
+    //         await _contextFactory.CreateDbContextAsync();
 
-        // Recherche l'inscription.
-        var inscription = await context.Inscriptions
-            .FirstOrDefaultAsync(i =>
-                i.IdCitoyen == idCitoyen &&
-                i.IdActivite == idActivite);
+    //     // Recherche l'inscription.
+    //     var inscription = await context.Inscriptions
+    //         .FirstOrDefaultAsync(i =>
+    //             i.IdCitoyen == idCitoyen &&
+    //             i.IdActivite == idActivite);
 
-        // Aucune inscription n'existe.
-        if (inscription is null)
-        {
-            return "Introuvable!";
-        }
+    //     // Aucune inscription n'existe.
+    //     if (inscription is null)
+    //     {
+    //         return "Introuvable!";
+    //     }
 
-        // L'inscription est déjà annulée.
-        if (inscription.Statut == "annulee")
-        {
-            return "L'Activité est deja annulé!";
-        }
+    //     // L'inscription est déjà annulée.
+    //     if (inscription.Statut == "annulee")
+    //     {
+    //         return "L'Activité est deja annulé!";
+    //     }
 
-        // L'inscription existe et est confirmée.
-        // On l'annule sans supprimer la ligne. (Voir ligne 16-17)
-        inscription.Statut = "annulee";
-        inscription.DateAnnulation = DateTime.Now;
+    //     // L'inscription existe et est confirmée.
+    //     // On l'annule sans supprimer la ligne. (Voir ligne 16-17)
+    //     inscription.Statut = "annulee";
+    //     inscription.DateAnnulation = DateTime.Now;
 
-        await context.SaveChangesAsync();
+    //     await context.SaveChangesAsync();
 
-        return "Vous etes desinscrit de cette activité!";
-    }
+    //     return "Vous etes desinscrit de cette activité!";
+    // }
 
     public async Task<string> DesinscrireAsync(string tokenDesinscription)
     {
