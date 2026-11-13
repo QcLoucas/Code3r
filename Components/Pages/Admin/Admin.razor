@@ -396,7 +396,7 @@
 
 
                         <div class="admin-form-field admin-form-field--wide">
-                            <label for="adresse" class="form-label">Adresse complète</label>
+                            <label for="adresse" class="form-label">Adresse complète (laisser vide si pas d'adresse)</label>
                             <gmp-place-autocomplete id="adresse-autocomplete-admin"
                                                     placeholder="Adresse de l’activité"></gmp-place-autocomplete>
                         </div>
@@ -434,7 +434,7 @@
 
                         <div class="admin-form-field admin-form-field--wide">
                             <label for="Image" class="form-label">Image de l’activité</label>
-                            <InputFile id="Image" class="form-control" OnChange="HandleImageUpload" accept=".png" />
+                            <InputFile id="Image" class="form-control" OnChange="HandleImageUpload" accept=".png, .jpg, .jpeg" />
                             @if (selectedImage is not null)
                             {
                                 <small class="admin-help">Fichier sélectionné : @selectedImage.Name</small>
@@ -442,7 +442,7 @@
                         </div>
                             <div class="admin-form-field admin-form-field--wide form-control">
                             <input id="mobiliteReduite" type="checkbox" class="form-check-input" min="1"
-                                   placeholder="Ex. 25" @bind="mobiliteReduite" required />
+                                   placeholder="Ex. 25" @bind="mobiliteReduite" />
                                    <label for="mobiliteReduite" class="form-check-label">Mobilité réduite</label>
                         </div>
                     </div>
@@ -583,9 +583,9 @@
                                           required></textarea>
                             </div>
                             <div class="admin-form-field admin-form-field--wide">
-                                <label for="editImage" class="form-label">Remplacer l’image (PNG, maximum 5 Mo)</label>
+                                <label for="editImage" class="form-label">Remplacer l’image (PNG, JPG, JPEG, maximum 5 Mo)</label>
                                 <InputFile id="editImage" class="form-control" OnChange="HandleEditImageUpload"
-                                           accept=".png" />
+                                           accept=".png,.jpg,.jpeg" />
                                 @if (editImage is not null)
                                 {
                                     <small class="admin-help">Nouvelle image : @editImage.Name</small>
@@ -800,12 +800,6 @@
         actionMessage = null;
         imageUrl = null;
 
-        if (string.IsNullOrWhiteSpace(adresse))
-        {
-            dbError = "Veuillez entrer une adresse complète.";
-            isSubmitting = false;
-            return;
-        }
 
         var today = DateOnly.FromDateTime(DateTime.Today);
         if (!dateActivite.HasValue || dateActivite.Value < today)
@@ -825,13 +819,6 @@
         if (!heureDebut.HasValue || !heureFin.HasValue || nombreParticipants is null || nombreParticipants < 1)
         {
             dbError = "Veuillez remplir tous les champs obligatoires.";
-            isSubmitting = false;
-            return;
-        }
-
-        if (selectedImage is null)
-        {
-            dbError = "Veuillez sélectionner une image PNG pour l’activité.";
             isSubmitting = false;
             return;
         }
@@ -1144,11 +1131,15 @@
 
     private async Task<string> SaveImageAsync(IBrowserFile file)
     {
+        if (file is null)
+            return "Logo-V3R-carre-2022.svg";
+
         const long maxFileSize = 5 * 1024 * 1024;
         var extension = Path.GetExtension(file.Name);
-        if (!string.Equals(extension, ".png", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Le fichier doit être une image PNG.");
-
+        if (string.Equals(extension, ".png", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(extension, ".jpg", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(extension, ".jpeg", StringComparison.OrdinalIgnoreCase))
+        {
         var filename = Guid.NewGuid().ToString("N") + extension;
         var directory = Path.Combine("wwwroot", "images", "activite");
         var filePath = Path.Combine(directory, filename);
@@ -1158,6 +1149,9 @@
         await using var fileStream = new FileStream(filePath, FileMode.CreateNew);
         await image.CopyToAsync(fileStream);
         return filename;
+        }
+
+        return "Logo-V3R-carre-2022.svg";
     }
 
     private async Task ChargerActivites()

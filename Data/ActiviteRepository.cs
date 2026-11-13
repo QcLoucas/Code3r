@@ -120,8 +120,7 @@ public sealed class ActiviteRepository(
 
         if (string.IsNullOrWhiteSpace(coordinates))
         {
-            throw new InvalidOperationException(
-                $"Impossible de trouver les coordonnées GPS pour l’adresse : {lieu}");
+            return string.Empty;
         }
 
         return coordinates.Trim('[', ']', ' ');
@@ -131,9 +130,6 @@ public sealed class ActiviteRepository(
     {
         if (string.IsNullOrWhiteSpace(activite.Nom))
             throw new InvalidOperationException("Le nom est obligatoire.");
-
-        if (string.IsNullOrWhiteSpace(activite.Lieu))
-            throw new InvalidOperationException("Le lieu est obligatoire.");
 
         if (activite.NombrePlaces == 0)
             throw new InvalidOperationException(

@@ -22,7 +22,7 @@ public sealed class AdressesToCoordsService
 	{
 		if (string.IsNullOrWhiteSpace(address))
 		{
-			throw new ArgumentException("L'adresse est obligatoire.", nameof(address));
+			return null;
 		}
 
 		var query = new Dictionary<string, string>

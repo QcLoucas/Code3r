@@ -119,10 +119,13 @@
                 }
             </div>
 
-            <!-- Carte spécifique pour cette activité -->
+            @if (activity.Lieu is not null)
+            {    
             <div class="activity-map">
                 <ActivityMap Activite="activity" />
             </div>
+            }
+            <!-- Carte spécifique pour cette activité -->
         </div>
         
         <!-- Activités similaires -->
