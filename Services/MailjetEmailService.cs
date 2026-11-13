@@ -63,7 +63,8 @@ public sealed class MailjetEmailService(IOptions<MailjetOptions> options)
         var date = registration.ActivityStart.ToString("dddd d MMMM yyyy", culture);
         var heure = $"{registration.ActivityStart:HH\\:mm} à {registration.ActivityEnd:HH\\:mm}";
         var description = registration.ActivityDescription ?? "Aucune description";
-        var unsubscribeUrl = $"http://localhost:5052/unsubscribe/{registration.InscriptionToken}";
+        var unsubscribeUrl =
+            $"{options.PublicBaseUrl.TrimEnd('/')}/unsubscribe/{Uri.EscapeDataString(registration.InscriptionToken)}";
         var mapsUrl = $"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(registration.ActivityLocation)}";
         var calendarUrl =
             $"{options.PublicBaseUrl.TrimEnd('/')}/calendrier/{Uri.EscapeDataString(registration.InscriptionToken)}.ics";

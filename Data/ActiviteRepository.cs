@@ -40,7 +40,6 @@ public sealed class ActiviteRepository(
             await ObtenirCoordonneesAsync(activite.Lieu);
 
         activite.IdAdministrateur = idAdministrateur;
-        activite.Statut = "ouverte";
 
         context.Activites.Add(activite);
         await context.SaveChangesAsync();

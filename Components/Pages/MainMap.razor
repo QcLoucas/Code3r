@@ -1,11 +1,7 @@
 @page "/carte"
 
 @rendermode InteractiveServer
-@using System.Globalization
-@using Microsoft.EntityFrameworkCore
 @using Portail3R.Data.Entities
-@inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
-@inject IJSRuntime JS
 
 <ActivityFilter @bind-ResultatsFiltres="activitesFiltrees"
                 @bind-AucuneActivite="aucuneActivite" />

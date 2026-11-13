@@ -45,7 +45,6 @@ builder.Services.AddAuthorization();
 builder.Services.AddCascadingAuthenticationState();
 
 // Services de l’application
-builder.Services.AddSingleton<ActivityService>();
 builder.Services.AddScoped<ActiviteRepository>();
 builder.Services.AddScoped<AdministrateurRepository>();
 builder.Services.AddScoped<InscriptionRepository>();
