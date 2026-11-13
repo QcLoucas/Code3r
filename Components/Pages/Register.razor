@@ -129,7 +129,7 @@
         </div>
         
         <!-- Activités similaires -->
-        <div class="d-flex align-items-stretch justify-content-center flex-wrap gap-3 mt-5">
+        <div class="body d-flex align-items-stretch justify-content-center flex-wrap gap-3 mt-5">
             <h2 class="text-center titre w-100">Activités similaires</h2>
             @if (activitesSimilaires.Count == 0)
             {
@@ -160,7 +160,6 @@
     private string? message;
     private string messageCssClass = "alert-success";
     private bool isSubmitting;
-
 
     private List<(Activite Activite, double Score)> activitesSimilaires = new();
 

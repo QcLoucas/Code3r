@@ -9,6 +9,7 @@ using Portail3R.Components;
 using Portail3R.Data;
 using Portail3R.Services;
 using Microsoft.AspNetCore.Identity;
+using MudBlazor.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -59,6 +60,9 @@ builder.Services.AddHttpClient<AdressesToCoordsService>(client =>
     client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");
     client.DefaultRequestHeaders.UserAgent.ParseAdd("Portail3R/1.0");
 });
+
+// MudBlazor
+builder.Services.AddMudServices();
 
 // Base de données
 var connectionString =

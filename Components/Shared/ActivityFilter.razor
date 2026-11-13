@@ -7,7 +7,7 @@
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 @inject IJSRuntime JS
 
-<div class="body p-2 bg-white rounded-5 mb-3">
+<div class="body rounded-5 mb-3">
     <input type="search" class="mb-3 mx-auto form-control p-3 my-2 rounded-4" placeholder="Rechercher une activité" aria-label="Rechercher une activité" @bind="searchTerm" @bind:event="oninput" @bind:after="appelBD" />
 
     <div class="d-flex justify-content-center gap-1">
