@@ -2,63 +2,52 @@
 
 <PageTitle>Connexion administrateur</PageTitle>
 
-<div class="container my-5 vh-100">
-    <div class="row justify-content-center">
-        <div class="col-md-6 col-lg-4">
-            <div class="card shadow">                
-                <div class="card-body p-4">
-                    <h1 class="text-center titre mb-0">Administration</h1>
-                    <h2 class="h4 text-center mb-4">Connexion</h2>
+<main class="admin-login-page">
+    <section class="admin-login-card" aria-labelledby="titreConnexion">
+        <header class="admin-login-header">
+            <p class="admin-login-eyebrow">Portail 3R · Administration</p>
+            <h1 id="titreConnexion">Connexion</h1>
+            <p>Connectez-vous pour gérer les activités du portail.</p>
+        </header>
 
-                    @if (Erreur == "1")
-                    {
-                        <div class="alert alert-danger" role="alert">
-                            Courriel ou mot de passe incorrect.
-                        </div>
-                    }
-
-                    <form method="post" action="/auth/connexion">
-                        <AntiforgeryToken />
-
-                        <div class="mb-3">
-                            <label for="courriel" class="form-label">
-                                Courriel
-                            </label>
-
-                            <input id="courriel"
-                                   name="courriel"
-                                   type="email"
-                                   class="form-control"
-                                   placeholder="Entrez votre courriel"
-                                   autocomplete="username"
-                                   required />
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="motDePasse" class="form-label">
-                                Mot de passe
-                            </label>
-
-                            <input id="motDePasse"
-                                   name="motDePasse"
-                                   type="password"
-                                   class="form-control"
-                                   placeholder="Entrez votre mot de passe"
-                                   autocomplete="current-password"
-                                   required />
-                        </div>
-
-                        <div class="d-grid">
-                            <button type="submit" class="btn btn-primary">
-                                Se connecter
-                            </button>
-                        </div>
-                    </form>
-                </div>
+        @if (Erreur == "1")
+        {
+            <div class="admin-notice admin-notice--error" role="alert">
+                Courriel ou mot de passe incorrect.
             </div>
-        </div>
-    </div>
-</div>
+        }
+
+        <form method="post" action="/auth/connexion">
+            <AntiforgeryToken />
+
+            <div class="admin-login-field">
+                <label for="courriel" class="form-label">Courriel</label>
+                <input id="courriel"
+                       name="courriel"
+                       type="email"
+                       class="form-control"
+                       placeholder="Entrez votre courriel"
+                       autocomplete="username"
+                       required />
+            </div>
+
+            <div class="admin-login-field">
+                <label for="motDePasse" class="form-label">Mot de passe</label>
+                <input id="motDePasse"
+                       name="motDePasse"
+                       type="password"
+                       class="form-control"
+                       placeholder="Entrez votre mot de passe"
+                       autocomplete="current-password"
+                       required />
+            </div>
+
+            <button type="submit" class="admin-button admin-button--primary admin-login-submit">
+                Se connecter
+            </button>
+        </form>
+    </section>
+</main>
 
 @code {
     [SupplyParameterFromQuery(Name = "erreur")]

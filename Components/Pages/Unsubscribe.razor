@@ -5,10 +5,20 @@
 
 <PageTitle>Désinscription</PageTitle>
 
-<section class="container py-5 text-center">
-    <h1>Désinscription</h1>
-    <p class="mt-4">@message</p>
-</section>
+<main class="portal-status-page">
+    <section class="portal-status-card" aria-labelledby="titreDesinscription">
+        <header class="portal-status-header">
+            <p class="portal-status-eyebrow">Portail 3R</p>
+            <h1 id="titreDesinscription">Désinscription</h1>
+        </header>
+
+        <p class="portal-status-message" role="status" aria-live="polite">
+            @message
+        </p>
+
+        <a href="/" class="portal-status-link">Retourner au portail</a>
+    </section>
+</main>
 
 @code {
     [Parameter]
