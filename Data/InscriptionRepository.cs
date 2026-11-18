@@ -81,7 +81,8 @@ public class InscriptionRepository
 
         var resultat = await ExecuterAvecVerrouAsync(idActivite, async (context, activite) =>
         {
-            if (activite.Statut != "ouverte" || activite.DateHeureDebut.Date < DateTime.Today)
+            if (activite.Statut != "ouverte" ||
+                StatutInscription.InscriptionsFermees(activite.DateHeureDebut))
             {
                 throw new InvalidOperationException("Les inscriptions à cette activité sont fermées.");
             }

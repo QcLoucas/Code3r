@@ -231,13 +231,15 @@
     protected override async Task OnInitializedAsync()
     {
         await using var context = await DbFactory.CreateDbContextAsync();
-        var now = DateTime.Now;
-        
-        // Récupérer toutes les activités ouvertes
+
+        // Calcul de la fermeture 24h avant l'activité
+        var limiteInscription = DateTime.Now + StatutInscription.DelaiFermeture;
+
+        // Récupérer toutes les activités ouvertes (exclure ceux qui sont dans moins de 24h)
         var upcomingActivities = await context.Activites
             .AsNoTracking()
             .Include(a => a.Inscriptions)
-            .Where(a => a.Statut == "ouverte" && a.DateHeureDebut >= now)
+            .Where(a => a.Statut == "ouverte" && a.DateHeureDebut > limiteInscription)
             .OrderBy(a => a.DateHeureDebut)
             .ToListAsync();
 

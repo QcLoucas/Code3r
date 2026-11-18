@@ -76,9 +76,11 @@
 
             <!-- Le formulaire est disponible uniquement si l'activité accepte encore les inscriptions. -->
             <div class="activity-form">
-                @if (activity.DateHeureDebut.Date < DateTime.Today)
+                @if (StatutInscription.InscriptionsFermees(activity.DateHeureDebut))
                 {
-                    <p class="text-center fw-bold">Période d'inscription terminée.</p>
+                    <p class="text-center fw-bold" role="status">
+                        Période d'inscription terminée. Les inscriptions ferment 24 heures avant le début de l'activité.
+                    </p>
                 }
                 else
                 {
@@ -90,6 +92,11 @@
                         </p>
                     }
                     
+                    <p class="small mb-2">
+                        Inscriptions ouvertes jusqu'au
+                        @(StatutInscription.DateFermeture(activity.DateHeureDebut).ToString("dddd d MMMM yyyy 'à' HH'h'mm")).
+                    </p>
+
                     <EditForm Model="model" FormName="registration-form" OnValidSubmit="SubmitAsync">
                         <DataAnnotationsValidator />
 
@@ -303,6 +310,14 @@
     {
         if (isSubmitting)
         {
+            return;
+        }
+
+        if (activity is not null &&
+            StatutInscription.InscriptionsFermees(activity.DateHeureDebut))
+        {
+            // La page est restée ouverte pendant que l'heure limite passait.
+            // Ce rendu cache le formulaire et affiche le message de fermeture.
             return;
         }
 

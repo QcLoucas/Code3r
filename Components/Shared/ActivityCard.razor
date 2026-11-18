@@ -59,7 +59,7 @@
     [Parameter] public double? Score { get; set; }
 
     private int PlacesRestantes => Math.Max(0, (int)Activite.NombrePlaces - (Activite.Inscriptions?.Count ?? 0));
-    private bool EstTerminee => Activite.DateHeureDebut.Date < DateTime.Today;
+    private bool EstTerminee => StatutInscription.InscriptionsFermees(Activite.DateHeureDebut);
     private bool EstComplete => PlacesRestantes <= 0;
     private int Jours => (Activite.DateHeureDebut.Date - DateTime.Today).Days;
     private string LibelleJours => Jours switch

@@ -11,4 +11,13 @@ public static class StatutInscription
 
     // Délai pour cliquer sur le lien reçu par courriel.
     public static readonly TimeSpan DelaiConfirmation = TimeSpan.FromMinutes(15);
+
+    // Les inscriptions ferment 24 heures avant le début de l'activité.
+    public static readonly TimeSpan DelaiFermeture = TimeSpan.FromHours(24);
+
+    public static DateTime DateFermeture(DateTime debutActivite) =>
+        debutActivite - DelaiFermeture;
+
+    public static bool InscriptionsFermees(DateTime debutActivite) =>
+        DateTime.Now >= DateFermeture(debutActivite);
 }
