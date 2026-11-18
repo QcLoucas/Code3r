@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Portail3R.Data.Entities;
+using Portail3R.Services;
 using System.Security.Cryptography;
 
 namespace Portail3R.Data;
@@ -13,7 +14,11 @@ public sealed record RegistrationResult(
     DateTime ActivityStart,
     DateTime ActivityEnd,
     string ActivityLocation,
-    string Message);
+    string Message)
+{
+    public string Statut { get; init; } = StatutInscription.Confirmee;
+    public DateTime? DateExpiration { get; init; }
+}
 
 public sealed record CalendarEventResult(
     string ActivityName,
@@ -25,18 +30,33 @@ public sealed record CalendarEventResult(
 
 public class InscriptionRepository
 {
+    private const string MessageDelaiDepasse =
+        "Le délai de 15 minutes est dépassé : votre place a été libérée. Vous pouvez refaire l'inscription.";
+
     private readonly IDbContextFactory<EngagementCitoyenDbContext> _contextFactory;
+    private readonly MailjetEmailService _courriels;
+    private readonly PlacesNotifier _notifier;
+    private readonly ILogger<InscriptionRepository> _logger;
 
     public InscriptionRepository(
-        IDbContextFactory<EngagementCitoyenDbContext> contextFactory)
+        IDbContextFactory<EngagementCitoyenDbContext> contextFactory,
+        MailjetEmailService courriels,
+        PlacesNotifier notifier,
+        ILogger<InscriptionRepository> logger)
     {
         _contextFactory = contextFactory;
+        _courriels = courriels;
+        _notifier = notifier;
+        _logger = logger;
     }
 
-    // Garder l'inscription à une activité meme si la personne se desinscrit
-    // Seulement changer le status pour eviter 23423543534 ID d'inscription.
+    // Ce qu'une opération a produit : le message à afficher et les courriels à envoyer.
+    private sealed record Operation(
+        string Message,
+        List<RegistrationResult> Promus,
+        RegistrationResult? Confirme = null,
+        RegistrationResult? EnFile = null);
 
-    // Recherche un citoyen et une activité
     public async Task<Inscription?> ObtenirInscriptionAsync(
         uint idCitoyen,
         uint idActivite)
@@ -50,79 +70,21 @@ public class InscriptionRepository
                 i.IdActivite == idActivite);
     }
 
-    // Inscrit un citoyen a une activité
-    // public async Task<string> InscrireAsync(
-    //     uint idCitoyen,
-    //     uint idActivite)
-    // {
-    //     await using var context =
-    //         await _contextFactory.CreateDbContextAsync();
-
-    //     // Vérifie si une inscription existe déjà.
-    //     var inscription = await context.Inscriptions
-    //         .FirstOrDefaultAsync(i =>
-    //             i.IdCitoyen == idCitoyen &&
-    //             i.IdActivite == idActivite);
-
-    //     // Le citoyen ne s'est jamais inscrit à cette activité.
-    //     if (inscription is null)
-    //     {
-    //         var nouvelleInscription = new Inscription
-    //         {
-    //             IdCitoyen = idCitoyen,
-    //             IdActivite = idActivite,
-    //             TokenDesinscription = CreateUnsubscribeToken(),
-    //             Statut = "confirmee",
-    //             DateInscription = DateTime.Now
-    //         };
-
-    //         context.Inscriptions.Add(nouvelleInscription);
-
-    //         await context.SaveChangesAsync();
-
-    //         return "Vous etes maintenant inscrit à cette activité!";
-    //     }
-
-    //     // Le citoyen est déjà inscrit à cette activité.
-    //     if (inscription.Statut == "confirmee")
-    //     {
-    //         return "Vous etes deja inscrit à cette activité!";
-    //     }
-
-    //     // Le citoyen s'était désinscrit.
-    //     // On réactive son ancienne inscription.
-    //     if (inscription.Statut == "annulee")
-    //     {
-    //         inscription.Statut = "confirmee";
-    //         inscription.DateAnnulation = null;
-    //         inscription.DateInscription = DateTime.Now;
-
-    //         await context.SaveChangesAsync();
-
-    //         return "Vous etes maintenant reinscrit à cette activité!";
-    //     }
-
-    //     return "Erreur!";
-    // }
-
+    // Formulaire rempli : réserve une place 15 minutes, ou place la personne en file.
     public async Task<RegistrationResult> InscrireCitoyenAsync(
         uint idActivite,
         string prenom,
         string nom,
         string courriel)
     {
-        await using var context = await _contextFactory.CreateDbContextAsync();
-        var executionStrategy = context.Database.CreateExecutionStrategy();
+        courriel = courriel.Trim().ToLowerInvariant();
 
-        return await executionStrategy.ExecuteAsync(async () =>
+        var resultat = await ExecuterAvecVerrouAsync(idActivite, async (context, activite) =>
         {
-            await using var transaction = await context.Database.BeginTransactionAsync();
-
-            courriel = courriel.Trim().ToLowerInvariant();
-
-            var activite = await context.Activites
-                .FirstOrDefaultAsync(a => a.IdActivite == idActivite)
-                ?? throw new InvalidOperationException("L'activité demandée est introuvable.");
+            if (activite.Statut != "ouverte" || activite.DateHeureDebut.Date < DateTime.Today)
+            {
+                throw new InvalidOperationException("Les inscriptions à cette activité sont fermées.");
+            }
 
             var citoyen = await context.Citoyens
                 .FirstOrDefaultAsync(c => c.Courriel == courriel);
@@ -145,119 +107,215 @@ public class InscriptionRepository
                     i.IdCitoyen == citoyen.IdCitoyen &&
                     i.IdActivite == idActivite);
 
-            if (inscription is not null && inscription.Statut == "confirmee")
+            // Une inscription active existe déjà : on ne change rien.
+            if (inscription is not null &&
+                inscription.Statut != StatutInscription.Annulee &&
+                inscription.Statut != StatutInscription.Expiree)
             {
-                await transaction.CommitAsync();
+                var dejaActif = inscription.Statut switch
+                {
+                    StatutInscription.Confirmee => "Vous êtes déjà inscrit à cette activité!",
+                    StatutInscription.FileAttente => "Vous êtes déjà sur la liste d'attente de cette activité.",
+                    _ => "Une demande est déjà en cours pour ce courriel. Le lien de confirmation vous a été renvoyé."
+                };
 
-                return new RegistrationResult(
-                    false,
-                    inscription.TokenDesinscription,
-                    citoyen.Courriel,
-                    activite.Nom,
-                    activite.Description,
-                    activite.DateHeureDebut,
-                    activite.DateHeureFin,
-                    activite.Lieu,
-                    "Vous êtes déjà inscrit à cette activité!");
+                return CreerResultat(false, inscription, citoyen, activite, dejaActif);
             }
 
-            var message = "Vous êtes maintenant inscrit à cette activité!";
+            // Le verrou garantit que personne d'autre ne compte en même temps.
+            var placesPrises = await CompterPlacesPrisesAsync(context, idActivite);
+            var placeDisponible = placesPrises < (int)activite.NombrePlaces;
+            var maintenant = DateTime.Now;
 
-            if (inscription is not null && inscription.Statut == "annulee")
-            {
-                inscription.Statut = "confirmee";
-                inscription.DateAnnulation = null;
-                inscription.DateInscription = DateTime.Now;
-                message = "Vous êtes maintenant réinscrit à cette activité!";
-            }
-            else
+            if (inscription is null)
             {
                 inscription = new Inscription
                 {
                     IdCitoyen = citoyen.IdCitoyen,
                     IdActivite = idActivite,
-                    TokenDesinscription = CreateUnsubscribeToken(),
-                    Statut = "confirmee",
-                    DateInscription = DateTime.Now
+                    TokenDesinscription = CreateUnsubscribeToken()
                 };
                 context.Inscriptions.Add(inscription);
             }
 
-            await context.SaveChangesAsync();
-            await transaction.CommitAsync();
+            inscription.Statut = placeDisponible
+                ? StatutInscription.EnAttente
+                : StatutInscription.FileNonConfirmee;
+            inscription.DateInscription = maintenant;
+            inscription.DateExpiration = maintenant + StatutInscription.DelaiConfirmation;
+            inscription.DateAnnulation = null;
 
-            return new RegistrationResult(
-                true,
-                inscription.TokenDesinscription,
-                citoyen.Courriel,
-                activite.Nom,
-                activite.Description,
-                activite.DateHeureDebut,
-                activite.DateHeureFin,
-                activite.Lieu,
-                message);
+            var message = placeDisponible
+                ? $"Votre place est réservée jusqu'à {inscription.DateExpiration:HH'h'mm}. " +
+                  "Cliquez sur le lien reçu par courriel pour la confirmer, sinon elle sera libérée."
+                : "L'activité est complète. Cliquez sur le lien reçu par courriel dans les 15 minutes " +
+                  "pour entrer dans la liste d'attente.";
+
+            return CreerResultat(true, inscription, citoyen, activite, message);
         });
+
+        _notifier.Notifier(idActivite);
+        return resultat;
     }
 
-    // Désinscrit un citoyen d'une activité.
-    // public async Task<string> DesinscrireAsync(
-    //     uint idCitoyen,
-    //     uint idActivite)
-    // {
-    //     await using var context =
-    //         await _contextFactory.CreateDbContextAsync();
+    // Clic sur le lien de confirmation reçu par courriel.
+    public async Task<string> ConfirmerAsync(string token)
+    {
+        var idActivite = await TrouverActiviteAsync(token);
+        if (idActivite is null)
+        {
+            return "Ce lien de confirmation est invalide.";
+        }
 
-    //     // Recherche l'inscription.
-    //     var inscription = await context.Inscriptions
-    //         .FirstOrDefaultAsync(i =>
-    //             i.IdCitoyen == idCitoyen &&
-    //             i.IdActivite == idActivite);
+        var operation = await ExecuterAvecVerrouAsync(idActivite.Value, async (context, activite) =>
+        {
+            var inscription = await context.Inscriptions
+                .Include(i => i.IdCitoyenNavigation)
+                .FirstAsync(i => i.TokenDesinscription == token);
+            var citoyen = inscription.IdCitoyenNavigation;
+            var maintenant = DateTime.Now;
 
-    //     // Aucune inscription n'existe.
-    //     if (inscription is null)
-    //     {
-    //         return "Introuvable!";
-    //     }
+            switch (inscription.Statut)
+            {
+                case StatutInscription.Confirmee:
+                    return new Operation("Votre inscription est déjà confirmée.", []);
+                case StatutInscription.FileAttente:
+                    return new Operation("Vous êtes déjà sur la liste d'attente.", []);
+                case StatutInscription.Annulee:
+                    return new Operation("Cette inscription a été annulée.", []);
+                case StatutInscription.Expiree:
+                    return new Operation(MessageDelaiDepasse, []);
+            }
 
-    //     // L'inscription est déjà annulée.
-    //     if (inscription.Statut == "annulee")
-    //     {
-    //         return "L'Activité est deja annulé!";
-    //     }
+            // Ici, le statut est EnAttente ou FileNonConfirmee.
+            if (inscription.DateExpiration < maintenant)
+            {
+                inscription.Statut = StatutInscription.Expiree;
+                inscription.DateAnnulation = maintenant;
 
-    //     // L'inscription existe et est confirmée.
-    //     // On l'annule sans supprimer la ligne. (Voir ligne 16-17)
-    //     inscription.Statut = "annulee";
-    //     inscription.DateAnnulation = DateTime.Now;
+                return new Operation(
+                    MessageDelaiDepasse,
+                    await PromouvoirAsync(context, activite));
+            }
 
-    //     await context.SaveChangesAsync();
+            if (inscription.Statut == StatutInscription.EnAttente)
+            {
+                inscription.Statut = StatutInscription.Confirmee;
 
-    //     return "Vous etes desinscrit de cette activité!";
-    // }
+                return new Operation(
+                    "Votre inscription est confirmée! Un courriel avec les détails vous a été envoyé.",
+                    [],
+                    Confirme: CreerResultat(true, inscription, citoyen, activite, ""));
+            }
+
+            // FileNonConfirmee : le courriel est maintenant vérifié.
+            inscription.Statut = StatutInscription.FileAttente;
+            var promus = await PromouvoirAsync(context, activite);
+
+            // Si une place était libre, la promotion vient de l'inscrire.
+            if (inscription.Statut == StatutInscription.Confirmee)
+            {
+                return new Operation(
+                    "Une place s'est libérée : vous êtes inscrit! Un courriel avec les détails vous a été envoyé.",
+                    promus);
+            }
+
+            return new Operation(
+                "Vous êtes sur la liste d'attente. Si une place se libère, vous serez inscrit automatiquement.",
+                promus,
+                EnFile: CreerResultat(true, inscription, citoyen, activite, ""));
+        });
+
+        await TerminerAsync(idActivite.Value, operation);
+        return operation.Message;
+    }
 
     public async Task<string> DesinscrireAsync(string tokenDesinscription)
     {
-        await using var context =
-            await _contextFactory.CreateDbContextAsync();
-
-        var inscription = await context.Inscriptions
-            .FirstOrDefaultAsync(i => i.TokenDesinscription == tokenDesinscription);
-
-        if (inscription is null)
+        var idActivite = await TrouverActiviteAsync(tokenDesinscription);
+        if (idActivite is null)
         {
             return "Introuvable!";
         }
 
-        if (inscription.Statut == "annulee")
+        var operation = await ExecuterAvecVerrouAsync(idActivite.Value, async (context, activite) =>
         {
-            return "L'activité est déjà annulée!";
+            var inscription = await context.Inscriptions
+                .FirstAsync(i => i.TokenDesinscription == tokenDesinscription);
+
+            if (inscription.Statut is StatutInscription.Annulee or StatutInscription.Expiree)
+            {
+                return new Operation("Cette inscription est déjà annulée!", []);
+            }
+
+            var etaitEnFile = inscription.Statut is
+                StatutInscription.FileAttente or StatutInscription.FileNonConfirmee;
+
+            inscription.Statut = StatutInscription.Annulee;
+            inscription.DateAnnulation = DateTime.Now;
+
+            // La place libérée va au premier de la file.
+            return new Operation(
+                etaitEnFile
+                    ? "Vous avez été retiré de la liste d'attente."
+                    : "Vous êtes désinscrit de cette activité!",
+                await PromouvoirAsync(context, activite));
+        });
+
+        await TerminerAsync(idActivite.Value, operation);
+        return operation.Message;
+    }
+
+    // Appelée toutes les 30 secondes par ExpirationReservationsService.
+    public async Task ExpirerReservationsAsync()
+    {
+        var maintenant = DateTime.Now;
+        List<uint> activites;
+
+        await using (var lecture = await _contextFactory.CreateDbContextAsync())
+        {
+            activites = await lecture.Inscriptions
+                .Where(i =>
+                    (i.Statut == StatutInscription.EnAttente ||
+                     i.Statut == StatutInscription.FileNonConfirmee) &&
+                    i.DateExpiration < maintenant)
+                .Select(i => i.IdActivite)
+                .Distinct()
+                .ToListAsync();
         }
 
-        inscription.Statut = "annulee";
-        inscription.DateAnnulation = DateTime.Now;
-        await context.SaveChangesAsync();
+        foreach (var idActivite in activites)
+        {
+            var operation = await ExecuterAvecVerrouAsync(idActivite, async (context, activite) =>
+            {
+                var enRetard = await context.Inscriptions
+                    .Where(i =>
+                        i.IdActivite == idActivite &&
+                        (i.Statut == StatutInscription.EnAttente ||
+                         i.Statut == StatutInscription.FileNonConfirmee) &&
+                        i.DateExpiration < maintenant)
+                    .ToListAsync();
 
-        return "Vous êtes désinscrit de cette activité!";
+                foreach (var inscription in enRetard)
+                {
+                    inscription.Statut = StatutInscription.Expiree;
+                    inscription.DateAnnulation = maintenant;
+                }
+
+                return new Operation("", await PromouvoirAsync(context, activite));
+            });
+
+            await TerminerAsync(idActivite, operation);
+        }
+    }
+
+    // À appeler quand l'admin augmente le nombre de places.
+    public async Task PromouvoirFileAttenteAsync(uint idActivite)
+    {
+        var operation = await ExecuterAvecVerrouAsync(idActivite, async (context, activite) =>
+            new Operation("", await PromouvoirAsync(context, activite)));
+
+        await TerminerAsync(idActivite, operation);
     }
 
     public async Task<CalendarEventResult?> ObtenirEvenementCalendrierAsync(
@@ -281,11 +339,171 @@ public class InscriptionRepository
             .FirstOrDefaultAsync();
     }
 
+    // ---------- Méthodes internes ----------
+
+    // Ouvre une transaction et verrouille la ligne de l'activité. Tant que la
+    // transaction n'est pas terminée, toute autre opération sur la même
+    // activité attend son tour : c'est ce qui règle la course à la dernière place.
+    private async Task<T> ExecuterAvecVerrouAsync<T>(
+        uint idActivite,
+        Func<EngagementCitoyenDbContext, Activite, Task<T>> action)
+    {
+        await using var contextStrategie = await _contextFactory.CreateDbContextAsync();
+        var strategie = contextStrategie.Database.CreateExecutionStrategy();
+
+        return await strategie.ExecuteAsync(async () =>
+        {
+            await using var context = await _contextFactory.CreateDbContextAsync();
+            await using var transaction = await context.Database.BeginTransactionAsync();
+
+            var activite = (await context.Activites
+                    .FromSqlInterpolated(
+                        $"SELECT * FROM activite WHERE id_activite = {idActivite} FOR UPDATE")
+                    .ToListAsync())
+                .FirstOrDefault()
+                ?? throw new InvalidOperationException("L'activité demandée est introuvable.");
+
+            var resultat = await action(context, activite);
+
+            await context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return resultat;
+        });
+    }
+
+    // Donne les places libres aux plus anciens de la file. À appeler seulement
+    // à l'intérieur de ExecuterAvecVerrouAsync.
+    private static async Task<List<RegistrationResult>> PromouvoirAsync(
+        EngagementCitoyenDbContext context,
+        Activite activite)
+    {
+        var promus = new List<RegistrationResult>();
+        var maintenant = DateTime.Now;
+
+        if (activite.Statut != "ouverte" || activite.DateHeureDebut <= maintenant)
+        {
+            return promus;
+        }
+
+        // Enregistre d'abord les changements en cours pour que le compte soit juste.
+        await context.SaveChangesAsync();
+
+        var placesLibres = (int)activite.NombrePlaces
+            - await CompterPlacesPrisesAsync(context, activite.IdActivite);
+
+        if (placesLibres <= 0)
+        {
+            return promus;
+        }
+
+        var suivants = await context.Inscriptions
+            .Include(i => i.IdCitoyenNavigation)
+            .Where(i =>
+                i.IdActivite == activite.IdActivite &&
+                (i.Statut == StatutInscription.FileAttente ||
+                 (i.Statut == StatutInscription.FileNonConfirmee &&
+                  i.DateExpiration > maintenant)))
+            .OrderBy(i => i.DateInscription)
+            .ThenBy(i => i.IdInscription)
+            .Take(placesLibres)
+            .ToListAsync();
+
+        foreach (var suivant in suivants)
+        {
+            if (suivant.Statut == StatutInscription.FileAttente)
+            {
+                // Courriel déjà vérifié : inscription automatique + courriel de bonne nouvelle.
+                suivant.Statut = StatutInscription.Confirmee;
+                promus.Add(CreerResultat(
+                    true, suivant, suivant.IdCitoyenNavigation, activite, ""));
+            }
+            else
+            {
+                // Courriel pas encore vérifié : la place lui est retenue jusqu'à
+                // la fin de son délai de 15 minutes (il a déjà le lien).
+                suivant.Statut = StatutInscription.EnAttente;
+            }
+        }
+
+        return promus;
+    }
+
+    private static Task<int> CompterPlacesPrisesAsync(
+        EngagementCitoyenDbContext context,
+        uint idActivite) =>
+        context.Inscriptions.CountAsync(i =>
+            i.IdActivite == idActivite &&
+            (i.Statut == StatutInscription.Confirmee ||
+             i.Statut == StatutInscription.EnAttente));
+
+    private async Task<uint?> TrouverActiviteAsync(string token)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+
+        return await context.Inscriptions
+            .Where(i => i.TokenDesinscription == token)
+            .Select(i => (uint?)i.IdActivite)
+            .FirstOrDefaultAsync();
+    }
+
+    // Après la transaction : avertit les pages ouvertes et envoie les courriels.
+    private async Task TerminerAsync(uint idActivite, Operation operation)
+    {
+        _notifier.Notifier(idActivite);
+
+        if (operation.Confirme is not null)
+        {
+            await EnvoyerAsync(() => _courriels.SendRegistrationEmailAsync(operation.Confirme));
+        }
+
+        if (operation.EnFile is not null)
+        {
+            await EnvoyerAsync(() => _courriels.SendWaitlistEmailAsync(operation.EnFile));
+        }
+
+        foreach (var promu in operation.Promus)
+        {
+            await EnvoyerAsync(() =>
+                _courriels.SendRegistrationEmailAsync(promu, depuisFileAttente: true));
+        }
+    }
+
+    private async Task EnvoyerAsync(Func<Task> envoi)
+    {
+        try
+        {
+            await envoi();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Un courriel d'inscription n'a pas pu être envoyé.");
+        }
+    }
+
+    private static RegistrationResult CreerResultat(
+        bool nouvelle,
+        Inscription inscription,
+        Citoyen citoyen,
+        Activite activite,
+        string message) =>
+        new(
+            nouvelle,
+            inscription.TokenDesinscription,
+            citoyen.Courriel,
+            activite.Nom,
+            activite.Description,
+            activite.DateHeureDebut,
+            activite.DateHeureFin,
+            activite.Lieu,
+            message)
+        {
+            Statut = inscription.Statut,
+            DateExpiration = inscription.DateExpiration
+        };
+
     private static string CreateUnsubscribeToken()
     {
         return Convert.ToHexString(RandomNumberGenerator.GetBytes(32))
             .ToLowerInvariant();
     }
 }
-
-                    

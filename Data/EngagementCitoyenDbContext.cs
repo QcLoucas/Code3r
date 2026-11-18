@@ -215,9 +215,12 @@ public partial class EngagementCitoyenDbContext : DbContext
                 .IsRequired()
                 .HasColumnName("token_desinscription");
             entity.Property(e => e.Statut)
-                .HasDefaultValueSql("'confirmee'")
-                .HasColumnType("enum('confirmee','annulee')")
+                .HasDefaultValueSql("'en_attente'")
+                .HasColumnType("enum('en_attente','confirmee','file_non_confirmee','file_attente','annulee','expiree')")
                 .HasColumnName("statut");
+            entity.Property(e => e.DateExpiration)
+                .HasMaxLength(6)
+                .HasColumnName("date_expiration");
 
             entity.HasOne(d => d.IdActiviteNavigation).WithMany(p => p.Inscriptions)
                 .HasForeignKey(d => d.IdActivite)

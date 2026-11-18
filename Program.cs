@@ -56,6 +56,9 @@ builder.Services.Configure<MailjetOptions>(
 
 builder.Services.AddScoped<MailjetEmailService>();
 
+builder.Services.AddSingleton<PlacesNotifier>();
+builder.Services.AddHostedService<ExpirationReservationsService>();
+
 builder.Services.AddHttpClient<AdressesToCoordsService>(client =>
 {
     client.BaseAddress = new Uri("https://nominatim.openstreetmap.org/");

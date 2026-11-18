@@ -15,6 +15,8 @@ public partial class Inscription
 
     public DateTime DateInscription { get; set; }
 
+    public DateTime? DateExpiration { get; set; }
+
     public string Statut { get; set; } = null!;
 
     public DateTime? DateAnnulation { get; set; }

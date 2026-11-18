@@ -9,9 +9,14 @@ USE Code3R;
 
 -- Si vous avez besoin de reconstruire la base du début : 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS logs;
 DROP TABLE IF EXISTS journal_audit;
 DROP TABLE IF EXISTS consentement;
 DROP TABLE IF EXISTS inscription;
+DROP TABLE IF EXISTS pivotInterets;
+DROP TABLE IF EXISTS pivotPublic;
+DROP TABLE IF EXISTS interet;
+DROP TABLE IF EXISTS public;
 DROP TABLE IF EXISTS activite;
 DROP TABLE IF EXISTS administrateur;
 DROP TABLE IF EXISTS citoyen;
@@ -62,7 +67,7 @@ CREATE TABLE activite
     description         VARCHAR(1000) NULL,
     date_heure_debut    DATETIME(6) NOT NULL,
     date_heure_fin      DATETIME(6) NOT NULL,
-    lieu                VARCHAR(200) NOT NULL,
+    lieu                VARCHAR(200) NULL,
     coordonnees         VARCHAR(60) NULL,
     nombre_places       INT UNSIGNED NOT NULL,
     statut              ENUM('ouverte', 'complete', 'terminee', 'annulee')
@@ -72,6 +77,7 @@ CREATE TABLE activite
     date_modification   DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
                         ON UPDATE CURRENT_TIMESTAMP(6),
     url_image           VARCHAR(100) NULL,
+    MobiliteReduite     BOOLEAN NOT NULL DEFAULT FALSE,
 
     CONSTRAINT pk_activite PRIMARY KEY (id_activite),
     CONSTRAINT fk_activite_administrateur
@@ -83,29 +89,49 @@ CREATE TABLE activite
     CONSTRAINT ck_activite_nombre_places CHECK (nombre_places > 0)
 ) ENGINE = InnoDB;
 
+CREATE TABLE interet
+(
+    id_interet  INT UNSIGNED AUTO_INCREMENT,
+    nom_interet VARCHAR(100) NOT NULL,
+
+    CONSTRAINT pk_interet PRIMARY KEY (id_interet)
+) ENGINE = InnoDB;
+
 CREATE TABLE pivotInterets
 (
-    id_interet INT,
-    id_activite INT,
-)
+    id_interet  INT UNSIGNED NOT NULL,
+    id_activite INT UNSIGNED NOT NULL,
 
-CREATE TABLE interets
-(
-    id_interet INT UNSIGNED AUTO_INCREMENT,
-    nom_interet VARCHAR(100) NOT NULL,
-)
-
-CREATE TABLE pivotPublic
-(
-    id_public INT,
-    id_activite INT
-)
+    CONSTRAINT pk_pivot_interets PRIMARY KEY (id_interet, id_activite),
+    CONSTRAINT fk_id_interet
+        FOREIGN KEY (id_interet)
+        REFERENCES interet(id_interet),
+    CONSTRAINT fk_id_activite
+        FOREIGN KEY (id_activite)
+        REFERENCES activite(id_activite)
+) ENGINE = InnoDB;
 
 CREATE TABLE public
 (
     id_public INT UNSIGNED AUTO_INCREMENT,
     nom_public VARCHAR(100) NOT NULL,
-)
+
+    CONSTRAINT pk_public PRIMARY KEY (id_public)
+) ENGINE = InnoDB;
+
+CREATE TABLE pivotPublic
+(
+    id_public   INT UNSIGNED NOT NULL,
+    id_activite INT UNSIGNED NOT NULL,
+
+    CONSTRAINT pk_pivot_public PRIMARY KEY (id_public, id_activite),
+    CONSTRAINT fk_id_public
+        FOREIGN KEY (id_public)
+        REFERENCES `public`(id_public),
+    CONSTRAINT fk_id_activite_public
+        FOREIGN KEY (id_activite)
+        REFERENCES activite(id_activite)
+) ENGINE = InnoDB;
 
 CREATE TABLE inscription
 (
@@ -114,8 +140,10 @@ CREATE TABLE inscription
     id_activite      INT UNSIGNED NOT NULL,
     token_desinscription VARCHAR(64) NOT NULL,
     date_inscription DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    statut           ENUM('confirmee', 'annulee')
-                     NOT NULL DEFAULT 'confirmee',
+    date_expiration  DATETIME(6) NULL,
+    statut           ENUM('en_attente', 'confirmee', 'file_non_confirmee',
+                          'file_attente', 'annulee', 'expiree')
+                     NOT NULL DEFAULT 'en_attente',
     date_annulation  DATETIME(6) NULL,
     date_modification DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
                       ON UPDATE CURRENT_TIMESTAMP(6),
@@ -132,9 +160,9 @@ CREATE TABLE inscription
         UNIQUE (id_citoyen, id_activite),
     CONSTRAINT ck_inscription_date_annulation
         CHECK (
-            (statut = 'confirmee' AND date_annulation IS NULL)
+            (statut IN ('annulee', 'expiree') AND date_annulation IS NOT NULL)
             OR
-            (statut = 'annulee' AND date_annulation IS NOT NULL)
+            (statut NOT IN ('annulee', 'expiree') AND date_annulation IS NULL)
         )
 ) ENGINE = InnoDB;
 
@@ -184,6 +212,9 @@ CREATE INDEX ix_activite_date_debut_statut
 CREATE INDEX ix_inscription_activite_statut
     ON inscription(id_activite, statut);
 
+CREATE INDEX ix_inscription_expiration
+    ON inscription(statut, date_expiration);
+    
 CREATE INDEX ix_journal_audit_date_action
     ON journal_audit(date_action);
 
@@ -196,4 +227,4 @@ CREATE TABLE logs
     nom_changement VARCHAR(50),
     date_changment DATETIME (6),
     nature_changement ENUM('Modifier', 'Ajouter','Supprimer','Annuler')
-);
+) ENGINE = InnoDB;

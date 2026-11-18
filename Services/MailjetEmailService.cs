@@ -57,8 +57,11 @@ public sealed class MailjetEmailService(IOptions<MailjetOptions> options)
         }
     }
 
-    public async Task SendRegistrationEmailAsync(RegistrationResult registration)
+    public async Task SendRegistrationEmailAsync(RegistrationResult registration, bool depuisFileAttente = false)
     {
+        var intro = depuisFileAttente
+            ? "Bonne nouvelle! Une place s'est libérée et vous êtes maintenant inscrit à l'activité"
+            : "Ceci est un courriel de la ville de Trois-Rivières pour confirmer votre inscription à l'activité";
         var culture = CultureInfo.GetCultureInfo("fr-CA");
         var date = registration.ActivityStart.ToString("dddd d MMMM yyyy", culture);
         var heure = $"{registration.ActivityStart:HH\\:mm} à {registration.ActivityEnd:HH\\:mm}";
@@ -73,13 +76,13 @@ public sealed class MailjetEmailService(IOptions<MailjetOptions> options)
             registration.RecipientEmail,
             $"Confirmation d'inscription - {registration.ActivityName}",
             $"Bonjour,\n\n" +
-            $"Ceci est un courriel de la ville de Trois-Rivières pour confirmer votre inscription à l'activité: {registration.ActivityName}.\n\n" +
+            $"{intro}: {registration.ActivityName}.\n\n" +
             $"Voici les détails de l'activité:\n" +
             $"Description : {description}\nDate : {date}\nHeure : {heure}\n\n" +
             $"Pour se rendre à l'activité : {mapsUrl}\n\n" +
             $"Si vous changez d'avis, vous pouvez vous désinscrire Sans frais en visitant le lien suivant : {unsubscribeUrl}",
             $"<p>Bonjour,</p>" +
-            $"<p>Ceci est un courriel de la ville de Trois-Rivières pour confirmer votre inscription à l'activité: " +
+            $"<p>{intro}: " +
             $"<strong>{WebUtility.HtmlEncode(registration.ActivityName)}</strong>.</p>" +
             $"<p>Voici les détails de l'activité:</p>" +
             $"<strong>Date :</strong> {WebUtility.HtmlEncode(date)}<br>" +
@@ -89,6 +92,44 @@ public sealed class MailjetEmailService(IOptions<MailjetOptions> options)
             $"<p><a href=\"{WebUtility.HtmlEncode(calendarUrl)}\" style=\"display:inline-block;background-color:#198754;color:#ffffff;padding:12px 20px;text-decoration:none;border-radius:4px;\">Ajouter au calendrier</a></p>" +
             $"<p>Si vous changez d'avis, vous pouvez cliquer sur le bouton ci-dessous pour vous désinscrire <strong>Sans frais</strong> :</p>" +
             $"<p><a href=\"{WebUtility.HtmlEncode(unsubscribeUrl)}\" style=\"display:inline-block;background-color:#0d6efd;color:#ffffff;padding:12px 20px;text-decoration:none;border-radius:4px;\">Se désinscrire</a></p>");
+    }
+
+    // Courriel envoyé juste après le formulaire : contient le lien de confirmation.
+    public async Task SendConfirmationRequestEmailAsync(RegistrationResult registration)
+    {
+        var confirmUrl =
+            $"{options.PublicBaseUrl.TrimEnd('/')}/confirmer/{Uri.EscapeDataString(registration.InscriptionToken)}";
+        var heureLimite = registration.DateExpiration?.ToString("HH'h'mm") ?? "";
+
+        var explication = registration.Statut == StatutInscription.FileNonConfirmee
+            ? $"L'activité {registration.ActivityName} est complète. Confirmez votre courriel avant {heureLimite} " +
+              "pour entrer dans la liste d'attente. Si une place se libère, vous serez inscrit automatiquement et averti par courriel."
+            : $"Une place vous est réservée pour l'activité {registration.ActivityName} jusqu'à {heureLimite}. " +
+              "Sans confirmation avant cette heure, la place sera libérée.";
+
+        await SendEmailAsync(
+            registration.RecipientEmail,
+            $"Confirmez votre courriel - {registration.ActivityName}",
+            $"Bonjour,\n\n{explication}\n\nPour confirmer : {confirmUrl}",
+            $"<p>Bonjour,</p><p>{WebUtility.HtmlEncode(explication)}</p>" +
+            $"<p><a href=\"{WebUtility.HtmlEncode(confirmUrl)}\" style=\"display:inline-block;background-color:#198754;color:#ffffff;padding:12px 20px;text-decoration:none;border-radius:4px;\">Confirmer</a></p>");
+    }
+
+    // Courriel envoyé quand la personne entre dans la liste d'attente.
+    public async Task SendWaitlistEmailAsync(RegistrationResult registration)
+    {
+        var unsubscribeUrl =
+            $"{options.PublicBaseUrl.TrimEnd('/')}/unsubscribe/{Uri.EscapeDataString(registration.InscriptionToken)}";
+        var explication =
+            $"Vous êtes sur la liste d'attente de l'activité {registration.ActivityName}. " +
+            "Si une place se libère, vous serez inscrit automatiquement et averti par courriel.";
+
+        await SendEmailAsync(
+            registration.RecipientEmail,
+            $"Liste d'attente - {registration.ActivityName}",
+            $"Bonjour,\n\n{explication}\n\nPour quitter la liste d'attente : {unsubscribeUrl}",
+            $"<p>Bonjour,</p><p>{WebUtility.HtmlEncode(explication)}</p>" +
+            $"<p><a href=\"{WebUtility.HtmlEncode(unsubscribeUrl)}\">Quitter la liste d'attente</a></p>");
     }
 
     public static string CreateCalendarContent(RegistrationResult registration)

@@ -65,7 +65,7 @@ public sealed class ActiviteRepository(
         var inscriptionsConfirmees =
             await context.Inscriptions.CountAsync(i =>
                 i.IdActivite == activite.IdActivite &&
-                i.Statut == "confirmee");
+                (i.Statut == StatutInscription.Confirmee || i.Statut == StatutInscription.EnAttente));
 
         if (modification.NombrePlaces < (uint)inscriptionsConfirmees)
         {

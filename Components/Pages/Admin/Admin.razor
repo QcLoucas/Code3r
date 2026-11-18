@@ -15,6 +15,7 @@
 @using System.Globalization
 @inject IJSRuntime JS
 @inject ActiviteRepository Activites
+@inject InscriptionRepository Inscriptions
 @inject LogRepository Log
 @inject MailjetEmailService Mailjet
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
@@ -1475,6 +1476,7 @@ private async Task EnregistrerModification()
 
         await context.SaveChangesAsync();
             await logChange("Activite", activite.Nom, "Modifier");
+            await Inscriptions.PromouvoirFileAttenteAsync(activite.IdActivite);
 
         var imageNouvelleEnregistree = nouvelleImage;
         nouvelleImage = null;

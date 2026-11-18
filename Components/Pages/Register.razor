@@ -8,6 +8,8 @@
 @inject InscriptionRepository InscriptionRepository
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 @inject MailjetEmailService MailjetEmailService
+@inject PlacesNotifier PlacesNotifier
+@implements IDisposable
 
 <PageTitle>Inscription @activity?.Nom</PageTitle>
 
@@ -74,12 +76,20 @@
 
             <!-- Le formulaire est disponible uniquement si l'activité accepte encore les inscriptions. -->
             <div class="activity-form">
-                @if (PlacesRestantes <= 0 || activity.DateHeureDebut.Date < DateTime.Today)
+                @if (activity.DateHeureDebut.Date < DateTime.Today)
                 {
-                    <p class="text-center fw-bold">Aucune place restante ou période d'inscription terminée.</p>
+                    <p class="text-center fw-bold">Période d'inscription terminée.</p>
                 }
                 else
                 {
+                    if (PlacesRestantes <= 0)
+                    {
+                        <p class="alert alert-info" role="status">
+                            Cette activité est complète. Vous pouvez rejoindre la liste d'attente :
+                            si une place se libère, vous serez inscrit automatiquement.
+                        </p>
+                    }
+                    
                     <EditForm Model="model" FormName="registration-form" OnValidSubmit="SubmitAsync">
                         <DataAnnotationsValidator />
 
@@ -102,9 +112,11 @@
                         </div>
 
                         <div class="d-flex justify-content-between">
-                            <p class="fw-bold">@PlacesRestantes places restantes</p>
+                            <p class="fw-bold" aria-live="polite">@PlacesRestantes places restantes</p>
                             <button type="submit" class="btn btn-success" disabled="@isSubmitting">
-                                @(isSubmitting ? "Réservation en cours..." : "Réserver ma place")
+                                @(isSubmitting ? "Envoi en cours..."
+                                    : PlacesRestantes <= 0 ? "Rejoindre la liste d'attente"
+                                    : "Réserver ma place")
                             </button>
                         </div>
 
@@ -163,23 +175,79 @@
 
     private List<(Activite Activite, double Score)> activitesSimilaires = new();
 
+    private int placesPrises;
+
     private int PlacesRestantes => activity is null
         ? 0
-        : (int)activity.NombrePlaces - activity.Inscriptions.Count;
+        : Math.Max(0, (int)activity.NombrePlaces - placesPrises);
 
     protected override async Task OnInitializedAsync()
     {
+        PlacesNotifier.PlacesModifiees += SurPlacesModifiees;
+
         await using var context = await DbFactory.CreateDbContextAsync();
         activity = await context.Activites
-            .Include(a => a.Inscriptions
-                .Where(inscription => inscription.Statut == "confirmee"))
             .Include(a => a.PivotInterets)
                 .ThenInclude(pivot => pivot.Interet)
             .Include(a => a.PivotPublics)
                 .ThenInclude(pivot => pivot.Public)
             .FirstOrDefaultAsync(a => a.IdActivite == (uint)ActivityId);
 
+        await RafraichirPlacesAsync();
         await ChargerActivitesSimilaires();
+    }
+
+    private async Task RafraichirPlacesAsync()
+    {
+        if (activity is null)
+        {
+            return;
+        }
+
+        await using var context = await DbFactory.CreateDbContextAsync();
+        var places = await context.Activites
+            .Where(a => a.IdActivite == (uint)ActivityId)
+            .Select(a => new
+            {
+                a.NombrePlaces,
+                Prises = a.Inscriptions.Count(i =>
+                    i.Statut == StatutInscription.Confirmee ||
+                    i.Statut == StatutInscription.EnAttente)
+            })
+            .FirstOrDefaultAsync();
+
+        if (places is not null)
+        {
+            activity.NombrePlaces = places.NombrePlaces;
+            placesPrises = places.Prises;
+        }
+    }
+
+    // Appelée par PlacesNotifier dès qu'une place change
+    private void SurPlacesModifiees(uint idActivite)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                if (idActivite == (uint)ActivityId)
+                {
+                    await RafraichirPlacesAsync();
+                }
+
+                await ChargerActivitesSimilaires();
+                StateHasChanged();
+            }
+            catch
+            {
+                // La page a été fermée entre-temps.
+            }
+        });
+    }
+
+    public void Dispose()
+    {
+        PlacesNotifier.PlacesModifiees -= SurPlacesModifiees;
     }
 
     private async Task ChargerActivitesSimilaires()
@@ -207,7 +275,9 @@
 
         var candidates = await query
             .Include(candidate => candidate.Inscriptions
-                .Where(inscription => inscription.Statut == "confirmee"))
+                .Where(inscription =>
+                    inscription.Statut == StatutInscription.Confirmee ||
+                    inscription.Statut == StatutInscription.EnAttente))
             .Include(candidate => candidate.PivotInterets)
             .Include(candidate => candidate.PivotPublics)
             .ToListAsync();
@@ -250,18 +320,17 @@
 
             message = registration.Message;
 
-            if (registration.IsNewRegistration)
+            if (registration.Statut is StatutInscription.EnAttente or StatutInscription.FileNonConfirmee)
             {
                 try
                 {
-                    await MailjetEmailService.SendRegistrationEmailAsync(registration);
-                    
-                    message += " Un courriel de confirmation a été envoyé.";
+                    await MailjetEmailService.SendConfirmationRequestEmailAsync(registration);
                 }
                 catch (Exception)
                 {
                     messageCssClass = "alert-warning";
-                    message += " L'inscription est enregistrée, mais le courriel n'a pas pu être envoyé.";
+                    message = "Votre demande est enregistrée, mais le courriel de confirmation n'a pas pu être envoyé. " +
+                              "Soumettez le formulaire à nouveau pour le recevoir.";
                 }
             }
         }

@@ -39,14 +39,14 @@
             </div>
         </dl>
 
-        @if (EstComplete)
+        @if (EstTerminee)
         {
-            <span class="card-complete">Aucune place restante</span>
+            <span class="card-complete">Inscriptions terminées</span>
         }
         else
         {
             <a class="card-register" href="/register/@Activite.IdActivite">
-                S'inscrire<span class="visually-hidden"> : @Activite.Nom</span>
+                @(EstComplete ? "Liste d'attente" : "S'inscrire")<span class="visually-hidden"> : @Activite.Nom</span>
             </a>
         }
     </div>
@@ -58,9 +58,9 @@
     [Parameter, EditorRequired] public Activite Activite { get; set; } = default!;
     [Parameter] public double? Score { get; set; }
 
-    private int PlacesRestantes => (int)Activite.NombrePlaces - (Activite.Inscriptions?.Count ?? 0);
-    private bool EstComplete => PlacesRestantes <= 0 || Activite.DateHeureDebut.Date < DateTime.Today;
-
+    private int PlacesRestantes => Math.Max(0, (int)Activite.NombrePlaces - (Activite.Inscriptions?.Count ?? 0));
+    private bool EstTerminee => Activite.DateHeureDebut.Date < DateTime.Today;
+    private bool EstComplete => PlacesRestantes <= 0;
     private int Jours => (Activite.DateHeureDebut.Date - DateTime.Today).Days;
     private string LibelleJours => Jours switch
     {

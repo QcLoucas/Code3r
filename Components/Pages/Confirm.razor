@@ -1,0 +1,35 @@
+@page "/confirmer/{InscriptionToken}"
+
+@using Portail3R.Data
+@inject InscriptionRepository InscriptionRepository
+
+<PageTitle>Confirmation</PageTitle>
+
+<main class="portal-status-page">
+    <section class="portal-status-card" aria-labelledby="titreConfirmation">
+        <header class="portal-status-header">
+            <p class="portal-status-eyebrow">Portail 3R</p>
+            <h1 id="titreConfirmation">Confirmation</h1>
+        </header>
+
+        <p class="portal-status-message" role="status" aria-live="polite">
+            @message
+        </p>
+
+        <a href="/" class="portal-status-link">Retourner au portail</a>
+    </section>
+</main>
+
+@code {
+    [Parameter]
+    public string? InscriptionToken { get; set; }
+
+    private string message = "Traitement en cours...";
+
+    protected override async Task OnInitializedAsync()
+    {
+        message = string.IsNullOrWhiteSpace(InscriptionToken)
+            ? "Le lien de confirmation est invalide."
+            : await InscriptionRepository.ConfirmerAsync(InscriptionToken);
+    }
+}
