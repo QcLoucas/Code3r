@@ -1,7 +1,12 @@
 @page "/admin/Logs"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "administrateur")]
+
+
 @rendermode InteractiveServer
 @inject LogRepository Log
+@using Portail3R.Data
+@using Portail3R.Data.Entities
+@using System.Globalization
 
 <PageTitle>Logs</PageTitle>
 
@@ -23,13 +28,13 @@
         </div>
     </header>
 
-<!--     <section class="admin-list-card" aria-label="Liste des activités">
+    <section class="admin-list-card" aria-label="Liste des activités">
         <div class="admin-list-heading">
             <div>
                 <h2>Logs</h2>
             </div>
             <div class="admin-total">
-                <strong>@Log.Count</strong>
+                <strong>@logs.Count</strong>
                 <span>au total</span>
             </div>
         </div>
@@ -37,30 +42,162 @@
         <div class="admin-filters">
             <label class="admin-search">
                 <span>Rechercher</span>
-                <input class="form-control" type="search" placeholder="Nom ou lieu de l’activité"
+                <input class="form-control" type="search" placeholder="Rechercher dans les logs"
                        value="@rechercheLogs" @oninput="MettreAJourRecherche" />
             </label>
             <label class="admin-status-filter">
-                <span>Statut</span>
-                <select class="form-select" value="@filtreTable" @onchange="MettreAJourFiltreStatut">
+                <span>Table</span>
+                <select class="form-select" value="@filtreTable" @onchange="MettreAJourFiltreTable">
                     <option value="tous">Toutes les tables</option>
-                    <option value="ouverte">Ouverte</option>
-                    <option value="complete">Complète</option>
-                    <option value="terminee">Terminée</option>
-                    <option value="annulee">Annulée</option>
+                    <option value="Activite">Activité</option>
+                    <option value="Public">Public</option>
+                    <option value="Interet">Intérêt</option>
                 </select>
             </label>
             <label class="admin-status-filter">
-                <span>Statut</span>
-                <select class="form-select" value="@filtreNatureChangement" @onchange="MettreAJourFiltreStatut">
+                <span>Nature du changement</span>
+                <select class="form-select" value="@filtreNatureChangement" @onchange="MettreAJourFiltreNatureChangement">
                     <option value="tous">Tous les statuts</option>
-                    <option value="ouverte">Ouverte</option>
-                    <option value="complete">Complète</option>
-                    <option value="terminee">Terminée</option>
-                    <option value="annulee">Annulée</option>
+                    <option value="Modifier">Modifier</option>
+                    <option value="Ajouter">Ajouter</option>
+                    <option value="Supprimer">Supprimer</option>
+                    <option value="Annuler">Annuler</option>
                 </select>
             </label>
         </div>
-    </section> -->
+
+        @if (logs.Count == 0)
+        {
+            <div class="admin-empty">
+                <h3>Aucun log pour le moment</h3>
+                <p>Les changements administratifs apparaîtront ici.</p>
+            </div>
+        }
+        else if (LogsFiltres.Count == 0)
+        {
+            <div class="admin-empty">
+                <h3>Aucun résultat</h3>
+                <p>Essayez une autre recherche ou modifiez les filtres.</p>
+            </div>
+        }
+        else
+        {
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Date</th>
+                            <th scope="col">Table</th>
+                            <th scope="col">Changement</th>
+                            <th scope="col">Nature</th>
+                            <th scope="col">Administrateur</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var log in LogsPage)
+                        {
+                            <tr>
+                                <td>@log.DateChangement.ToString("dddd d MMMM yyyy 'à' HH'h'mm", CultureInfo.GetCultureInfo("fr-CA"))</td>
+                                <td>@LibelleTable(log.TableChange)</td>
+                                <td class="admin-activity-name">@log.NomChangement</td>
+                                <td>@log.NatureChangement</td>
+                                <td>@log.AdminResponsable</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <footer class="admin-pagination">
+                <span>Affichage de @DebutLigne à @FinLigne sur @LogsFiltres.Count log(s)</span>
+                <div class="admin-pagination__controls">
+                    <button type="button" class="admin-page-button" disabled="@(pageCourante <= 1)"
+                            @onclick="PagePrecedente">Précédent</button>
+                    <span>Page @pageCourante sur @NombrePages</span>
+                    <button type="button" class="admin-page-button" disabled="@(pageCourante >= NombrePages)"
+                            @onclick="PageSuivante">Suivante</button>
+                </div>
+            </footer>
+        }
+    </section>
 
 </main>
+
+@code {
+    private const int TaillePage = 20;
+    private List<Log> logs = [];
+    private string rechercheLogs = "";
+    private string filtreTable = "tous";
+    private string filtreNatureChangement = "tous";
+    private int pageCourante = 1;
+
+    private List<Log> LogsFiltres
+    {
+        get
+        {
+            return logs.Where(log =>
+                (string.IsNullOrWhiteSpace(rechercheLogs) ||
+                 log.NomChangement.Contains(rechercheLogs, StringComparison.OrdinalIgnoreCase) ||
+                 log.AdminResponsable.Contains(rechercheLogs, StringComparison.OrdinalIgnoreCase) ||
+                 log.TableChange.Contains(rechercheLogs, StringComparison.OrdinalIgnoreCase) ||
+                 log.NatureChangement.Contains(rechercheLogs, StringComparison.OrdinalIgnoreCase)) &&
+                (filtreTable == "tous" || log.TableChange == filtreTable) &&
+                (filtreNatureChangement == "tous" || log.NatureChangement == filtreNatureChangement))
+                .OrderByDescending(log => log.DateChangement)
+                .ToList();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        logs = await Log.ObtenirTousAsync();
+    }
+
+    private List<Log> LogsPage => LogsFiltres
+        .Skip((pageCourante - 1) * TaillePage)
+        .Take(TaillePage)
+        .ToList();
+
+    private int NombrePages => Math.Max(1, (int)Math.Ceiling(LogsFiltres.Count / (double)TaillePage));
+    private int DebutLigne => LogsFiltres.Count == 0 ? 0 : (pageCourante - 1) * TaillePage + 1;
+    private int FinLigne => Math.Min(pageCourante * TaillePage, LogsFiltres.Count);
+
+    private void MettreAJourRecherche(ChangeEventArgs e)
+    {
+        rechercheLogs = e.Value?.ToString() ?? "";
+        pageCourante = 1;
+    }
+
+    private void MettreAJourFiltreTable(ChangeEventArgs e)
+    {
+        filtreTable = e.Value?.ToString() ?? "tous";
+        pageCourante = 1;
+    }
+
+    private void MettreAJourFiltreNatureChangement(ChangeEventArgs e)
+    {
+        filtreNatureChangement = e.Value?.ToString() ?? "tous";
+        pageCourante = 1;
+    }
+
+    private void PagePrecedente()
+    {
+        if (pageCourante > 1)
+            pageCourante--;
+    }
+
+    private void PageSuivante()
+    {
+        if (pageCourante < NombrePages)
+            pageCourante++;
+    }
+
+    private static string LibelleTable(string table) => table switch
+    {
+        "Activite" => "Activité",
+        "Public" => "Public",
+        "Interet" => "Intérêt",
+        _ => table
+    };
+
+}
