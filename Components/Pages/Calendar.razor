@@ -21,78 +21,101 @@
     }
     else
     {
-        <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
-            <button type="button"
-                    class="btn btn-outline-secondary"
-                    aria-label="Afficher le mois précédent"
-                    @onclick="MoisPrecedent">
-                <span aria-hidden="true">‹</span>
-            </button>
-
-            <h2 class="h5 fw-semibold mb-0 text-center" aria-live="polite">
-                @_currentMonth.ToString("MMMM yyyy", FrenchCulture)
-            </h2>
-
-            <button type="button"
-                    class="btn btn-outline-secondary"
-                    aria-label="Afficher le mois suivant"
-                    @onclick="MoisSuivant">
-                <span aria-hidden="true">›</span>
-            </button>
-        </div>
-
-        <div class="d-flex align-items-center gap-2 mb-2 small"
-             aria-label="Légende du calendrier">
-            <span class="rounded-circle bg-warning d-inline-block"
-                  style="width: 1rem; height: 1rem;"
-                  aria-hidden="true"></span>
-            <span>Activité prévue</span>
-        </div>
-
-        <div class="d-grid border-bottom border-dark"
-             style="grid-template-columns: repeat(7, 1fr);">
-            @foreach (var name in _weekDayNames)
-            {
-                <span class="text-center text-dark fw-bold text-uppercase small">
-                    @name
-                </span>
-            }
-        </div>
-
-        <div class="d-grid"
-             style="grid-template-columns: repeat(7, 1fr); row-gap: .35rem;">
-            @foreach (var week in _weeks)
-            {
-                @foreach (var day in week)
-                {
-                    <div class="d-flex align-items-center justify-content-center"
-                         style="aspect-ratio: 1;">
+        <div class="row g-4">
+            <div class="col-12 col-lg-7">
+                <div class="bg-white rounded-4 shadow-sm p-3">
+                    <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
                         <button type="button"
-                                class="btn p-0 d-flex align-items-center justify-content-center rounded-circle @GetDayClass(day)"
-                                style="width: 2.5rem; height: 2.5rem;"
-                                aria-label="@GetDayLabel(day)"
-                                aria-pressed="@(_selectedDate?.Date == day.Date)"
-                                @onclick="() => SelectionnerJour(day)">
-                            <time datetime="@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
-                                @day.Day
-                            </time>
+                                class="btn btn-outline-secondary"
+                                aria-label="Afficher le mois précédent"
+                                @onclick="MoisPrecedent">
+                            <span aria-hidden="true">‹</span>
+                        </button>
+
+                        <h2 class="h5 fw-semibold mb-0 text-center" aria-live="polite">
+                            @_currentMonth.ToString("MMMM yyyy", FrenchCulture)
+                        </h2>
+
+                        <button type="button"
+                                class="btn btn-outline-secondary"
+                                aria-label="Afficher le mois suivant"
+                                @onclick="MoisSuivant">
+                            <span aria-hidden="true">›</span>
                         </button>
                     </div>
-                }
-            }
+
+                    <div class="d-flex align-items-center gap-2 mb-2 small"
+                        aria-label="Légende du calendrier">
+                        <span class="rounded-circle bg-warning d-inline-block"
+                            style="width: 1rem; height: 1rem;"
+                            aria-hidden="true"></span>
+                        <span>Activité prévue</span>
+                    </div>
+
+                    <div class="d-grid border-bottom border-dark"
+                        style="grid-template-columns: repeat(7, 1fr);">
+                        @foreach (var name in _weekDayNames)
+                        {
+                            <span class="text-center text-dark fw-bold text-uppercase small">
+                                @name
+                            </span>
+                        }
+                    </div>
+
+                    <div class="d-grid"
+                        style="grid-template-columns: repeat(7, 1fr); row-gap: .35rem;">
+                        @foreach (var week in _weeks)
+                        {
+                            @foreach (var day in week)
+                            {
+                                <div class="d-flex align-items-center justify-content-center"
+                                    style="height: 3.25rem;">
+                                    <button type="button"
+                                            class="btn p-0 d-flex align-items-center justify-content-center rounded-circle @GetDayClass(day)"
+                                            style="width: 2.5rem; height: 2.5rem;"
+                                            aria-label="@GetDayLabel(day)"
+                                            aria-pressed="@(_selectedDate?.Date == day.Date)"
+                                            @onclick="() => SelectionnerJour(day)">
+                                        <time datetime="@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+                                            @day.Day
+                                        </time>
+                                    </button>
+                                </div>
+                            }
+                        }
+                </div>
+            </div>
         </div>
 
-        @if (_selectedDate is DateTime selectedDate)
-        {
-            var activitesDuJour = ObtenirActivitesDuJour(selectedDate);
+        <div class="col-12 col-lg-5">
+            @if (_selectedDate is DateTime selectedDate)
+            {
+                var activitesDuJour = ObtenirActivitesDuJour(selectedDate);
 
-            <div class="d-flex align-items-stretch justify-content-center flex-wrap gap-3">
-                @foreach (var activity in activitesDuJour)
+                <h3 class="h6 fw-semibold text-center mb-3" aria-live="polite">
+                    @selectedDate.ToString("dddd d MMMM", FrenchCulture)
+                </h3>
+
+                @if (activitesDuJour.Count == 0)
                 {
-                    <ActivityCard Activite="activity" />
+                    <p class="text-center text-secondary">Aucune activité ce jour-là.</p>
                 }
-            </div>
-        }
+
+                <div class="d-flex align-items-stretch justify-content-center flex-wrap gap-3">
+                    @foreach (var activity in activitesDuJour)
+                    {
+                        <ActivityCard Activite="activity" />
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="text-center text-secondary mt-lg-5">
+                    Sélectionnez une date pour voir les activités.
+                </p>
+            }
+        </div>
+        </div>
     }
 </div>
 

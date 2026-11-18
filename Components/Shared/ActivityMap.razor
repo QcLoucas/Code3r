@@ -6,7 +6,7 @@
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 @inject IJSRuntime JS
 
-<div class="map-container @(Activite is null ? "map-container" : string.Empty)">
+<div class="map-container @(Activite is null ? "map-container-fullscreen" : string.Empty)">
     @if (Activite is not null)
     {
         @if (coordUnique is { } c)

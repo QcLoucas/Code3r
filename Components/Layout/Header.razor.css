@@ -1,4 +1,5 @@
 .entete {
+    position: relative;
     width: 100%;
     max-width: 90rem;
     margin-inline: auto;

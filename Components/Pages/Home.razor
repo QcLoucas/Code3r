@@ -185,12 +185,14 @@
         {
             <p>@Txt("Aucune activité à venir. Consultez la liste pour découvrir les prochaines activités.", "No upcoming activities. Browse the list to discover activities.")</p>
         }
-        <div class="d-flex justify-content-center mt-4">
-            <NavLink class="btn btn-primary btn-lg fw-bold rounded-pill px-4"
-                     href="@($"/activites")">
-                @Txt("Voir plus d'activités", "See more activities")
-            </NavLink>
-        </div>
+        @if (nextActivities.Count > 0)
+        {
+            <div class="d-flex justify-content-center mt-4">
+                <a class="btn btn-lg rounded-pill px-5 fw-bold shadow" href="/activites">
+                    @Txt("Voir plus d'activités", "See more activities") <span aria-hidden="true">→</span>
+                </a>
+            </div>
+        }
     </section>
 </div>
 
