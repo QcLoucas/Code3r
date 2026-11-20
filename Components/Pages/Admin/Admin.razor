@@ -171,9 +171,9 @@
                                 </span>
                             </td>
                             <td class="admin-row-action">
-                                <button type="button" class="admin-cancel-button" disabled="@(activite.Statut == "annulee")"
-                                        @onclick="() => AnnulerActivite(activite.IdActivite)">
-                                    @(activite.Statut == "annulee" ? "Annulée" : "Annuler")
+                                <button type="button" class="admin-cancel-button"
+                                        @onclick="() => BasculerAnnulationActivite(activite.IdActivite)">
+                                    @(activite.Statut == "annulee" ? "Réouvrir" : "Annuler")
                                 </button>
                             </td>
                         </tr>
@@ -1299,18 +1299,20 @@ private async Task ChargerActivites()
     }
 }
 
-private async Task AnnulerActivite(uint idActivite)
+private async Task BasculerAnnulationActivite(uint idActivite)
 {
     try
     {
-        var nomActivite = await Activites.AnnulerAsync(idActivite);
-        actionMessage = "L’activité a été annulée.";
+        var (nomActivite, estReouverte) = await Activites.BasculerAnnulationAsync(idActivite);
+        actionMessage = estReouverte
+            ? "L’activité a été réouverte."
+            : "L’activité a été annulée.";
         await ChargerActivites();
-            await logChange("Activite", nomActivite, "Annuler");
+        await logChange("Activite", nomActivite, estReouverte ? "Modifier" : "Annuler");
     }
     catch (Exception ex)
     {
-        listeError = "Impossible d’annuler l’activité : " + ex.Message;
+        listeError = "Impossible de modifier le statut de l’activité : " + ex.Message;
     }
 }
 

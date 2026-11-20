@@ -95,7 +95,8 @@ public sealed class ActiviteRepository(
         await context.SaveChangesAsync();
     }
 
-    public async Task<string> AnnulerAsync(uint idActivite)
+    public async Task<(string Nom, bool EstReouverte)> BasculerAnnulationAsync(
+        uint idActivite)
     {
         await using var context =
             await contextFactory.CreateDbContextAsync();
@@ -109,9 +110,10 @@ public sealed class ActiviteRepository(
                 "L’activité demandée n’existe pas.");
         }
 
-        activite.Statut = "annulee";
+        var estReouverte = activite.Statut == "annulee";
+        activite.Statut = estReouverte ? "ouverte" : "annulee";
         await context.SaveChangesAsync();
-        return activite.Nom;
+        return (activite.Nom, estReouverte);
     }
 
     private async Task<string> ObtenirCoordonneesAsync(string lieu)
