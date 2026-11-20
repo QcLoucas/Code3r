@@ -253,7 +253,7 @@
         await using var context = await DbFactory.CreateDbContextAsync();
         var query = context.Activites
             .AsNoTracking()
-            .Where(a => a.Statut == "ouverte" && a.DateHeureDebut >= DateTime.Today);
+            .Where(a => (a.Statut == "ouverte" || a.Statut == "complete") && a.DateHeureDebut > DateTime.Now);
 
         var terme = searchTerm.Trim();
         if (!string.IsNullOrEmpty(terme))
@@ -282,7 +282,9 @@
             .Include(a => a.Inscriptions.Where(inscription => inscription.Statut == StatutInscription.Confirmee || inscription.Statut == StatutInscription.EnAttente))
             .Include(a => a.PivotInterets).ThenInclude(pivot => pivot.Interet)
             .Include(a => a.PivotPublics).ThenInclude(pivot => pivot.Public)
-            .OrderBy(a => a.DateHeureDebut)
+            .OrderBy(a => a.Statut == "ouverte" ? 1 :
+              a.Statut == "complete" ? 2 : 3)
+            .ThenBy(a => a.DateHeureDebut)
             .ToListAsync();
 
         if (rayonActif is not null)

@@ -39,11 +39,16 @@
             </div>
         </div>
 
+    
         <div class="admin-filters">
             <label class="admin-search">
                 <span>Rechercher</span>
                 <input class="form-control" type="search" placeholder="Rechercher dans les logs"
                        value="@rechercheLogs" @oninput="MettreAJourRecherche" />
+            </label>
+            <label class="admin-status-filter">
+                <span>Date</span>
+                <input class="form-control" type="date" @value="@dateCalendrier" @oninput="MettreAJourDate" />
             </label>
             <label class="admin-status-filter">
                 <span>Table</span>
@@ -55,7 +60,7 @@
                 </select>
             </label>
             <label class="admin-status-filter">
-                <span>Nature du changement</span>
+                <span>Changement</span>
                 <select class="form-select" value="@filtreNatureChangement" @onchange="MettreAJourFiltreNatureChangement">
                     <option value="tous">Tous les statuts</option>
                     <option value="Modifier">Modifier</option>
@@ -88,8 +93,8 @@
                         <tr>
                             <th scope="col">Date</th>
                             <th scope="col">Table</th>
+                            <th scope="col">Nom modifié</th>
                             <th scope="col">Changement</th>
-                            <th scope="col">Nature</th>
                             <th scope="col">Administrateur</th>
                         </tr>
                     </thead>
@@ -130,6 +135,8 @@
     private string filtreTable = "tous";
     private string filtreNatureChangement = "tous";
     private int pageCourante = 1;
+    private string dateCalendrier = "";
+    private DateTime? filtreLog;
 
     private List<Log> LogsFiltres
     {
@@ -142,7 +149,8 @@
                  log.TableChange.Contains(rechercheLogs, StringComparison.OrdinalIgnoreCase) ||
                  log.NatureChangement.Contains(rechercheLogs, StringComparison.OrdinalIgnoreCase)) &&
                 (filtreTable == "tous" || log.TableChange == filtreTable) &&
-                (filtreNatureChangement == "tous" || log.NatureChangement == filtreNatureChangement))
+                (filtreNatureChangement == "tous" || log.NatureChangement == filtreNatureChangement) &&
+                (filtreLog == null || log.DateChangement.Date == filtreLog.Value.Date))
                 .OrderByDescending(log => log.DateChangement)
                 .ToList();
         }
@@ -199,5 +207,21 @@
         "Interet" => "Intérêt",
         _ => table
     };
+
+    private void MettreAJourDate(ChangeEventArgs e)
+    {
+        dateCalendrier = e.Value?.ToString() ?? "";
+        if (DateTime.TryParseExact(dateCalendrier, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var date))
+        {
+            filtreLog = date;
+        }
+        else
+        {
+            filtreLog = null;
+        }
+        pageCourante = 1;
+    }
+
 
 }

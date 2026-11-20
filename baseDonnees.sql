@@ -228,3 +228,86 @@ CREATE TABLE logs
     date_changment DATETIME (6),
     nature_changement ENUM('Modifier', 'Ajouter','Supprimer','Annuler')
 ) ENGINE = InnoDB;
+
+
+DELIMITER //
+
+CREATE TRIGGER after_inscription_insert
+
+AFTER INSERT ON inscription
+
+FOR EACH ROW
+
+BEGIN
+
+    DECLARE nb_inscriptions INT;
+    DECLARE nb_places INT;
+
+    -- Compter les inscriptions pour cette activité
+
+    SELECT COUNT(*)
+    INTO nb_inscriptions
+    FROM inscription
+    WHERE id_activite = NEW.id_activite;
+
+    -- Récupérer le nombre de places disponibles
+
+    SELECT nombre_places
+    INTO nb_places
+    FROM activite
+    WHERE id_activite = NEW.id_activite;
+
+    -- Si toutes les places sont occupées
+
+    IF nb_inscriptions >= nb_places THEN
+        UPDATE activite
+        SET statut = 'complete'
+        WHERE id_activite = NEW.id_activite;
+    END IF;
+
+END //
+
+DELIMITER ;
+
+
+DELIMITER //
+
+CREATE TRIGGER annule_inscription_insert
+
+AFTER UPDATE ON inscription
+
+FOR EACH ROW
+
+BEGIN
+
+    DECLARE nb_inscriptions INT;
+    DECLARE nb_places INT;
+
+    -- Compter les inscriptions pour cette activité
+
+    SELECT COUNT(*)
+    INTO nb_inscriptions
+    FROM inscription
+    WHERE id_activite = NEW.id_activite AND statut IN ('confirmee', 'file_non_confirmee', 'file_attente', 'en_attente');
+
+    -- Récupérer le nombre de places disponibles
+
+    SELECT nombre_places
+    INTO nb_places
+    FROM activite
+    WHERE id_activite = NEW.id_activite;
+
+    -- Si toutes les places sont occupées
+
+    IF nb_inscriptions < nb_places THEN
+        UPDATE activite
+        SET statut = 'ouverte'
+        WHERE id_activite = NEW.id_activite;
+    END IF;
+
+END //
+
+DELIMITER ;
+
+ALTER TABLE activite
+ADD mobiliteReduite bool default false;

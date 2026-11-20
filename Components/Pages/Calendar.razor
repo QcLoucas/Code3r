@@ -178,6 +178,7 @@
                 .AsNoTracking()
                 .Where(activite => activite.Statut != "annulee" &&
                                    activite.DateHeureDebut >= _gridStart &&
+                                   activite.DateHeureDebut >= DateTime.Today &&
                                    activite.DateHeureDebut < _gridEndExclusive)
                 .OrderBy(activite => activite.DateHeureDebut)
                 .ToListAsync();
