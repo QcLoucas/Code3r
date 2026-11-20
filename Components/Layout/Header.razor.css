@@ -1,10 +1,7 @@
 .entete {
     position: relative;
-    width: 100%;
-    max-width: 90rem;
-    margin-inline: auto;
     padding: 0.75rem 0.75rem 0;
-    z-index: 1000;
+    z-index: 1000;  /* le Header est en avant de tout */
 }
 
 .entete-cadre {
@@ -16,17 +13,8 @@
     border-radius: 1.75rem;
     background:
         radial-gradient(120% 140% at 85% 0%, #2b6331 0%, transparent 60%),
-        #1E492D;
-    box-shadow: 0 0.25rem 1rem rgb(11 35 65 / 0.18);
-}
-
-.entete-cadre::before {
-    content: "";
-    position: absolute;
-    inset: 0.5rem;
-    border: 1px solid rgb(255 255 255 / 0.35);
-    border-radius: 1.25rem;
-    pointer-events: none;
+        var(--v3r-vert-fonce);
+    box-shadow: 0 0.25rem 1rem color-mix(in srgb, var(--v3r-marine) 18%, transparent);
 }
 
 .entete-barre {
@@ -215,9 +203,9 @@
 .entete-nav ::deep .entete-lien.active {
     background: #fff;
     border-color: #fff;
-    color: #1E492D;
+    color: var(--v3r-vert-fonce);
     font-weight: 700;
-    box-shadow: 0 0.15rem 0.5rem rgb(11 35 65 / 0.25);
+    box-shadow: 0 0.15rem 0.5rem color-mix(in srgb, var(--v3r-marine) 25%, transparent);
 }
 
 @media (prefers-reduced-motion: no-preference) {

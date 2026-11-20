@@ -1,13 +1,5 @@
 .home {
-    --vert-fonce: #1E492D;
-    --bleu: #0076D5;
-    --marine: #0B2341;
-
     --rayon-tile: 1.75rem;
-    --retrait-filet: 0.6rem;
-
-    max-width: 90rem;
-    margin-inline: auto;
     font-family: 'Poppins', system-ui, sans-serif;
 }
 
@@ -15,17 +7,7 @@
     position: relative;
     overflow: hidden;
     border-radius: var(--rayon-tile);
-}
-
-/* Effet de profondeur arrondi */
-.tile::after {
-    content: "";
-    position: absolute;
-    inset: var(--retrait-filet);
-    border: 2px solid rgba(255, 255, 255, 0.35);
-    border-radius: calc(var(--rayon-tile) - var(--retrait-filet));
-    pointer-events: none;
-    z-index: 3;
+    --filet-rayon-cadre: var(--rayon-tile);
 }
 
 .tile-content {
@@ -50,7 +32,7 @@
 .tile-activity {
     --rayon-tile: 2.5rem;
     aspect-ratio: 1;
-    background-color: var(--vert-fonce);
+    background-color: var(--v3r-vert-fonce);
 }
 
 .tile-image {
@@ -114,16 +96,16 @@
 }
 
 .tile-link:focus-visible {
-    outline: 3px solid var(--marine);
+    outline: 3px solid var(--v3r-marine);
     outline-offset: 3px;
 }
 
 .tile-blue {
-    background-color: var(--bleu);
+    background-color: var(--v3r-bleu);
 }
 
 .tile-marine {
-    background-color: var(--marine);
+    background-color: var(--v3r-marine);
 }
 
 .icone {
@@ -134,7 +116,7 @@
 /* tile 4 : Carte interactive */
 
 .tile-card {
-    background-color: var(--vert-fonce);
+    background-color: var(--v3r-vert-fonce);
     min-height: 11rem;
 }
 

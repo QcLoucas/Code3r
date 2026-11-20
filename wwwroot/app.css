@@ -6,6 +6,49 @@
     font-display: swap;
 }
 
+/* Couleurs de la ville de Trois-Rivières */
+:root {
+    --v3r-bleu: #0076D5;
+    --v3r-bleu-pale: #78C6E0;
+    --v3r-lime: #C5D800;
+    --v3r-marine: #0B2341;
+    --v3r-vert-fonce: #1E492D;
+    --v3r-vert: #68B545;
+}
+
+.filet {
+    --filet-retrait: 0.5rem;
+    --filet-epaisseur: 1px;
+    --filet-couleur: rgb(255 255 255 / 0.35);
+    --filet-rayon-cadre: 1.75rem;
+
+    position: relative;
+}
+
+.filet::before {
+    content: "";
+    position: absolute;
+    inset: var(--filet-retrait);
+    z-index: 3;
+    border: var(--filet-epaisseur) solid var(--filet-couleur);
+    border-radius: calc(var(--filet-rayon-cadre) - var(--filet-retrait));
+    pointer-events: none;
+}
+
+/* Bouton « Voir plus d'activités » : bleu de la Ville, même style partout */
+.btn-voir-plus {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--v3r-bleu);
+    --bs-btn-border-color: var(--v3r-bleu);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: color-mix(in srgb, var(--v3r-bleu) 85%, #000);
+    --bs-btn-hover-border-color: color-mix(in srgb, var(--v3r-bleu) 85%, #000);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: color-mix(in srgb, var(--v3r-bleu) 75%, #000);
+    --bs-btn-active-border-color: color-mix(in srgb, var(--v3r-bleu) 75%, #000);
+    --bs-btn-focus-shadow-rgb: 0, 118, 213;
+}
+
 .titre {
     font-family: "TitrePrincipale", sans-serif;
 }

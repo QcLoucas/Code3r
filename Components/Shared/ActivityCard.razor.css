@@ -5,7 +5,7 @@
     overflow: hidden;
     border-radius: 1.75rem;
     background: #fff;
-    box-shadow: 0 0.25rem 1rem rgb(11 35 65 / 0.18);
+    box-shadow: 0 0.25rem 1rem color-mix(in srgb, var(--v3r-marine) 18%, transparent);
 }
 
 /* Header */
@@ -26,18 +26,13 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgb(30 73 45 / 0.55), transparent 60%);
+    background: linear-gradient(to top, color-mix(in srgb, var(--v3r-vert-fonce) 55%, transparent), transparent 60%);
     pointer-events: none;
 }
 
-.card-media::before {
-    content: "";
-    position: absolute;
-    inset: 0.5rem;
-    z-index: 1;
-    border: 1px solid rgb(255 255 255 / 0.45);
-    border-radius: 1.25rem;
-    pointer-events: none;
+/* Filet un peu plus visible sur l'image */
+.card-media {
+    --filet-couleur: rgb(255 255 255 / 0.45);
 }
 
 .card-days {
@@ -48,7 +43,7 @@
     padding: 0.2rem 0.7rem;
     border-radius: 999px;
     background: #fff;
-    color: #0B2341;
+    color: var(--v3r-marine);
     font-family: 'Poppins', system-ui, sans-serif;
     font-size: 0.8rem;
     font-weight: 600;
@@ -68,7 +63,7 @@
     font-weight: 800;
     font-size: 2rem;
     line-height: 1;
-    color: #0B2341;
+    color: var(--v3r-marine);
 }
 
 .card-title::after {
@@ -102,18 +97,9 @@
     padding: 1.25rem 1.5rem 1.5rem;
     background:
         radial-gradient(120% 140% at 85% 0%, #2B6340 0%, transparent 60%),
-        #1E492D;
+        var(--v3r-vert-fonce);
     color: #fff;
     font-family: 'Poppins', system-ui, sans-serif;
-}
-
-.card-footer::before {
-    content: "";
-    position: absolute;
-    inset: 0.5rem;
-    border: 1px solid rgb(255 255 255 / 0.35);
-    border-radius: 1.25rem;
-    pointer-events: none;
 }
 
 .card-info {
@@ -157,7 +143,7 @@
 
 .card-register {
     background: #fff;
-    color: #0B2341;
+    color: var(--v3r-marine);
     text-decoration: none;
 }
 
@@ -183,6 +169,6 @@
 
     .card:hover {
         transform: translateY(-0.25rem);
-        box-shadow: 0 0.5rem 1.5rem rgb(11 35 65 / 0.25);
+        box-shadow: 0 0.5rem 1.5rem color-mix(in srgb, var(--v3r-marine) 25%, transparent);
     }
 }

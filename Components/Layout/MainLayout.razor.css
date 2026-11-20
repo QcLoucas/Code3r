@@ -1,4 +1,7 @@
 .main-layout {
+    /* Largeur maximale de l'en-tête et des pages */
+    --largeur-max: 90rem;
+
     display: flex;
     flex-direction: column;
     min-height: 100vh;
@@ -14,6 +17,13 @@
 
 main {
     flex: 1;
+}
+
+.main-layout ::deep .entete,
+.content {
+    width: 100%;
+    max-width: var(--largeur-max);
+    margin-inline: auto;
 }
 
 footer {

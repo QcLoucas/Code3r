@@ -26,7 +26,7 @@
     <div class="row g-3 pb-3">
         <!-- Tuile 1 : Activité carrousel -->
         <div class="col-12 col-lg-5">
-            <section class="tile tile-activity text-white" aria-labelledby="titre-prochaine">
+            <section class="tile filet tile-activity text-white" aria-labelledby="titre-prochaine">
                 @if (SelectedActivity is { } activite)
                 {
                     @if (!string.IsNullOrWhiteSpace(activite.UrlImage))
@@ -91,7 +91,7 @@
             <div class="row gx-3">
                 <!-- Tuile 2 : Lien vers le calendrier -->
                 <div class="col-6">
-                    <a class="tile tile-link tile-blue h-100 d-flex flex-column justify-content-between p-3 p-lg-4 text-white text-decoration-none"
+                    <a class="tile filet tile-link tile-blue h-100 d-flex flex-column justify-content-between p-3 p-lg-4 text-white text-decoration-none"
                        href="/calendrier">
                         <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -107,7 +107,7 @@
 
                 <!-- Tuile 3 : Lien vers la liste d'activités -->
                 <div class="col-6">
-                    <a class="tile tile-link tile-marine h-100 d-flex flex-column justify-content-between p-3 p-lg-4 text-white text-decoration-none"
+                    <a class="tile filet tile-link tile-marine h-100 d-flex flex-column justify-content-between p-3 p-lg-4 text-white text-decoration-none"
                        href="/activites">
                         <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -125,7 +125,7 @@
             </div>
 
             <!-- Tuile 4 : Carte des activités -->
-            <section class="tile tile-card flex-grow-1 text-white"
+            <section class="tile filet tile-card flex-grow-1 text-white"
                      aria-labelledby="titre-carte">
                 <NavLink class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column gap-3 p-3 p-lg-4 text-decoration-none text-white"
                           href="/carte">
@@ -150,7 +150,7 @@
                 @foreach (var activiteAVenir in nextActivities)
                 {
                     <div class="col-12 col-md-6 col-xl-4">
-                        <section class="tile tile-activity text-white h-100" aria-labelledby="titre-avenir-@activiteAVenir.IdActivite">
+                        <section class="tile filet tile-activity text-white h-100" aria-labelledby="titre-avenir-@activiteAVenir.IdActivite">
 
                         @if (!string.IsNullOrWhiteSpace(activiteAVenir.UrlImage))
                         {
@@ -188,7 +188,7 @@
         @if (nextActivities.Count > 0)
         {
             <div class="d-flex justify-content-center mt-4">
-                <a class="btn btn-lg rounded-pill px-5 fw-bold shadow" href="/activites">
+                <a class="btn btn-voir-plus btn-lg rounded-pill px-5 fw-bold shadow" href="/activites">
                     @Txt("Voir plus d'activités", "See more activities") <span aria-hidden="true">→</span>
                 </a>
             </div>
