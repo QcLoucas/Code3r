@@ -22,6 +22,8 @@ public partial class EngagementCitoyenDbContext : DbContext
 
     public virtual DbSet<Inscription> Inscriptions { get; set; }
 
+    public virtual DbSet<ImageActivite> ImagesActivite { get; set; }
+
     public virtual DbSet<JournalAudit> JournalAudits { get; set; }
 
     public virtual DbSet<Log> Logs { get; set; }
@@ -80,9 +82,6 @@ public partial class EngagementCitoyenDbContext : DbContext
                 .HasMaxLength(100)
                 .HasColumnName("nom");
             entity.Property(e => e.NombrePlaces).HasColumnName("nombre_places");
-            entity.Property(e => e.UrlImage)
-                .HasMaxLength(100)
-                .HasColumnName("url_image");
             entity.Property(e => e.Statut)
                 .HasDefaultValueSql("'ouverte'")
                 .HasColumnType("enum('ouverte')")
@@ -92,6 +91,33 @@ public partial class EngagementCitoyenDbContext : DbContext
                 .HasForeignKey(d => d.IdAdministrateur)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_activite_administrateur");
+        });
+
+        modelBuilder.Entity<ImageActivite>(entity =>
+        {
+            entity.HasKey(e => e.IdImageActivite).HasName("PRIMARY");
+
+            entity.ToTable("image_activite");
+
+            entity.HasIndex(e => e.NomFichier, "uq_image_activite_nom_fichier").IsUnique();
+
+            entity.HasIndex(e => new { e.IdActivite, e.EstPrincipale }, "ix_image_activite_activite");
+
+            entity.Property(e => e.IdImageActivite).HasColumnName("id_image_activite");
+            entity.Property(e => e.IdActivite).HasColumnName("id_activite");
+            entity.Property(e => e.NomFichier)
+                .HasMaxLength(100)
+                .HasColumnName("nom_fichier");
+            entity.Property(e => e.EstPrincipale).HasColumnName("est_principale");
+            entity.Property(e => e.DateAjout)
+                .HasMaxLength(6)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP(6)")
+                .HasColumnName("date_ajout");
+
+            entity.HasOne(d => d.IdActiviteNavigation).WithMany(p => p.Images)
+                .HasForeignKey(d => d.IdActivite)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_image_activite_activite");
         });
 
         modelBuilder.Entity<Administrateur>(entity =>

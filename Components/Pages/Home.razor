@@ -29,14 +29,11 @@
             <section class="tile filet tile-activity text-white" aria-labelledby="titre-prochaine">
                 @if (SelectedActivity is { } activite)
                 {
-                    @if (!string.IsNullOrWhiteSpace(activite.UrlImage))
-                    {
-                        <img @key="activite.IdActivite"
-                            class="tile-image opacity-50"
-                            src="@ImageUrl(activite)"
-                            alt=""
-                            onerror="this.style.display='none'" />
-                    }
+                    <img @key="activite.IdActivite"
+                        class="tile-image opacity-50"
+                        src="@ImageActiviteHelper.UrlPrincipale(activite)"
+                        alt=""
+                        onerror="this.onerror=null; this.src='/images/Logo-V3R-carre-2022.svg';" />
 
                     <div class="tile-content d-flex flex-column h-100 p-4 p-lg-5">
                         <span class="badge rounded-pill text-bg-light fs-6 align-self-start mb-3">
@@ -152,13 +149,10 @@
                     <div class="col-12 col-md-6 col-xl-4">
                         <section class="tile filet tile-activity text-white h-100" aria-labelledby="titre-avenir-@activiteAVenir.IdActivite">
 
-                        @if (!string.IsNullOrWhiteSpace(activiteAVenir.UrlImage))
-                        {
-                            <img class="tile-image opacity-50"
-                                src="@ImageUrl(activiteAVenir)"
-                                alt=""
-                                onerror="this.style.display='none'" />
-                        }
+                        <img class="tile-image opacity-50"
+                            src="@ImageActiviteHelper.UrlPrincipale(activiteAVenir)"
+                            alt=""
+                            onerror="this.onerror=null; this.src='/images/Logo-V3R-carre-2022.svg';" />
 
                         <div class="tile-content d-flex flex-column h-100 p-4 p-lg-5">
                             <span class="badge rounded-pill text-bg-light fs-6 align-self-start mb-3">
@@ -239,6 +233,7 @@
         var upcomingActivities = await context.Activites
             .AsNoTracking()
             .Include(a => a.Inscriptions)
+            .Include(a => a.Images.Where(image => image.EstPrincipale))
             .Where(a => a.Statut == "ouverte" && a.DateHeureDebut > limiteInscription)
             .OrderBy(a => a.DateHeureDebut)
             .ToListAsync();
@@ -313,7 +308,6 @@
         }
     }
 
-    private static string ImageUrl(Activite activite) => $"/images/activite/{activite.UrlImage}";
 
     private string daysLabel(Activite activite)
     {

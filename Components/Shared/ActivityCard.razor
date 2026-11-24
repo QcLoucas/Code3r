@@ -74,7 +74,6 @@
         ? Activite.Description[..50] + "..."
         : Activite.Description ?? "";
 
-    private string UrlImage => Activite.UrlImage is null
-        ? "/images/Logo-V3R-carre-2022.svg"
-        : $"/images/activite/{Activite.UrlImage}";
+    // Image principale de l'activité, sinon le logo V3R.
+    private string UrlImage => ImageActiviteHelper.UrlPrincipale(Activite);
 }

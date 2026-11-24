@@ -72,6 +72,47 @@
     background: #f3f6f9;
 }
 
+/* Galerie : grande image + vignettes cliquables */
+.activity-gallery {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    width: 100%;
+}
+
+.activity-thumbnails {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.activity-thumbnail {
+    display: block;
+    width: 5rem;
+    aspect-ratio: 4 / 3;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid #d5dde6;
+    border-radius: .75rem;
+    background: #f3f6f9;
+    cursor: pointer;
+}
+
+.activity-thumbnail img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.activity-thumbnail.is-active,
+.activity-thumbnail:focus-visible {
+    border-color: var(--v3r-bleu);
+    outline: none;
+}
+
 .activity-when {
     display: flex;
     justify-content: center;
@@ -129,7 +170,8 @@
     .tag-group      { justify-content: flex-start; }
     .activity-title { grid-area: title; }
     .activity-description { grid-area: desc; margin: 0; }
-    .activity-image { grid-area: image; aspect-ratio: 4 / 3; }
+    .activity-gallery { grid-area: image; }
+    .activity-image { aspect-ratio: 4 / 3; }
     .activity-when  { grid-area: when; justify-self: start; }
     .activity-form  { grid-area: form; margin: 0; max-width: none; }
 
@@ -140,23 +182,6 @@
         height: auto;
         min-height: 18rem;
     }
-
-    /* Sans image : une seule colonne d'informations, puis carte | formulaire */
-    .activity-info--no-image {
-        grid-template-rows: auto;
-        grid-template-areas:
-            "tags  tags"
-            "title title"
-            "desc  desc"
-            "when  when"
-            "map   form";
-        text-align: center;
-    }
-
-    .activity-info--no-image .activity-tags { align-items: center; }
-    .activity-info--no-image .tag-group { justify-content: center; }
-    .activity-info--no-image .activity-description { margin: 0 auto; }
-    .activity-info--no-image .activity-when { justify-self: center; }
 }
 
 /* Animation */

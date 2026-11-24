@@ -21,8 +21,7 @@
     else
     {
         <!-- Informations concernant l'activité -->
-        <div class="activity-info @(string.IsNullOrWhiteSpace(activity.UrlImage) ? "activity-info--no-image" : "")"
-                 aria-labelledby="activity-title">
+        <div class="activity-info" aria-labelledby="activity-title">
 
             <!-- Tags -->
             @if (activity.PivotPublics.Any() || activity.PivotInterets.Any())
@@ -54,10 +53,31 @@
 
             <p class="activity-description">@activity.Description</p>
 
-            @if (!string.IsNullOrWhiteSpace(activity.UrlImage))
-            {
-                <img class="activity-image" src="@($"/images/activite/{activity.UrlImage}")" alt="" />
-            }
+            <div class="activity-gallery">
+                <!-- ImageAffichee est null s'il n'y a aucune image : le helper retourne alors le logo -->
+                <img class="activity-image" src="@ImageActiviteHelper.Url(ImageAffichee)" alt=""
+                     onerror="this.onerror=null; this.src='/images/Logo-V3R-carre-2022.svg';" />
+
+                @if (images.Count > 1)
+                {
+                    <ul class="activity-thumbnails" aria-label="Images de l'activité">
+                        @for (var index = 0; index < images.Count; index++)
+                        {
+                            var position = index;
+                            <li>
+                                <button type="button"
+                                        class="activity-thumbnail @(position == indexImage ? "is-active" : "")"
+                                        aria-label="Afficher l'image @(position + 1) sur @images.Count"
+                                        aria-pressed="@(position == indexImage ? "true" : "false")"
+                                        @onclick="() => indexImage = position">
+                                    <img src="@ImageActiviteHelper.Url(images[position])" alt="" loading="lazy"
+                                         onerror="this.onerror=null; this.src='/images/Logo-V3R-carre-2022.svg';" />
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
 
             <div class="activity-when">
                 <div class="when-text">
@@ -185,6 +205,9 @@
     [Parameter]
     public int ActivityId { get; set; }
     private Activite? activity;
+    private List<ImageActivite> images = new();
+    private int indexImage;
+    private ImageActivite? ImageAffichee => indexImage < images.Count ? images[indexImage] : null;
     private ActivityRegister model = new();
     private string? message;
     private string messageCssClass = "alert-success";
@@ -208,7 +231,14 @@
                 .ThenInclude(pivot => pivot.Interet)
             .Include(a => a.PivotPublics)
                 .ThenInclude(pivot => pivot.Public)
+            .Include(a => a.Images)
             .FirstOrDefaultAsync(a => a.IdActivite == (uint)ActivityId);
+
+        images = activity?.Images
+            .OrderByDescending(image => image.EstPrincipale)
+            .ThenBy(image => image.IdImageActivite)
+            .ToList() ?? new();
+        indexImage = 0;
 
         await RafraichirPlacesAsync();
         await ChargerActivitesSimilaires();
@@ -297,6 +327,7 @@
                     inscription.Statut == StatutInscription.EnAttente))
             .Include(candidate => candidate.PivotInterets)
             .Include(candidate => candidate.PivotPublics)
+            .Include(candidate => candidate.Images.Where(image => image.EstPrincipale))
             .ToListAsync();
 
         activitesSimilaires = candidates

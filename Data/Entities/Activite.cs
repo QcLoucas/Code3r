@@ -31,9 +31,9 @@ public partial class Activite
 
     public DateTime DateModification { get; set; }
 
-    public string? UrlImage { get; set; }
-
     public virtual Administrateur IdAdministrateurNavigation { get; set; } = null!;
+
+    public virtual ICollection<ImageActivite> Images { get; set; } = new List<ImageActivite>();
 
     public virtual ICollection<Inscription> Inscriptions { get; set; } = new List<Inscription>();
 

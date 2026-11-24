@@ -176,6 +176,7 @@
             await using var context = await DbFactory.CreateDbContextAsync();
             _activites = await context.Activites
                 .AsNoTracking()
+                .Include(activite => activite.Images.Where(image => image.EstPrincipale))
                 .Where(activite => activite.Statut != "annulee" &&
                                    activite.DateHeureDebut >= _gridStart &&
                                    activite.DateHeureDebut >= DateTime.Today &&

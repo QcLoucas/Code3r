@@ -89,7 +89,6 @@ public sealed class ActiviteRepository(
         activite.DateHeureFin = modification.DateHeureFin;
         activite.Lieu = modification.Lieu;
         activite.NombrePlaces = modification.NombrePlaces;
-        activite.UrlImage = modification.UrlImage;
         activite.Statut = modification.Statut;
 
         await context.SaveChangesAsync();

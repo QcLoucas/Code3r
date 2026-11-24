@@ -462,11 +462,14 @@
                     </div>
 
                         <div class="admin-form-field admin-form-field--wide">
-                            <label for="Image" class="form-label">Image de l’activité</label>
-                            <InputFile id="Image" class="form-control" OnChange="HandleImageUpload" accept=".png, .jpg, .jpeg" />
-                            @if (selectedImage is not null)
+                            <label for="Image" class="form-label">Images de l’activité (PNG, JPG, JPEG, maximum 5 Mo chacune)</label>
+                            <InputFile id="Image" class="form-control" OnChange="HandleImageUpload" accept=".png, .jpg, .jpeg" multiple />
+                            @if (selectedImages.Count > 0)
                             {
-                                <small class="admin-help">Fichier sélectionné : @selectedImage.Name</small>
+                                <small class="admin-help">
+                                    @selectedImages.Count fichier(s) sélectionné(s) : @(string.Join(", ", selectedImages.Select(f => f.Name))).
+                                    La première image sera l’image principale (affichée sur les cartes).
+                                </small>
                             }
                         </div>
                             <div class="admin-form-field admin-form-field--wide form-control">
@@ -613,19 +616,55 @@
                                           required></textarea>
                             </div>
                             <div class="admin-form-field admin-form-field--wide">
-                                <label for="editImage" class="form-label">Remplacer l’image (PNG, JPG, JPEG, maximum 5 Mo)</label>
-                                <InputFile id="editImage" class="form-control" OnChange="HandleEditImageUpload"
-                                           accept=".png,.jpg,.jpeg" />
-                                @if (editImage is not null)
+                                <span class="form-label d-block">Images actuelles</span>
+                                @if (editImagesActuelles.Count == 0)
                                 {
-                                    <small class="admin-help">Nouvelle image : @editImage.Name</small>
+                                    <small class="admin-help">Aucune image : le logo V3R est affiché sur les cartes.</small>
                                 }
-                                else if (!string.IsNullOrWhiteSpace(editImageActuelle))
+                                else
                                 {
-                                    <small class="admin-help">L’image actuelle sera conservée si aucun fichier n’est
-                                        choisi.</small>
+                                    <ul class="list-unstyled d-flex flex-wrap gap-3 mb-2">
+                                        @foreach (var image in editImagesActuelles)
+                                        {
+                                            var aSupprimer = editImagesASupprimer.Contains(image.IdImageActivite);
+                                            <li class="d-flex flex-column align-items-start gap-1 @(aSupprimer ? "opacity-50" : "")">
+                                                <img src="@ImageActiviteHelper.Url(image)" alt="" width="120" height="90"
+                                                     style="object-fit: cover; border-radius: .5rem;"
+                                                     onerror="this.onerror=null; this.src='/images/Logo-V3R-carre-2022.svg';" />
+                                                @if (image.EstPrincipale)
+                                                {
+                                                    <span class="badge text-bg-primary">Principale</span>
+                                                }
+                                                <button type="button" class="btn btn-sm @(aSupprimer ? "btn-outline-secondary" : "btn-outline-danger")"
+                                                        @onclick="() => BasculerSuppressionImage(image.IdImageActivite)">
+                                                    @(aSupprimer ? "Annuler la suppression" : "Supprimer")
+                                                </button>
+                                            </li>
+                                        }
+                                    </ul>
+                                    @if (editImagesASupprimer.Count > 0)
+                                    {
+                                        <small class="admin-help d-block">
+                                            @editImagesASupprimer.Count image(s) seront supprimée(s) définitivement à l’enregistrement.
+                                        </small>
                                     }
-                                </div>
+                                }
+                            </div>
+                            <div class="admin-form-field admin-form-field--wide">
+                                <label for="editImage" class="form-label">Ajouter des images (PNG, JPG, JPEG, maximum 5 Mo chacune)</label>
+                                <InputFile id="editImage" class="form-control" OnChange="HandleEditImageUpload"
+                                           accept=".png,.jpg,.jpeg" multiple />
+                                @if (editNouvellesImages.Count > 0)
+                                {
+                                    <small class="admin-help">
+                                        Nouvelle(s) image(s) : @(string.Join(", ", editNouvellesImages.Select(f => f.Name))).
+                                        @if (!ResteUneImagePrincipale)
+                                        {
+                                            <text>La première deviendra l’image principale.</text>
+                                        }
+                                    </small>
+                                }
+                            </div>
                             <div class="admin-form-field admin-form-field--wide">
                                 <input id="editMobiliteReduite" type="checkbox" class="form-check-input"
                                        @bind="editMobiliteReduite" />
@@ -702,8 +741,7 @@ private int? nombreParticipants;
 private string? dateError;
 private string? dbError;
 private string? successMessage;
-private IBrowserFile? selectedImage;
-private string? imageUrl;
+private List<IBrowserFile> selectedImages = new();
 private bool isSubmitting;
 
 private string testEmail = "";
@@ -734,8 +772,14 @@ private TimeOnly? editHeureDebut;
 private TimeOnly? editHeureFin;
 private int editNombrePlaces;
 private bool editMobiliteReduite;
-private string? editImageActuelle;
-private IBrowserFile? editImage;
+private List<ImageActivite> editImagesActuelles = new();
+private List<IBrowserFile> editNouvellesImages = new();
+private HashSet<uint> editImagesASupprimer = new();
+
+// Vrai si une image principale existe encore après les suppressions demandées.
+private bool ResteUneImagePrincipale => editImagesActuelles.Any(i =>
+    i.EstPrincipale && !editImagesASupprimer.Contains(i.IdImageActivite));
+
 private string? editError;
 private bool chargementModification;
 private bool enregistrementModification;
@@ -887,7 +931,6 @@ private async Task SubmitActivity()
     dbError = null;
     successMessage = null;
     actionMessage = null;
-    imageUrl = null;
 
 
     var today = DateOnly.FromDateTime(DateTime.Today);
@@ -921,9 +964,11 @@ private async Task SubmitActivity()
         return;
     }
 
+    var imagesEnregistrees = new List<string>();
     try
     {
-        imageUrl = await SaveImageAsync(selectedImage);
+        foreach (var fichier in selectedImages)
+            imagesEnregistrees.Add(await SaveImageAsync(fichier));
 
         var activite = new Activite
         {
@@ -933,7 +978,14 @@ private async Task SubmitActivity()
             DateHeureFin = fin,
             Lieu = adresse,
             NombrePlaces = (uint)nombreParticipants.Value,
-            UrlImage = imageUrl,
+            // La première image téléversée devient l’image principale.
+            Images = imagesEnregistrees
+                .Select((nomFichier, index) => new ImageActivite
+                {
+                    NomFichier = nomFichier,
+                    EstPrincipale = index == 0
+                })
+                .ToList(),
             MobiliteReduite = mobiliteReduite,
             PivotInterets = interets
                 .Where(interet => interetsSelectionnes.Contains(interet.IdInteret))
@@ -948,9 +1000,8 @@ private async Task SubmitActivity()
             await logChange("Activite", activite.Nom, "Ajouter");
             
         await Activites.AjouterAsync(activite, 1);
-        // L’image est maintenant liée à une activité enregistrée : ne pas la supprimer
-        // si la fermeture du modal échoue ensuite.
-        imageUrl = null;
+        // Les images sont maintenant liées à une activité enregistrée : ne pas les supprimer si la fermeture du modal échoue ensuite.
+        imagesEnregistrees.Clear();
         actionMessage = "L’activité a été créée avec succès.";
         try
         {
@@ -965,12 +1016,8 @@ private async Task SubmitActivity()
     }
     catch (Exception ex)
     {
-        if (!string.IsNullOrWhiteSpace(imageUrl))
-        {
-            var savedImagePath = Path.Combine("wwwroot", "images", "activite", imageUrl);
-            if (File.Exists(savedImagePath))
-                File.Delete(savedImagePath);
-        }
+        foreach (var nomFichier in imagesEnregistrees)
+            SupprimerFichierImage(nomFichier);
 
         dbError = "Impossible d’ajouter l’activité. " + ex.Message;
     }
@@ -991,8 +1038,7 @@ private void ResetForm()
     heureFin = null;
     nombreParticipants = null;
     mobiliteReduite = false;
-    selectedImage = null;
-    imageUrl = null;
+    selectedImages = new();
     dateError = null;
     dbError = null;
     successMessage = null;
@@ -1220,36 +1266,49 @@ private Task GeneratePasswordHash()
 
 private Task HandleImageUpload(InputFileChangeEventArgs e)
 {
-    selectedImage = e.File;
-    imageUrl = null;
+    // Aucune limite sur le nombre d’images (GetMultipleFiles en accepte 10 par défaut).
+    selectedImages = e.GetMultipleFiles(int.MaxValue).ToList();
     dbError = null;
     return Task.CompletedTask;
 }
 
-    private async Task<string> SaveImageAsync(IBrowserFile file)
+// Enregistre le fichier dans wwwroot/images/activite et retourne le nom généré.
+private static async Task<string> SaveImageAsync(IBrowserFile file)
+{
+    const long maxFileSize = 5 * 1024 * 1024;
+    var extension = Path.GetExtension(file.Name).ToLowerInvariant();
+    if (extension is not (".png" or ".jpg" or ".jpeg"))
+        throw new InvalidOperationException($"Le fichier « {file.Name} » n’est pas une image PNG, JPG ou JPEG.");
+
+    var filename = Guid.NewGuid().ToString("N") + extension;
+    var directory = Path.Combine("wwwroot", "images", "activite");
+    var filePath = Path.Combine(directory, filename);
+    Directory.CreateDirectory(directory);
+
+    await using var image = file.OpenReadStream(maxFileSize);
+    await using var fileStream = new FileStream(filePath, FileMode.CreateNew);
+    await image.CopyToAsync(fileStream);
+    return filename;
+}
+
+// Efface le fichier d’une image dans wwwroot.
+private static void SupprimerFichierImage(string nomFichier)
+{
+    var nom = Path.GetFileName(nomFichier);
+    if (string.IsNullOrWhiteSpace(nom) || nom == ImageActiviteHelper.NomFichierLogo)
+        return;
+
+    try
     {
-        if (file is null)
-            return "Logo-V3R-carre-2022.svg";
-
-        const long maxFileSize = 5 * 1024 * 1024;
-        var extension = Path.GetExtension(file.Name);
-        if (string.Equals(extension, ".png", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(extension, ".jpg", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(extension, ".jpeg", StringComparison.OrdinalIgnoreCase))
-        {
-        var filename = Guid.NewGuid().ToString("N") + extension;
-        var directory = Path.Combine("wwwroot", "images", "activite");
-        var filePath = Path.Combine(directory, filename);
-        Directory.CreateDirectory(directory);
-
-        await using var image = file.OpenReadStream(maxFileSize);
-        await using var fileStream = new FileStream(filePath, FileMode.CreateNew);
-        await image.CopyToAsync(fileStream);
-        return filename;
-        }
-
-        return "Logo-V3R-carre-2022.svg";
+        var chemin = Path.Combine("wwwroot", "images", "activite", nom);
+        if (File.Exists(chemin))
+            File.Delete(chemin);
     }
+    catch
+    {
+        // La base de données est déjà à jour; un fichier orphelin peut être supprimé plus tard.
+    }
+}
 
 private async Task ChargerActivites()
 {
@@ -1287,7 +1346,9 @@ private async Task OuvrirModification(uint idActivite)
     chargementModification = true;
     enregistrementModification = false;
     editError = null;
-    editImage = null;
+    editNouvellesImages = new();
+    editImagesASupprimer.Clear();
+    editImagesActuelles = new();
     editInteretsSelectionnes.Clear();
     editPublicsSelectionnes.Clear();
 
@@ -1298,6 +1359,7 @@ private async Task OuvrirModification(uint idActivite)
             .AsNoTracking()
             .Include(a => a.PivotInterets)
             .Include(a => a.PivotPublics)
+            .Include(a => a.Images)
             .FirstOrDefaultAsync(a => a.IdActivite == idActivite);
 
         if (activite is null)
@@ -1316,7 +1378,7 @@ private async Task OuvrirModification(uint idActivite)
         editHeureFin = TimeOnly.FromDateTime(activite.DateHeureFin);
         editNombrePlaces = (int)activite.NombrePlaces;
         editMobiliteReduite = activite.MobiliteReduite;
-        editImageActuelle = activite.UrlImage ?? string.Empty;
+        editImagesActuelles = TrierImages(activite.Images);
 
         foreach (var pivot in activite.PivotInterets)
             editInteretsSelectionnes.Add(pivot.IdInteret);
@@ -1351,7 +1413,7 @@ private void BasculerEditPublic(uint idPublic)
 
 private Task HandleEditImageUpload(InputFileChangeEventArgs e)
 {
-    editImage = e.File;
+    editNouvellesImages = e.GetMultipleFiles(int.MaxValue).ToList();
     editError = null;
     return Task.CompletedTask;
 }
@@ -1398,39 +1460,56 @@ private async Task EnregistrerModification()
     }
 
     enregistrementModification = true;
-    string? nouvelleImage = null;
+    var nouvellesImages = new List<string>();
     try
     {
-        if (editImage is not null)
-            nouvelleImage = await SaveImageAsync(editImage);
+        foreach (var fichier in editNouvellesImages)
+            nouvellesImages.Add(await SaveImageAsync(fichier));
 
         await using var context = await DbFactory.CreateDbContextAsync();
         var activite = await context.Activites
             .Include(a => a.PivotInterets)
             .Include(a => a.PivotPublics)
+            .Include(a => a.Images)
             .FirstOrDefaultAsync(a => a.IdActivite == activiteEnEditionId.Value);
 
         if (activite is null)
         {
-            if (nouvelleImage is not null)
-            {
-                var imageOrpheline = Path.Combine("wwwroot", "images", "activite", Path.GetFileName(nouvelleImage));
-                if (File.Exists(imageOrpheline))
-                    File.Delete(imageOrpheline);
-            }
+            foreach (var nomFichier in nouvellesImages)
+                SupprimerFichierImage(nomFichier);
+            nouvellesImages.Clear();
             editError = "Cette activité n’existe plus.";
             return;
         }
 
-        var ancienneImage = activite.UrlImage;
         activite.Nom = editNom.Trim();
         activite.Description = editDescription.Trim();
         activite.DateHeureDebut = debut;
         activite.DateHeureFin = fin;
         activite.NombrePlaces = (uint)editNombrePlaces;
         activite.MobiliteReduite = editMobiliteReduite;
-        if (nouvelleImage is not null)
-            activite.UrlImage = nouvelleImage;
+
+        // Images à supprimer : on retire les lignes maintenant, les fichiers après la sauvegarde.
+        var imagesSupprimees = activite.Images
+            .Where(i => editImagesASupprimer.Contains(i.IdImageActivite))
+            .ToList();
+        foreach (var image in imagesSupprimees)
+        {
+            context.ImagesActivite.Remove(image);
+            activite.Images.Remove(image);
+        }
+
+        // Nouvelles images : la première devient principale seulement s’il n’en reste aucune.
+        // (Si l’image principale est supprimée sans nouvelle image, les cartes affichent le logo V3R.)
+        var aUneImagePrincipale = activite.Images.Any(i => i.EstPrincipale);
+        for (var index = 0; index < nouvellesImages.Count; index++)
+        {
+            activite.Images.Add(new ImageActivite
+            {
+                NomFichier = nouvellesImages[index],
+                EstPrincipale = !aUneImagePrincipale && index == 0
+            });
+        }
 
         context.PivotInterets.RemoveRange(activite.PivotInterets.ToList());
         activite.PivotInterets.Clear();
@@ -1443,28 +1522,19 @@ private async Task EnregistrerModification()
             activite.PivotPublics.Add(new PivotPublic { IdPublic = idPublic });
 
         await context.SaveChangesAsync();
+        // Les nouvelles images sont liées à l’activité : ne plus les effacer en cas d’erreur.
+        nouvellesImages.Clear();
+
+        foreach (var image in imagesSupprimees)
+            SupprimerFichierImage(image.NomFichier);
+
             await logChange("Activite", activite.Nom, "Modifier");
             await Inscriptions.PromouvoirFileAttenteAsync(activite.IdActivite);
 
-        var imageNouvelleEnregistree = nouvelleImage;
-        nouvelleImage = null;
-        if (imageNouvelleEnregistree is not null && !string.IsNullOrWhiteSpace(ancienneImage))
-        {
-            try
-            {
-                var ancienneImagePath = Path.Combine("wwwroot", "images", "activite", Path.GetFileName(ancienneImage));
-                if (File.Exists(ancienneImagePath))
-                    File.Delete(ancienneImagePath);
-            }
-            catch
-            {
-                // L’activité est déjà enregistrée; une ancienne image inutilisée peut être supprimée plus tard.
-            }
-        }
-
         actionMessage = "L’activité a été modifiée avec succès.";
-        editImageActuelle = activite.UrlImage;
-        editImage = null;
+        editImagesActuelles = TrierImages(activite.Images);
+        editImagesASupprimer.Clear();
+        editNouvellesImages = new();
         await ChargerActivites();
         try
         {
@@ -1477,12 +1547,8 @@ private async Task EnregistrerModification()
     }
     catch (Exception ex)
     {
-        if (nouvelleImage is not null)
-        {
-            var nouvelleImagePath = Path.Combine("wwwroot", "images", "activite", Path.GetFileName(nouvelleImage));
-            if (File.Exists(nouvelleImagePath))
-                File.Delete(nouvelleImagePath);
-        }
+        foreach (var nomFichier in nouvellesImages)
+            SupprimerFichierImage(nomFichier);
 
         editError = "Impossible d’enregistrer les changements : " + ex.Message;
     }
@@ -1490,6 +1556,19 @@ private async Task EnregistrerModification()
     {
         enregistrementModification = false;
     }
+}
+
+// Image principale en premier, puis ordre de téléversement.
+private static List<ImageActivite> TrierImages(IEnumerable<ImageActivite> images) =>
+    images
+        .OrderByDescending(i => i.EstPrincipale)
+        .ThenBy(i => i.IdImageActivite)
+        .ToList();
+
+private void BasculerSuppressionImage(uint idImage)
+{
+    if (!editImagesASupprimer.Add(idImage))
+        editImagesASupprimer.Remove(idImage);
 }
 
 protected override async Task OnInitializedAsync()

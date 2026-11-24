@@ -282,6 +282,7 @@
             .Include(a => a.Inscriptions.Where(inscription => inscription.Statut == StatutInscription.Confirmee || inscription.Statut == StatutInscription.EnAttente))
             .Include(a => a.PivotInterets).ThenInclude(pivot => pivot.Interet)
             .Include(a => a.PivotPublics).ThenInclude(pivot => pivot.Public)
+            .Include(a => a.Images.Where(image => image.EstPrincipale))
             .OrderBy(a => a.Statut == "ouverte" ? 1 :
               a.Statut == "complete" ? 2 : 3)
             .ThenBy(a => a.DateHeureDebut)

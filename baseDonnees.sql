@@ -13,6 +13,7 @@ DROP TABLE IF EXISTS logs;
 DROP TABLE IF EXISTS journal_audit;
 DROP TABLE IF EXISTS consentement;
 DROP TABLE IF EXISTS inscription;
+DROP TABLE IF EXISTS image_activite;
 DROP TABLE IF EXISTS pivotInterets;
 DROP TABLE IF EXISTS pivotPublic;
 DROP TABLE IF EXISTS interet;
@@ -76,7 +77,6 @@ CREATE TABLE activite
     date_creation       DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     date_modification   DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
                         ON UPDATE CURRENT_TIMESTAMP(6),
-    url_image           VARCHAR(100) NULL,
     MobiliteReduite     BOOLEAN NOT NULL DEFAULT FALSE,
 
     CONSTRAINT pk_activite PRIMARY KEY (id_activite),
@@ -87,6 +87,23 @@ CREATE TABLE activite
     CONSTRAINT ck_activite_lieu_non_vide CHECK (CHAR_LENGTH(TRIM(lieu)) > 0),
     CONSTRAINT ck_activite_dates CHECK (date_heure_fin > date_heure_debut),
     CONSTRAINT ck_activite_nombre_places CHECK (nombre_places > 0)
+) ENGINE = InnoDB;
+
+CREATE TABLE image_activite
+(
+    id_image_activite INT UNSIGNED AUTO_INCREMENT,
+    id_activite       INT UNSIGNED NOT NULL,
+    nom_fichier       VARCHAR(100) NOT NULL,
+    est_principale    BOOLEAN NOT NULL DEFAULT FALSE,
+    date_ajout        DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+
+    CONSTRAINT pk_image_activite PRIMARY KEY (id_image_activite),
+    CONSTRAINT fk_image_activite_activite
+        FOREIGN KEY (id_activite)
+        REFERENCES activite(id_activite),
+    CONSTRAINT uq_image_activite_nom_fichier UNIQUE (nom_fichier),
+    CONSTRAINT ck_image_activite_nom_fichier_non_vide
+        CHECK (CHAR_LENGTH(TRIM(nom_fichier)) > 0)
 ) ENGINE = InnoDB;
 
 CREATE TABLE interet
@@ -215,6 +232,9 @@ CREATE INDEX ix_inscription_activite_statut
 CREATE INDEX ix_inscription_expiration
     ON inscription(statut, date_expiration);
     
+CREATE INDEX ix_image_activite_activite
+    ON image_activite(id_activite, est_principale);
+
 CREATE INDEX ix_journal_audit_date_action
     ON journal_audit(date_action);
 
