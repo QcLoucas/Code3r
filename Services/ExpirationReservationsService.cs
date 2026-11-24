@@ -18,7 +18,7 @@ public sealed class ExpirationReservationsService(
                 {
                     await using var scope = scopeFactory.CreateAsyncScope();
                     var inscriptions = scope.ServiceProvider
-                        .GetRequiredService<InscriptionRepository>();
+                        .GetRequiredService<InscriptionService>();
 
                     await inscriptions.ExpirerReservationsAsync();
                 }

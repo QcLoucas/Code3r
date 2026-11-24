@@ -54,6 +54,7 @@ builder.Services.AddScoped<LogRepository>();
 builder.Services.Configure<MailjetOptions>(
     builder.Configuration.GetSection("Mailjet"));
 
+builder.Services.AddScoped<InscriptionService>();
 builder.Services.AddScoped<MailjetEmailService>();
 
 builder.Services.AddSingleton<PlacesNotifier>();
@@ -156,7 +157,7 @@ app.MapGet("/Culture/Set", (
 // Calendrier
 app.MapGet("/calendrier/{token}.ics", async Task<IResult> (
     string token,
-    InscriptionRepository inscriptions) =>
+    InscriptionService inscriptions) =>
 {
     var evenement = await inscriptions.ObtenirEvenementCalendrierAsync(token);
     if (evenement is null)

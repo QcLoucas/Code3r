@@ -5,7 +5,7 @@
 @using Portail3R.Data
 @using Portail3R.Data.Entities
 @using Portail3R.Models
-@inject InscriptionRepository InscriptionRepository
+@inject InscriptionService InscriptionService
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 @inject MailjetEmailService MailjetEmailService
 @inject PlacesNotifier PlacesNotifier
@@ -337,7 +337,7 @@
 
         try
         {
-            var registration = await InscriptionRepository.InscrireCitoyenAsync(
+            var registration = await InscriptionService.InscrireCitoyenAsync(
                 (uint)ActivityId,
                 model.FirstName,
                 model.LastName,

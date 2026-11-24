@@ -1,7 +1,7 @@
 @page "/unsubscribe/{InscriptionToken}"
 
 @using Portail3R.Data
-@inject InscriptionRepository InscriptionRepository
+@inject InscriptionService InscriptionService
 
 <PageTitle>Désinscription</PageTitle>
 
@@ -30,6 +30,6 @@
     {
         message = string.IsNullOrWhiteSpace(InscriptionToken)
             ? "Le lien de désinscription est invalide."
-            : await InscriptionRepository.DesinscrireAsync(InscriptionToken);
+            : await InscriptionService.DesinscrireAsync(InscriptionToken);
     }
 }
