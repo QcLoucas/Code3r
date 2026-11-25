@@ -1,5 +1,6 @@
 @page "/calendrier"
 @rendermode InteractiveServer
+@implements IDisposable
 
 @using System.Globalization
 @using Microsoft.EntityFrameworkCore
@@ -7,6 +8,7 @@
 @using Portail3R.Data.Entities
 
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
+@inject PlacesNotifier PlacesNotifier
 
 <div class="body p-3 p-md-4 rounded-5">
     @if (_erreurChargement is not null)
@@ -21,7 +23,7 @@
     }
     else
     {
-        <div class="row g-4">
+        <div class="row g-4 justify vh-100">
             <div class="col-12 col-lg-7">
                 <div class="bg-white rounded-4 shadow-sm p-3">
                     <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
@@ -101,10 +103,17 @@
                     <p class="text-center text-secondary">Aucune activité ce jour-là.</p>
                 }
 
-                <div class="d-flex align-items-stretch justify-content-center flex-wrap gap-3">
+                <div class="d-flex justify-content-center gap-5">
                     @foreach (var activity in activitesDuJour)
                     {
-                        <ActivityCard Activite="activity" />
+                        <div class="w-100 p-2">
+                            <h3 class="text-center">@activity.Nom</h3>
+                            <p class="text-justified">@ObtenirDescriptionCourte(activity)</p>
+                            <p>Places restantes : @PlacesRestantes(activity)</p>
+                            <a class="text-decoration-underline fs-5" href="/register/@activity.IdActivite">
+                                @(EstComplete(activity) ? "Liste d'attente" : "S'inscrire")<span class="visually-hidden"> : @activity.Nom</span>
+                            </a>
+                        </div>
                     }
                 </div>
             }
@@ -122,6 +131,17 @@
 @code {
     [Parameter]
     public DateTime? Month { get; set; }
+    
+    private static int PlacesRestantes(Activite activite) =>
+        Math.Max(0, (int)activite.NombrePlaces - (activite.Inscriptions?.Count ?? 0));
+
+    private static bool EstComplete(Activite activite) =>
+        PlacesRestantes(activite) <= 0;
+
+    private static string ObtenirDescriptionCourte(Activite activite) =>
+        activite.Description?.Length > 200
+            ? activite.Description[..50] + "..."
+            : activite.Description ?? "";
 
     private static readonly string[] _weekDayNames =
         { "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim" };
@@ -162,10 +182,30 @@
 
     protected override async Task OnInitializedAsync()
     {
+        PlacesNotifier.PlacesModifiees += SurPlacesModifiees;
         _currentMonth = PremierJourDuMois(Month ?? DateTime.Today);
         BuildCalendar();
         _calendarBuilt = true;
         await ChargerActivitesAsync();
+    }
+
+    private void SurPlacesModifiees(uint idActivite)
+    {
+        if (!_activites.Any(activite => activite.IdActivite == idActivite))
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            await ChargerActivitesAsync();
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        PlacesNotifier.PlacesModifiees -= SurPlacesModifiees;
     }
 
     private async Task ChargerActivitesAsync()
@@ -177,6 +217,9 @@
             _activites = await context.Activites
                 .AsNoTracking()
                 .Include(activite => activite.Images.Where(image => image.EstPrincipale))
+                .Include(activite => activite.Inscriptions.Where(inscription =>
+                    inscription.Statut == StatutInscription.Confirmee ||
+                    inscription.Statut == StatutInscription.EnAttente))
                 .Where(activite => activite.Statut != "annulee" &&
                                    activite.DateHeureDebut >= _gridStart &&
                                    activite.DateHeureDebut >= DateTime.Today &&
@@ -196,7 +239,6 @@
         finally
         {
             _chargement = false;
-            
         }
     }
 
