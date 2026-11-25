@@ -371,3 +371,11 @@
     font-size: 0.9em;
     line-height: 1;
 }
+
+/* Enlever le scroll des activités pour l'admin. Garder seulement la pagination */
+
+.admin-table-wrap {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+}
