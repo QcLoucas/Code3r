@@ -1324,16 +1324,43 @@ private async Task ChargerActivites()
     }
 }
 
-private async Task BasculerAnnulationActivite(uint idActivite)
+  // Va permettre de faire apparaitre un pop up pour avertir l'admin qu'il est sur le point d'annuler une activité.
+
+private async Task BasculerAnnulationActivite(uint idActivite) 
 {
+    var activite = activites.FirstOrDefault(a => a.IdActivite == idActivite);
+
+    if (activite is null)
+        return;
+
+    // Demander confirmation seulement lorsqu’on annule l’activité.
+    if (activite.Statut != "annulee")
+    {
+        var confirme = await JS.InvokeAsync<bool>(
+            "confirm",
+            $"Voulez-vous vraiment annuler l’activité « {activite.Nom} » ?"
+        );
+
+        if (!confirme)
+            return;
+    }
+
     try
     {
-        var (nomActivite, estReouverte) = await Activites.BasculerAnnulationAsync(idActivite);
+        var (nomActivite, estReouverte) =
+            await Activites.BasculerAnnulationAsync(idActivite);
+
         actionMessage = estReouverte
             ? "L’activité a été réouverte."
             : "L’activité a été annulée.";
+
         await ChargerActivites();
-        await logChange("Activite", nomActivite, estReouverte ? "Modifier" : "Annuler");
+
+        await logChange(
+            "Activite",
+            nomActivite,
+            estReouverte ? "Modifier" : "Annuler"
+        );
     }
     catch (Exception ex)
     {
