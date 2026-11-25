@@ -128,6 +128,16 @@
                         <DataAnnotationsValidator />
 
                         <div class="mb-3">
+                            <label for="nbPersonne" class="form-label">Nombre de personnes</label>
+                            <select id="nbPersonne" @bind="nombreDePersonnes" class="form-control">
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="4">4</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
                             <label for="reg-prenom" class="form-label">Prénom</label>
                             <InputText id="reg-prenom" @bind-Value="model.FirstName" class="form-control" autocomplete="given-name" />
                             <ValidationMessage For="() => model.FirstName" />
@@ -212,6 +222,7 @@
     private string? message;
     private string messageCssClass = "alert-success";
     private bool isSubmitting;
+    private int nombreDePersonnes = 1;
 
     private List<(Activite Activite, double Score)> activitesSimilaires = new();
 
@@ -316,7 +327,7 @@
         var query = context.Activites
             .AsNoTracking()
             .Where(candidate => candidate.IdActivite != (uint)ActivityId &&
-                                candidate.DateHeureDebut >= DateTime.Today &&
+                                candidate.DateHeureDebut >= DateTime.Now.AddHours(24) &&
                                 candidate.Statut == "ouverte");
 
 

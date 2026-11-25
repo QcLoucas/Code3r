@@ -253,7 +253,7 @@
         await using var context = await DbFactory.CreateDbContextAsync();
         var query = context.Activites
             .AsNoTracking()
-            .Where(a => (a.Statut == "ouverte" || a.Statut == "complete") && a.DateHeureDebut > DateTime.Now);
+            .Where(a => (a.Statut == "ouverte" || a.Statut == "complete") && a.DateHeureDebut > DateTime.Now.AddHours(24));
 
         var terme = searchTerm.Trim();
         if (!string.IsNullOrEmpty(terme))
