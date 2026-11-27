@@ -71,7 +71,7 @@
     };
 
     private string DescriptionCourte => Activite.Description?.Length > 200
-        ? Activite.Description[..50] + "..."
+        ? Activite.Description[..200] + "..."
         : Activite.Description ?? "";
 
     // Image principale de l'activité, sinon le logo V3R.

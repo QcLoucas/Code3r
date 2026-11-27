@@ -10,7 +10,7 @@
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 @inject PlacesNotifier PlacesNotifier
 
-<div class="body p-3 p-md-4 rounded-5">
+<div class="calendrier-page">
     @if (_erreurChargement is not null)
     {
         <div class="alert alert-danger" role="alert">
@@ -19,111 +19,119 @@
     }
     else if (_chargement)
     {
-        <p role="status">Chargement des activités…</p>
+        <p class="calendrier-message" role="status">Chargement des activités…</p>
     }
     else
     {
-        <div class="row g-4 justify vh-100">
-            <div class="col-12 col-lg-7">
-                <div class="bg-white rounded-4 shadow-sm p-3">
-                    <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
-                        <button type="button"
-                                class="btn btn-outline-secondary"
-                                aria-label="Afficher le mois précédent"
-                                @onclick="MoisPrecedent">
-                            <span aria-hidden="true">‹</span>
-                        </button>
+        <div class="calendrier">
+            <div class="panneau">
+                <div class="calendrier-entete">
+                    <button type="button"
+                            class="calendrier-nav"
+                            aria-label="Afficher le mois précédent"
+                            @onclick="MoisPrecedent">
+                        <span aria-hidden="true">‹</span>
+                    </button>
 
-                        <h2 class="h5 fw-semibold mb-0 text-center" aria-live="polite">
-                            @_currentMonth.ToString("MMMM yyyy", FrenchCulture)
-                        </h2>
+                    <h2 class="calendrier-mois" aria-live="polite">
+                        @_currentMonth.ToString("MMMM yyyy", FrenchCulture)
+                    </h2>
 
-                        <button type="button"
-                                class="btn btn-outline-secondary"
-                                aria-label="Afficher le mois suivant"
-                                @onclick="MoisSuivant">
-                            <span aria-hidden="true">›</span>
-                        </button>
-                    </div>
-
-                    <div class="d-flex align-items-center gap-2 mb-2 small"
-                        aria-label="Légende du calendrier">
-                        <span class="rounded-circle bg-warning d-inline-block"
-                            style="width: 1rem; height: 1rem;"
-                            aria-hidden="true"></span>
-                        <span>Activité prévue</span>
-                    </div>
-
-                    <div class="d-grid border-bottom border-dark"
-                        style="grid-template-columns: repeat(7, 1fr);">
-                        @foreach (var name in _weekDayNames)
-                        {
-                            <span class="text-center text-dark fw-bold text-uppercase small">
-                                @name
-                            </span>
-                        }
-                    </div>
-
-                    <div class="d-grid"
-                        style="grid-template-columns: repeat(7, 1fr); row-gap: .35rem;">
-                        @foreach (var week in _weeks)
-                        {
-                            @foreach (var day in week)
-                            {
-                                <div class="d-flex align-items-center justify-content-center"
-                                    style="height: 3.25rem;">
-                                    <button type="button"
-                                            class="btn p-0 d-flex align-items-center justify-content-center rounded-circle @GetDayClass(day)"
-                                            style="width: 2.5rem; height: 2.5rem;"
-                                            aria-label="@GetDayLabel(day)"
-                                            aria-pressed="@(_selectedDate?.Date == day.Date)"
-                                            @onclick="() => SelectionnerJour(day)">
-                                        <time datetime="@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
-                                            @day.Day
-                                        </time>
-                                    </button>
-                                </div>
-                            }
-                        }
+                    <button type="button"
+                            class="calendrier-nav"
+                            aria-label="Afficher le mois suivant"
+                            @onclick="MoisSuivant">
+                        <span aria-hidden="true">›</span>
+                    </button>
                 </div>
-            </div>
-        </div>
 
-        <div class="col-12 col-lg-5">
-            @if (_selectedDate is DateTime selectedDate)
-            {
-                var activitesDuJour = ObtenirActivitesDuJour(selectedDate);
+                <div class="calendrier-legende" aria-label="Légende du calendrier">
+                    <span class="legende-pastille" aria-hidden="true"></span>
+                    <span>Activité prévue</span>
+                </div>
 
-                <h3 class="h6 fw-semibold text-center mb-3" aria-live="polite">
-                    @selectedDate.ToString("dddd d MMMM", FrenchCulture)
-                </h3>
-
-                @if (activitesDuJour.Count == 0)
-                {
-                    <p class="text-center text-secondary">Aucune activité ce jour-là.</p>
-                }
-
-                <div class="d-flex justify-content-center gap-5">
-                    @foreach (var activity in activitesDuJour)
+                <div class="calendrier-semaine">
+                    @foreach (var name in _weekDayNames)
                     {
-                        <div class="w-100 p-2">
-                            <h3 class="text-center">@activity.Nom</h3>
-                            <p class="text-justified">@ObtenirDescriptionCourte(activity)</p>
-                            <p>Places restantes : @PlacesRestantes(activity)</p>
-                            <a class="text-decoration-underline fs-5" href="/register/@activity.IdActivite">
-                                @(EstComplete(activity) ? "Liste d'attente" : "S'inscrire")<span class="visually-hidden"> : @activity.Nom</span>
-                            </a>
-                        </div>
+                        <span>@name</span>
                     }
                 </div>
-            }
-            else
-            {
-                <p class="text-center text-secondary mt-lg-5">
-                    Sélectionnez une date pour voir les activités.
-                </p>
-            }
-        </div>
+
+                <div class="calendrier-grille">
+                    @foreach (var week in _weeks)
+                    {
+                        @foreach (var day in week)
+                        {
+                            <div class="calendrier-case">
+                                <button type="button"
+                                        class="jour @GetDayClass(day)"
+                                        aria-label="@GetDayLabel(day)"
+                                        aria-pressed="@(_selectedDate?.Date == day.Date)"
+                                        @onclick="() => SelectionnerJour(day)">
+                                    <time datetime="@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+                                        @day.Day
+                                    </time>
+                                </button>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="panneau">
+                @if (_selectedDate is DateTime selectedDate)
+                {
+                    var activitesDuJour = ObtenirActivitesDuJour(selectedDate);
+
+                    <h3 class="jour-titre" aria-live="polite">
+                        @selectedDate.ToString("dddd d MMMM", FrenchCulture)
+                    </h3>
+
+                    @if (activitesDuJour.Count == 0)
+                    {
+                        <p class="calendrier-message">Aucune activité ce jour-là.</p>
+                    }
+
+                    @foreach (var activity in activitesDuJour)
+                    {
+                        if (activity != activitesDuJour[0])
+                        {
+                            <hr />
+                        }
+
+                        <div class="activite">
+                            <h3 class="activite-titre">@activity.Nom</h3>
+                            <p class="activite-description">@ObtenirDescriptionCourte(activity)</p>
+
+                            <div class="activite-infos">
+                                <div>
+                                    <span class="activite-etiquette">Heure de début</span>
+                                    <span class="activite-valeur">@activity.DateHeureDebut.ToString("HH'h'mm", FrenchCulture)</span>
+                                </div>
+                                <div>
+                                    <span class="activite-etiquette">Places restantes</span>
+                                    <span class="activite-valeur">@PlacesRestantes(activity)</span>
+                                </div>
+                            </div>
+
+                            @if (StatutInscription.InscriptionsFermees(activity.DateHeureDebut))
+                            {
+                                <p class="activite-fermee">Inscriptions terminées</p>
+                            }
+                            else
+                            {
+                                <a class="activite-inscrire" href="/register/@activity.IdActivite">
+                                    @(EstComplete(activity) ? "Liste d'attente" : "S'inscrire")<span class="visually-hidden"> : @activity.Nom</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="calendrier-message">Sélectionnez une date pour voir les activités.</p>
+                }
+            </div>
         </div>
     }
 </div>
@@ -140,7 +148,7 @@
 
     private static string ObtenirDescriptionCourte(Activite activite) =>
         activite.Description?.Length > 200
-            ? activite.Description[..50] + "..."
+            ? activite.Description[..200] + "..."
             : activite.Description ?? "";
 
     private static readonly string[] _weekDayNames =
@@ -313,24 +321,21 @@
 
         if (_activitySet.Contains(day.Date))
         {
-            classes.Add("bg-warning text-dark fw-semibold");
+            classes.Add("jour-activite");
         }
         else if (day.Month != _currentMonth.Month)
         {
-            classes.Add("text-secondary");
-        }
-        else
-        {
-            classes.Add("text-dark");
+            classes.Add("jour-hors-mois");
         }
 
         if (_selectedDate?.Date == day.Date)
         {
-            classes.Add("border border-2 border-primary");
+            classes.Add("jour-selectionne");
         }
-        else if (day.Date == DateTime.Today)
+
+        if (day.Date == DateTime.Today)
         {
-            classes.Add("border border-2 border-dark");
+            classes.Add("jour-aujourdhui");
         }
 
         return string.Join(' ', classes);
