@@ -26,12 +26,15 @@
         <div class="calendrier">
             <div class="panneau">
                 <div class="calendrier-entete">
-                    <button type="button"
-                            class="calendrier-nav"
-                            aria-label="Afficher le mois précédent"
-                            @onclick="MoisPrecedent">
-                        <span aria-hidden="true">‹</span>
-                    </button>
+                    @if (_currentMonth > PremierJourDuMois(DateTime.Today))
+                    {
+                        <button type="button"
+                                class="calendrier-nav"
+                                aria-label="Afficher le mois précédent"
+                                @onclick="MoisPrecedent">
+                            <span aria-hidden="true">‹</span>
+                        </button>
+                    }
 
                     <h2 class="calendrier-mois" aria-live="polite">
                         @_currentMonth.ToString("MMMM yyyy", FrenchCulture)
@@ -267,7 +270,13 @@
 
     private async Task ChangerDeMois(int decalage)
     {
-        _currentMonth = _currentMonth.AddMonths(decalage);
+        var nouveauMois = _currentMonth.AddMonths(decalage);
+        if (nouveauMois < PremierJourDuMois(DateTime.Today))
+        {
+            return;
+        }
+
+        _currentMonth = nouveauMois;
         _selectedDate = null;
         BuildCalendar();
         await ChargerActivitesAsync();

@@ -127,6 +127,7 @@
 .when-text p { margin: 0; }
 
 .activity-form {
+    height: 420px;
     width: 90%;
     max-width: 32rem;
     margin: 0 auto;

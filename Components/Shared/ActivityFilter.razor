@@ -1,5 +1,4 @@
-﻿
-@using Portail3R.Data.Entities
+﻿@using Portail3R.Data.Entities
 @using Microsoft.EntityFrameworkCore
 @using Portail3R.Data
 @using Portail3R.Helpers
@@ -8,93 +7,93 @@
 @inject PlacesNotifier PlacesNotifier
 @inject IJSRuntime JS
 
-<div class="body rounded-5 mb-3">
-    <div class="recherche d-flex gap-2 align-items-center mx-auto">
-        <input type="search" class="mx-auto form-control p-3 my-2 rounded-4" placeholder="Rechercher une activité" aria-label="Rechercher une activité" @bind="searchTerm" @bind:event="oninput" @bind:after="appelBD" />
-        <button type="button" class="btn btn-outline-secondary" aria-controls="filtres-avances" aria-expanded="@(filtresOuverts ? "true" : "false")" aria-label="@(filtresOuverts ? "Masquer les filtres" : "Afficher les filtres")" title="@(filtresOuverts ? "Masquer les filtres" : "Afficher les filtres")" @onclick="() => filtresOuverts = !filtresOuverts">
-            <i class="bi @(filtresOuverts ? "bi-funnel-fill" : "bi-funnel") fs-4" aria-hidden="true"></i>
+<div class="body">
+    <div class="recherche">
+        <input type="search" class="champ champ-recherche" placeholder="Rechercher une activité" aria-label="Rechercher une activité" @bind="searchTerm" @bind:event="oninput" @bind:after="appelBD" />
+        <button type="button" class="bouton" aria-controls="filtres-avances" aria-expanded="@(filtresOuverts ? "true" : "false")" aria-label="@(filtresOuverts ? "Masquer les filtres" : "Afficher les filtres")" title="@(filtresOuverts ? "Masquer les filtres" : "Afficher les filtres")" @onclick="() => filtresOuverts = !filtresOuverts">
+            <i class="bi @(filtresOuverts ? "bi-funnel-fill" : "bi-funnel")" aria-hidden="true"></i>
         </button>
     </div>
 
-    <div id="filtres-avances" class="mt-3 @(filtresOuverts ? "" : "d-none")">
-    <div class="d-flex flex-wrap align-items-end gap-2 mb-2">
+    <div id="filtres-avances" class="filtres @(filtresOuverts ? "" : "cache")">
+    <div class="ligne-champs">
         <!-- Début / Fin -->
-        <div class="flex-fill">
-            <label for="filtre-date-debut" class="form-label mb-1">Entre le</label>
-            <input id="filtre-date-debut" type="date" class="form-control" @bind="date1Calendrier" @bind:after="appelBD" />
+        <div class="champ-groupe">
+            <label for="filtre-date-debut" class="etiquette">Entre le</label>
+            <input id="filtre-date-debut" type="date" class="champ" @bind="date1Calendrier" @bind:after="appelBD" />
         </div>
-        <div class="flex-fill">
-            <label for="filtre-date-fin" class="form-label mb-1">Et le</label>
-            <input id="filtre-date-fin" type="date" class="form-control" @bind="date2Calendrier" @bind:after="appelBD" />
+        <div class="champ-groupe">
+            <label for="filtre-date-fin" class="etiquette">Et le</label>
+            <input id="filtre-date-fin" type="date" class="champ" @bind="date2Calendrier" @bind:after="appelBD" />
         </div>
-        <button class="btn btn-outline-secondary" @onclick="ReinitialiserDates">Réinitialiser</button>
+        <button class="bouton" @onclick="ReinitialiserDates">Réinitialiser</button>
 
         <!-- Rayon -->
-        <div class="flex-fill">
-            <label for="filtre-rayon" class="form-label mb-1">Rayon (km)</label>
-            <input id="filtre-rayon" type="number" class="form-control" @bind="rayonDistance" />
+        <div class="champ-groupe champ-groupe-rayon">
+            <label for="filtre-rayon" class="etiquette">Rayon (km)</label>
+            <input id="filtre-rayon" type="number" class="champ" @bind="rayonDistance" />
         </div>
-        <div class="flex-fill">
-            <label for="adresse-autocomplete-filter" class="form-label mb-1">Domicile</label>
-            <gmp-place-autocomplete class="bg-white" id="adresse-autocomplete-filter"
+        <div class="champ-groupe champ-groupe-adresse">
+            <label for="adresse-autocomplete-filter" class="etiquette">Domicile</label>
+            <gmp-place-autocomplete class="autocomplete" id="adresse-autocomplete-filter"
                 placeholder="Votre adresse"></gmp-place-autocomplete>
         </div>
-        <div class="d-flex gap-2">
-            <button class="btn btn-outline-secondary" @onclick="FiltrerParEmplacement">Filtrer</button>
-            <button class="btn btn-outline-secondary" @onclick="ReinitialiserEmplacement">Réinitialiser</button>
+        <div class="boutons">
+            <button class="bouton" @onclick="FiltrerParEmplacement">Filtrer</button>
+            <button class="bouton" @onclick="ReinitialiserEmplacement">Réinitialiser</button>
         </div>
     </div>
 
     @if (!string.IsNullOrEmpty(erreurEmplacement))
     {
-        <div class="text-danger small mb-2">@erreurEmplacement</div>
+        <div class="erreur">@erreurEmplacement</div>
     }
 
     <hr>
 
     <!-- Intérêts et publics -->
-    <div class="d-flex justify-content-center mb-2 gap-2">
-        <div class="position-relative mb-2">
-            <div class="d-flex flex-wrap gap-2">
+    <div class="ligne-tags">
+        <div class="groupe-tags groupe-interets">
+            <div class="puces">
             @foreach (var interet in interets)
             {
-                <input class="btn-check" type="checkbox"
+                <input class="puce-case" type="checkbox"
                         id="interet-@interet.IdInteret"
                         checked="@interetsSelectionnes.Contains(interet.IdInteret)"
                         autocomplete="off"
                         @onchange="() => BasculerInteret(interet.IdInteret)" />
-                <label class="btn btn-outline-secondary" for="interet-@interet.IdInteret">
+                <label class="puce" for="interet-@interet.IdInteret">
                     @interet.NomInteret
                 </label>
             }
             </div>
         </div>
-        <div class="position-relative mb-2">
-            <div class="d-flex flex-wrap gap-2">
+        <div class="groupe-tags groupe-publics">
+            <div class="puces">
             @foreach (var publicCible in publics)
             {
-                <input class="btn-check" type="checkbox"
+                <input class="puce-case" type="checkbox"
                         id="public-@publicCible.IdPublic"
                         checked="@publicsSelectionnes.Contains(publicCible.IdPublic)"
                         autocomplete="off"
                         @onchange="() => BasculerPublic(publicCible.IdPublic)" />
-                <label class="btn btn-outline-secondary" for="public-@publicCible.IdPublic">
+                <label class="puce" for="public-@publicCible.IdPublic">
                     @publicCible.NomPublic
                 </label>
             }
             </div>
         </div>
         <!-- Mobilité réduite -->
-        <div class="position-relative mb-2">
-            <div class="form-check">
-                <input class="btn-check" type="checkbox"
+        <div class="groupe-tags groupe-acces">
+            <div class="puces">
+                <input class="puce-case" type="checkbox"
                         id="mobilite-reduite"
                         checked="@mobiliteReduite"
                     autocomplete="off"
                         @onchange="() => MobiliteReduite(!mobiliteReduite)" />
-                <label class="btn btn-outline-secondary" for="mobilite-reduite">
-                    <i class="bi bi-person-wheelchair text-primary fs-2" aria-hidden="true"></i>
-                    <span class="visually-hidden">Accessible aux personnes à mobilité réduite</span>
+                <label class="puce" for="mobilite-reduite">
+                    <i class="bi bi-person-wheelchair" aria-hidden="true"></i>
+                    <span class="sr-only">Accessible aux personnes à mobilité réduite</span>
                 </label>
             </div>
         </div>
