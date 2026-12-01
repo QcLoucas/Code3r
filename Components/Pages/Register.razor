@@ -13,10 +13,10 @@
 
 <PageTitle>Inscription @activity?.Nom</PageTitle>
 
-<section class="w-100">
+<section class="register-page">
     @if (activity is null)
     {
-        <p class="text-center mt-5">Activité introuvable.</p>
+        <p class="register-empty">Activité introuvable.</p>
     }
     else
     {
@@ -79,19 +79,40 @@
                 }
             </div>
 
-            <div class="activity-when">
-                <div class="when-text">
-                    @if (activity.DateHeureDebut.ToString("dddd d MMMM yyyy") == activity.DateHeureFin.ToString("dddd d MMMM yyyy"))
+            <!-- Date, heures et lieu -->
+            <div class="activity-details">
+                <dl class="details-list">
+                    @if (activity.DateHeureDebut.Date == activity.DateHeureFin.Date)
                     {
-                        <p class="mb-0">@activity.DateHeureDebut.ToString("dddd d MMMM yyyy")</p>
-                        <p>de @activity.DateHeureDebut.ToString("HH'h'mm") à @activity.DateHeureFin.ToString("HH'h'mm")</p>
+                        <div class="details-item">
+                            <dt>Date</dt>
+                            <dd>@activity.DateHeureDebut.ToString("dddd d MMMM yyyy")</dd>
+                        </div>
+                        <div class="details-item">
+                            <dt>Heure</dt>
+                            <dd>De @activity.DateHeureDebut.ToString("HH'h'mm") à @activity.DateHeureFin.ToString("HH'h'mm")</dd>
+                        </div>
                     }
                     else
                     {
-                        <p class="mb-0">du @activity.DateHeureDebut.ToString("dddd d MMMM yyyy HH'h'mm")</p>
-                        <p>au @activity.DateHeureFin.ToString("dddd d MMMM yyyy HH'h'mm")</p>
+                        <div class="details-item">
+                            <dt>Début</dt>
+                            <dd>@activity.DateHeureDebut.ToString("dddd d MMMM yyyy 'à' HH'h'mm")</dd>
+                        </div>
+                        <div class="details-item">
+                            <dt>Fin</dt>
+                            <dd>@activity.DateHeureFin.ToString("dddd d MMMM yyyy 'à' HH'h'mm")</dd>
+                        </div>
                     }
-                </div>
+                    <div class="details-item">
+                        <dt>Lieu</dt>
+                        <dd>@activity.Lieu</dd>
+                    </div>
+                    <div class="details-item">
+                        <dt>Inscrits</dt>
+                        <dd aria-live="polite">@placesPrises</dd>
+                    </div>
+                </dl>
             </div>
 
             @if (activity.Lieu is not null)
@@ -102,10 +123,12 @@
             }
 
             <!-- Le formulaire est disponible uniquement si l'activité accepte encore les inscriptions. -->
-            <div id="inscription" class="activity-form filet bg-secondary-subtle rounded-5 p-5">
+            <div id="inscription" class="activity-form filet">
+                <h2 class="form-title">Inscription</h2>
+
                 @if (StatutInscription.InscriptionsFermees(activity.DateHeureDebut))
                 {
-                    <p class="text-center fw-bold" role="status">
+                    <p class="form-alert form-alert--info" role="status">
                         Période d'inscription terminée. Les inscriptions ferment 24 heures avant le début de l'activité.
                     </p>
                 }
@@ -113,92 +136,94 @@
                 {
                     if (PlacesRestantes <= 0)
                     {
-                        <p class="alert alert-info" role="status">
+                        <p class="form-alert form-alert--info" role="status">
                             Cette activité est complète. Vous pouvez rejoindre la liste d'attente :
                             si une place se libère, vous serez inscrit automatiquement.
                         </p>
                     }
-                    
-                    <p class="small mb-2">
+
+                    <p class="form-deadline">
                         Inscriptions ouvertes jusqu'au
                         @(StatutInscription.DateFermeture(activity.DateHeureDebut).ToString("dddd d MMMM yyyy 'à' HH'h'mm")).
                     </p>
 
-                    <EditForm Model="model" FormName="registration-form" OnValidSubmit="SubmitAsync">
+                    <EditForm Model="model" FormName="registration-form" OnValidSubmit="SubmitAsync" class="form-body">
                         <DataAnnotationsValidator />
-                        
-                        <div class="mb-3">
+
+                        <div class="form-field">
                             <label for="reg-prenom" class="form-label">Prénom</label>
-                            <InputText id="reg-prenom" @bind-Value="model.FirstName" class="form-control" autocomplete="given-name" />
+                            <InputText id="reg-prenom" @bind-Value="model.FirstName" class="form-input" autocomplete="given-name" />
                             <ValidationMessage For="() => model.FirstName" />
                         </div>
 
-                        <div class="mb-3">
+                        <div class="form-field">
                             <label for="reg-nom" class="form-label">Nom</label>
-                            <InputText id="reg-nom" @bind-Value="model.LastName" class="form-control" autocomplete="family-name" />
+                            <InputText id="reg-nom" @bind-Value="model.LastName" class="form-input" autocomplete="family-name" />
                             <ValidationMessage For="() => model.LastName" />
                         </div>
 
-                        <div class="mb-3">
+                        <div class="form-field">
                             <label for="reg-courriel" class="form-label">Courriel</label>
-                            <InputText id="reg-courriel" type="email" @bind-Value="model.Email" class="form-control" autocomplete="email" />
+                            <InputText id="reg-courriel" type="email" @bind-Value="model.Email" class="form-input" autocomplete="email" />
                             <ValidationMessage For="() => model.Email" />
                         </div>
 
-                        <div class="d-flex justify-content-between">
-                            <p class="fw-bold" aria-live="polite">@PlacesRestantes places restantes</p>
-                            <button type="submit" class="btn btn-success" disabled="@isSubmitting">
+                        <div class="form-footer">
+                            <p class="form-places" aria-live="polite">
+                                <strong>@PlacesRestantes</strong> places restantes
+                            </p>
+                            <button type="submit" class="button button--primary" disabled="@isSubmitting">
                                 @(isSubmitting ? "Envoi en cours..."
                                     : PlacesRestantes <= 0 ? "Rejoindre la liste d'attente"
                                     : "Réserver ma place")
                             </button>
                         </div>
-
                     </EditForm>
 
                     @if (!string.IsNullOrWhiteSpace(message))
                     {
-                        <div class="text-center alert @messageCssClass mt-3 mb-0" role="alert">
+                        <div class="form-alert @messageCssClass" role="alert">
                             @message
                         </div>
                     }
                 }
             </div>
-
-            <!-- Carte spécifique pour cette activité -->
         </div>
-        
+
         <!-- Bouton mobile qui mène directement au formulaire -->
         @if (!StatutInscription.InscriptionsFermees(activity.DateHeureDebut))
         {
-            <a class="btn btn-success btn-lg rounded-pill shadow register-fab d-lg-none"
-               href="@($"register/{ActivityId}#inscription")">
+            <a class="button button--primary register-fab" href="@($"register/{ActivityId}#inscription")">
                 S'inscrire
             </a>
         }
 
+        <hr class="section-divider" />
+
         <!-- Activités similaires -->
-        <div class="body d-flex align-items-stretch justify-content-center flex-wrap gap-3 mt-5">
-            <h2 class="text-center titre w-100">Activités similaires</h2>
+        <section class="similar" aria-labelledby="similar-title">
+            <h2 id="similar-title" class="titre similar-title">Activités similaires</h2>
             @if (activitesSimilaires.Count == 0)
             {
-                <p><em>Aucune autre activité à venir pour le moment.</em></p>
+                <p class="similar-empty">Aucune autre activité à venir pour le moment.</p>
             }
             else
             {
-                @foreach (var resultat in activitesSimilaires)
-                {
-                    <ActivityCard Activite="resultat.Activite" Score="resultat.Score" />
-                }
+                <div class="similar-list">
+                    @foreach (var resultat in activitesSimilaires)
+                    {
+                        <ActivityCard Activite="resultat.Activite" Score="resultat.Score" />
+                    }
+                </div>
             }
-    </div>
+        </section>
     }
-    <div class="d-flex justify-content-center m-4">
-            <NavLink class="btn btn-voir-plus btn-lg rounded-pill px-5 fw-bold shadow"
-                     href="/activites">
-                Voir plus d'activités <span aria-hidden="true">→</span>
-            </NavLink>
-        </div>
+
+    <div class="more-activities">
+        <a class="button button--secondary button--large" href="/activites">
+            Voir plus d'activités <span aria-hidden="true">→</span>
+        </a>
+    </div>
 </section>
 
 @code {
@@ -210,7 +235,7 @@
     private ImageActivite? ImageAffichee => indexImage < images.Count ? images[indexImage] : null;
     private ActivityRegister model = new();
     private string? message;
-    private string messageCssClass = "alert-success";
+    private string messageCssClass = "form-alert--success";
     private bool isSubmitting;
 
     private List<(Activite Activite, double Score)> activitesSimilaires = new();
@@ -364,7 +389,7 @@
 
         isSubmitting = true;
         message = null;
-        messageCssClass = "alert-success";
+        messageCssClass = "form-alert--success";
 
         try
         {
@@ -384,7 +409,7 @@
                 }
                 catch (Exception)
                 {
-                    messageCssClass = "alert-warning";
+                    messageCssClass = "form-alert--warning";
                     message = "Votre demande est enregistrée, mais le courriel de confirmation n'a pas pu être envoyé. " +
                               "Soumettez le formulaire à nouveau pour le recevoir.";
                 }
@@ -392,7 +417,7 @@
         }
         catch (Exception)
         {
-            messageCssClass = "alert-danger";
+            messageCssClass = "form-alert--danger";
             message = "L'inscription est impossible pour le moment. Veuillez réessayer.";
         }
         finally
