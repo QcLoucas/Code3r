@@ -2,26 +2,26 @@
 -- 26 Aout 2026
 -- Projet d'integration pour la ville de Trois-Rivières - Code3R
 
-CREATE DATABASE IF NOT EXISTS Code3R
-    CHARACTER SET utf8mb4; -- pour des accents, des emojis ou plusieurs langues
+-- CREATE DATABASE IF NOT EXISTS Code3R
+--     CHARACTER SET utf8mb4;  pour des accents, des emojis ou plusieurs langues
     
-USE Code3R;
+-- USE Code3R;
 
 -- Si vous avez besoin de reconstruire la base du début : 
-SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS logs;
-DROP TABLE IF EXISTS journal_audit;
-DROP TABLE IF EXISTS consentement;
-DROP TABLE IF EXISTS inscription;
-DROP TABLE IF EXISTS image_activite;
-DROP TABLE IF EXISTS pivotInterets;
-DROP TABLE IF EXISTS pivotPublic;
-DROP TABLE IF EXISTS interet;
-DROP TABLE IF EXISTS public;
-DROP TABLE IF EXISTS activite;
-DROP TABLE IF EXISTS administrateur;
-DROP TABLE IF EXISTS citoyen;
-SET FOREIGN_KEY_CHECKS = 1;
+-- SET FOREIGN_KEY_CHECKS = 0;
+-- DROP TABLE IF EXISTS logs;
+-- DROP TABLE IF EXISTS journal_audit;
+-- DROP TABLE IF EXISTS consentement;
+-- DROP TABLE IF EXISTS inscription;
+-- DROP TABLE IF EXISTS image_activite;
+-- DROP TABLE IF EXISTS pivotInterets;
+-- DROP TABLE IF EXISTS pivotPublic;
+-- DROP TABLE IF EXISTS interet;
+-- DROP TABLE IF EXISTS public;
+-- DROP TABLE IF EXISTS activite;
+-- DROP TABLE IF EXISTS administrateur;
+-- DROP TABLE IF EXISTS citoyen;
+-- SET FOREIGN_KEY_CHECKS = 1;
 
 CREATE TABLE citoyen
 (
@@ -329,5 +329,5 @@ END //
 
 DELIMITER ;
 
-ALTER TABLE activite
-ADD mobiliteReduite bool default false;
+-- ALTER TABLE activite
+-- ADD mobiliteReduite bool default false;
