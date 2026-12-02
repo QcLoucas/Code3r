@@ -190,6 +190,22 @@
 
 .details-item dd::first-letter { text-transform: uppercase; }
 
+.details-item dd .badge-mobilite { font-weight: 400; }
+
+/* Mobilité réduite */
+.badge-mobilite {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    margin: 0;
+    padding: .25rem .7rem;
+    font-size: .8rem;
+    color: var(--texte-doux);
+    background: var(--surface);
+    border: 1px solid var(--bordure);
+    border-radius: 999px;
+}
+
 /* Carte */
 .activity-map {
     overflow: hidden;

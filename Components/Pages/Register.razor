@@ -112,6 +112,17 @@
                         <dt>Inscrits</dt>
                         <dd aria-live="polite">@placesPrises</dd>
                     </div>
+                    @if (activity.MobiliteReduite)
+                    {
+                        <div class="details-item">
+                            <dt>Accès</dt>
+                            <dd>
+                                <span class="badge-mobilite">
+                                    <i class="bi bi-person-wheelchair" aria-hidden="true"></i> Mobilité réduite
+                                </span>
+                            </dd>
+                        </div>
+                    }
                 </dl>
             </div>
 

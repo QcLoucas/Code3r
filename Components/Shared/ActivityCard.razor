@@ -17,6 +17,13 @@
         <h3 class="card-title">@Activite.Nom</h3>
         <p class="card-desc">@DescriptionCourte</p>
 
+        @if (Activite.MobiliteReduite)
+        {
+            <p class="badge-mobilite">
+                <i class="bi bi-person-wheelchair" aria-hidden="true"></i> Accès mobilité réduite
+            </p>
+        }
+
         @if (Score.HasValue)
         {
             <p class="card-score">Score : @Score.Value</p>

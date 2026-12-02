@@ -106,6 +106,13 @@
                             <h3 class="activite-titre">@activity.Nom</h3>
                             <p class="activite-description">@ObtenirDescriptionCourte(activity)</p>
 
+                            @if (activity.MobiliteReduite)
+                            {
+                                <p class="badge-mobilite">
+                                    <i class="bi bi-person-wheelchair" aria-hidden="true"></i> Accès mobilité réduite
+                                </p>
+                            }
+
                             <div class="activite-infos">
                                 <div>
                                     <span class="activite-etiquette">Heure de début</span>
