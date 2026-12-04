@@ -22,6 +22,4 @@ public partial class Administrateur
     public DateTime DateCreation { get; set; }
 
     public virtual ICollection<Activite> Activites { get; set; } = new List<Activite>();
-
-    public virtual ICollection<JournalAudit> JournalAudits { get; set; } = new List<JournalAudit>();
 }
