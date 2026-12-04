@@ -24,8 +24,6 @@ public partial class EngagementCitoyenDbContext : DbContext
 
     public virtual DbSet<ImageActivite> ImagesActivite { get; set; }
 
-    public virtual DbSet<JournalAudit> JournalAudits { get; set; }
-
     public virtual DbSet<Log> Logs { get; set; }
 
     public virtual DbSet<Interet> Interets { get; set; }
@@ -257,38 +255,6 @@ public partial class EngagementCitoyenDbContext : DbContext
                 .HasForeignKey(d => d.IdCitoyen)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_inscription_citoyen");
-        });
-
-        modelBuilder.Entity<JournalAudit>(entity =>
-        {
-            entity.HasKey(e => e.IdJournal).HasName("PRIMARY");
-
-            entity.ToTable("journal_audit");
-
-            entity.HasIndex(e => e.IdAdministrateur, "fk_journal_audit_administrateur");
-
-            entity.HasIndex(e => e.DateAction, "ix_journal_audit_date_action");
-
-            entity.Property(e => e.IdJournal).HasColumnName("id_journal");
-            entity.Property(e => e.Action)
-                .HasMaxLength(50)
-                .HasColumnName("action");
-            entity.Property(e => e.DateAction)
-                .HasMaxLength(6)
-                .HasDefaultValueSql("CURRENT_TIMESTAMP(6)")
-                .HasColumnName("date_action");
-            entity.Property(e => e.Details)
-                .HasMaxLength(2000)
-                .HasColumnName("details");
-            entity.Property(e => e.IdAdministrateur).HasColumnName("id_administrateur");
-            entity.Property(e => e.IdEntite).HasColumnName("id_entite");
-            entity.Property(e => e.TypeEntite)
-                .HasMaxLength(50)
-                .HasColumnName("type_entite");
-
-            entity.HasOne(d => d.IdAdministrateurNavigation).WithMany(p => p.JournalAudits)
-                .HasForeignKey(d => d.IdAdministrateur)
-                .HasConstraintName("fk_journal_audit_administrateur");
         });
 
         modelBuilder.Entity<Log>(entity =>

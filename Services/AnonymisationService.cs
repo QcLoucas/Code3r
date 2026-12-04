@@ -75,7 +75,7 @@ public sealed class AnonymisationService(
             db.Logs.Add(new Log
             {
                 TableChange = "Citoyen",
-                AdminResponsable = "Anonymisation Service",
+                AdminResponsable = "Système",
                 NomChangement = $"Citoyen #{citoyen.IdCitoyen}",
                 DateChangement = maintenant,
                 NatureChangement = "Anonymiser"
