@@ -7,20 +7,20 @@
     
 -- USE Code3R;
 
--- Si vous avez besoin de reconstruire la base du début : 
--- SET FOREIGN_KEY_CHECKS = 0;
--- DROP TABLE IF EXISTS logs;
--- DROP TABLE IF EXISTS consentement;
--- DROP TABLE IF EXISTS inscription;
--- DROP TABLE IF EXISTS image_activite;
--- DROP TABLE IF EXISTS pivotInterets;
--- DROP TABLE IF EXISTS pivotPublic;
--- DROP TABLE IF EXISTS interet;
--- DROP TABLE IF EXISTS public;
--- DROP TABLE IF EXISTS activite;
--- DROP TABLE IF EXISTS administrateur;
--- DROP TABLE IF EXISTS citoyen;
--- SET FOREIGN_KEY_CHECKS = 1;
+-- Si vous avez besoin de reconstruire la base du début :
+SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS logs;
+DROP TABLE IF EXISTS consentement;
+DROP TABLE IF EXISTS inscription;
+DROP TABLE IF EXISTS image_activite;
+DROP TABLE IF EXISTS pivotInterets;
+DROP TABLE IF EXISTS pivotPublic;
+DROP TABLE IF EXISTS interet;
+DROP TABLE IF EXISTS public;
+DROP TABLE IF EXISTS activite;
+DROP TABLE IF EXISTS administrateur;
+DROP TABLE IF EXISTS citoyen;
+SET FOREIGN_KEY_CHECKS = 1;
 
 CREATE TABLE citoyen
 (
@@ -303,5 +303,24 @@ END //
 
 DELIMITER ;
 
--- ALTER TABLE activite
--- ADD mobiliteReduite bool default false;
+-- Insertion d'un administrateur de test
+INSERT INTO administrateur (
+    id_administrateur,
+    prenom,
+    nom,
+    courriel,
+    mot_de_passe_hash,
+    role,
+    est_actif,
+    date_creation
+)
+VALUES (
+    1,
+    'root',
+    'root',
+    'root@code3r.ca',
+    'AQAAAAIAAYagAAAAEMyQEVXCY/jcnMRmxFf2MHR8gy2Kh9f7gEFVAjB4aqZUsL1gTvLItQGMaLYxNaCP7w==',
+    'administrateur',
+    1,
+    '2026-12-04 09:17:08.000000'
+);
