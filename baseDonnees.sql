@@ -242,11 +242,11 @@ CREATE INDEX ix_journal_audit_date_action
 CREATE TABLE logs
 (
     id_log INT auto_increment PRIMARY KEY,
-    table_change ENUM('Activite', 'Public','Interet','Citoyen'),
+    table_change ENUM('Activite', 'Public','Interet','Citoyen','Inscription'),
     admin_responsable VARCHAR(50),
     nom_changement VARCHAR(50),
     date_changment DATETIME (6),
-    nature_changement ENUM('Modifier', 'Ajouter','Supprimer','Annuler','Anonymiser')
+    nature_changement ENUM('Modifier', 'Ajouter','Supprimer','Annuler','Anonymiser','Reouvrir')
 ) ENGINE = InnoDB;
 
 
