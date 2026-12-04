@@ -183,6 +183,10 @@ else
                             </span>
                         </td>
                         <td class="admin-row-action">
+                            <a class="admin-button admin-button--quiet"
+                            href="/admin/activites/@activite.IdActivite/inscriptions">
+                                Inscriptions
+                            </a>
                             <button type="button" class="admin-cancel-button"
                                     @onclick="() => BasculerAnnulationActivite(activite.IdActivite)">
                                 @(activite.Statut == "annulee" ? "Réouvrir" : "Annuler")

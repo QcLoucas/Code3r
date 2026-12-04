@@ -1,0 +1,352 @@
+@page "/admin/activites/{IdActivite:int}/inscriptions"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "administrateur")]
+
+
+@rendermode InteractiveServer
+@inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
+@inject IJSRuntime JS
+@inject InscriptionService Inscriptions
+@using Portail3R.Data
+@using Portail3R.Data.Entities
+@using Portail3R.Services
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.JSInterop
+@using System.Globalization
+
+<PageTitle>Inscriptions</PageTitle>
+
+<main class="admin-page">
+    <header class="admin-header">
+        <div>
+            <p class="admin-eyebrow">Portail 3R · Administration</p>
+            <h1>Inscriptions à l'activité</h1>
+            <p class="admin-intro">@(activite is null ? "Consultez les inscriptions de l'activité." : $"Consultez les inscriptions de l'activité « {activite.Nom} ».")</p>
+        </div>
+
+        <div class="admin-header__actions">
+            <div class="admin-tools">
+                <a type="button" class="admin-button admin-button--secondary" href="/admin">
+                    Retourner à la page d'administration
+                </a>
+            </div>
+
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(actionMessage))
+    {
+        <div class="admin-notice admin-notice--success" role="status">@actionMessage</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(erreur))
+    {
+        <div class="admin-notice admin-notice--error" role="alert">@erreur</div>
+    }
+
+    <section class="admin-list-card" aria-label="Liste des inscriptions">
+        <div class="admin-list-heading">
+            <div>
+                <h2>Inscriptions</h2>
+            </div>
+            <div class="admin-total">
+                <strong>@inscriptions.Count</strong>
+                <span>au total</span>
+            </div>
+        </div>
+
+
+        <div class="admin-filters">
+            <label class="admin-search">
+                <span>Rechercher</span>
+                <input class="form-control" type="search" placeholder="Rechercher dans les inscriptions"
+                       value="@rechercheInscriptions" @oninput="MettreAJourRecherche" />
+            </label>
+            <label class="admin-status-filter">
+                <span>Date</span>
+                <input class="form-control" type="date" @value="@dateCalendrier" @oninput="MettreAJourDate" />
+            </label>
+            <label class="admin-status-filter">
+                <span>Statut</span>
+                <select class="form-select" value="@filtreStatut" @onchange="MettreAJourFiltreStatut">
+                    <option value="tous">Tous les statuts</option>
+                    <option value="en_attente">En attente</option>
+                    <option value="confirmee">Confirmée</option>
+                    <option value="file_attente">File d'attente</option>
+                    <option value="file_non_confirmee">File d'attente (non confirmée)</option>
+                    <option value="annulee">Annulée</option>
+                    <option value="expiree">Expirée</option>
+                </select>
+            </label>
+        </div>
+
+        @if (inscriptions.Count == 0)
+        {
+            <div class="admin-empty">
+                <h3>Aucune inscription pour le moment</h3>
+                <p>Les inscriptions des citoyens apparaîtront ici.</p>
+            </div>
+        }
+        else if (InscriptionsFiltrees.Count == 0)
+        {
+            <div class="admin-empty">
+                <h3>Aucun résultat</h3>
+                <p>Essayez une autre recherche ou modifiez les filtres.</p>
+            </div>
+        }
+        else
+        {
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Date d'inscription</th>
+                            <th scope="col">Citoyen</th>
+                            <th scope="col">Courriel</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var inscription in InscriptionsPage)
+                        {
+                            <tr>
+                                <td>@inscription.DateInscription.ToString("dddd d MMMM yyyy 'à' HH'h'mm", CultureInfo.GetCultureInfo("fr-CA"))</td>
+                                <td class="admin-activity-name">@NomCitoyen(inscription)</td>
+                                <td>@inscription.Courriel</td>
+                                <td>@LibelleStatut(inscription.Statut)</td>
+                                <td class="admin-row-action">
+                                    @if (PeutAnnuler(inscription.Statut))
+                                    {
+                                        <button type="button" class="admin-cancel-button"
+                                                @onclick="() => AnnulerInscription(inscription)">
+                                            Annuler
+                                        </button>
+                                    } 
+                                    else
+                                    {
+                                        <span class="admin-cancel-button admin-cancel-button--disabled">
+                                            Annuler
+                                        </span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <footer class="admin-pagination">
+                <span>Affichage de @DebutLigne à @FinLigne sur @InscriptionsFiltrees.Count inscription(s)</span>
+                <div class="admin-pagination__controls">
+                    <button type="button" class="admin-page-button" disabled="@(pageCourante <= 1)"
+                            @onclick="PagePrecedente">Précédent</button>
+                    <span>Page @pageCourante sur @NombrePages</span>
+                    <button type="button" class="admin-page-button" disabled="@(pageCourante >= NombrePages)"
+                            @onclick="PageSuivante">Suivante</button>
+                </div>
+            </footer>
+        }
+    </section>
+
+</main>
+
+@code {
+    private const int TaillePage = 20;
+
+    [Parameter] public int IdActivite { get; set; }
+
+    // Chargement des inscriptions pour l'activité
+    private sealed class InscriptionLigne
+    {
+        public uint IdInscription { get; set; }
+        public string Prenom { get; set; } = "";
+        public string Nom { get; set; } = "";
+        public string Courriel { get; set; } = "";
+        public DateTime DateInscription { get; set; }
+        public string Statut { get; set; } = "";
+    }
+
+    private Activite? activite;
+    private List<InscriptionLigne> inscriptions = [];
+    private string? erreur;
+    private string? actionMessage;
+    private string rechercheInscriptions = "";
+    private string filtreStatut = "tous";
+    private int pageCourante = 1;
+    private string dateCalendrier = "";
+    private DateTime? filtreDate;
+
+    // Filtrage des inscriptions
+    private List<InscriptionLigne> InscriptionsFiltrees
+    {
+        get
+        {
+            return inscriptions.Where(inscription =>
+                (string.IsNullOrWhiteSpace(rechercheInscriptions) ||
+                 NomCitoyen(inscription).Contains(rechercheInscriptions, StringComparison.OrdinalIgnoreCase) ||
+                 inscription.Courriel.Contains(rechercheInscriptions, StringComparison.OrdinalIgnoreCase) ||
+                 LibelleStatut(inscription.Statut).Contains(rechercheInscriptions, StringComparison.OrdinalIgnoreCase)) &&
+                (filtreStatut == "tous" || inscription.Statut == filtreStatut) &&
+                (filtreDate == null || inscription.DateInscription.Date == filtreDate.Value.Date))
+                .OrderByDescending(inscription => inscription.DateInscription)
+                .ToList();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ChargerInscriptions();
+    }
+    //Chargement des inscriptions async
+    private async Task ChargerInscriptions()
+    {
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var id = (uint)IdActivite;
+
+            activite = await context.Activites.AsNoTracking()
+                .FirstOrDefaultAsync(a => a.IdActivite == id);
+
+            if (activite is null)
+            {
+                erreur = "Cette activité n'existe pas.";
+                return;
+            }
+
+            inscriptions = await context.Inscriptions.AsNoTracking()
+                .Where(i => i.IdActivite == id)
+                .Join(context.Citoyens,
+                      i => i.IdCitoyen,
+                      c => c.IdCitoyen,
+                      (i, c) => new InscriptionLigne
+                      {
+                          IdInscription = i.IdInscription,
+                          Prenom = c.Prenom,
+                          Nom = c.Nom,
+                          Courriel = c.Courriel,
+                          DateInscription = i.DateInscription,
+                          Statut = i.Statut
+                      })
+                .ToListAsync();
+
+            pageCourante = Math.Min(pageCourante, NombrePages);
+        }
+        catch (Exception ex)
+        {
+            erreur = "Impossible de charger les inscriptions : " + ex.Message;
+        }
+    }
+
+    private static bool PeutAnnuler(string statut) => statut is not ("annulee" or "expiree");
+
+    private async Task AnnulerInscription(InscriptionLigne ligne)
+    {
+        actionMessage = null;
+        erreur = null;
+
+        var confirme = await JS.InvokeAsync<bool>(
+            "confirm",
+            $"Voulez-vous vraiment annuler l'inscription de {NomCitoyen(ligne)} ?");
+
+        if (!confirme)
+            return;
+
+        try
+        {
+            await using var context = await DbFactory.CreateDbContextAsync();
+            var inscription = await context.Inscriptions.FindAsync(ligne.IdInscription);
+
+            if (inscription is null)
+            {
+                erreur = "Cette inscription n'existe plus.";
+                return;
+            }
+
+            if (!PeutAnnuler(inscription.Statut))
+            {
+                erreur = "Cette inscription est déjà annulée ou expirée.";
+                await ChargerInscriptions();
+                return;
+            }
+
+            // La contrainte ck_inscription_date_annulation exige une date d'annulation avec ce statut.
+            inscription.Statut = "annulee";
+            inscription.DateAnnulation = DateTime.Now;
+            await context.SaveChangesAsync();
+
+            // Une place s'est libérée : on tente de promouvoir la file d'attente.
+            await Inscriptions.PromouvoirFileAttenteAsync((uint)IdActivite);
+
+            actionMessage = $"L'inscription de {NomCitoyen(ligne)} a été annulée.";
+            await ChargerInscriptions();
+        }
+        catch (Exception ex)
+        {
+            erreur = "Impossible d'annuler l'inscription : " + ex.Message;
+        }
+    }
+
+    private List<InscriptionLigne> InscriptionsPage => InscriptionsFiltrees
+        .Skip((pageCourante - 1) * TaillePage)
+        .Take(TaillePage)
+        .ToList();
+
+    private int NombrePages => Math.Max(1, (int)Math.Ceiling(InscriptionsFiltrees.Count / (double)TaillePage));
+    private int DebutLigne => InscriptionsFiltrees.Count == 0 ? 0 : (pageCourante - 1) * TaillePage + 1;
+    private int FinLigne => Math.Min(pageCourante * TaillePage, InscriptionsFiltrees.Count);
+
+    private void MettreAJourRecherche(ChangeEventArgs e)
+    {
+        rechercheInscriptions = e.Value?.ToString() ?? "";
+        pageCourante = 1;
+    }
+
+    private void MettreAJourFiltreStatut(ChangeEventArgs e)
+    {
+        filtreStatut = e.Value?.ToString() ?? "tous";
+        pageCourante = 1;
+    }
+
+    private void PagePrecedente()
+    {
+        if (pageCourante > 1)
+            pageCourante--;
+    }
+
+    private void PageSuivante()
+    {
+        if (pageCourante < NombrePages)
+            pageCourante++;
+    }
+
+    private static string NomCitoyen(InscriptionLigne inscription) =>
+        $"{inscription.Prenom} {inscription.Nom}".Trim();
+
+    private static string LibelleStatut(string statut) => statut switch
+    {
+        "en_attente" => "En attente",
+        "confirmee" => "Confirmée",
+        "file_attente" => "File d'attente",
+        "file_non_confirmee" => "File d'attente (non confirmée)",
+        "annulee" => "Annulée",
+        "expiree" => "Expirée",
+        _ => statut
+    };
+
+    private void MettreAJourDate(ChangeEventArgs e)
+    {
+        dateCalendrier = e.Value?.ToString() ?? "";
+        if (DateTime.TryParseExact(dateCalendrier, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var date))
+        {
+            filtreDate = date;
+        }
+        else
+        {
+            filtreDate = null;
+        }
+        pageCourante = 1;
+    }
+
+
+}
