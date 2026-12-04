@@ -1,6 +1,0 @@
-
--- Liste des éléments pour la page statistiques (MudBlazor) --
- Moyenne d'inscription par mois (Bar Chart)
- Moyenne d'inscription pour chaque adresse courriel par activité (exemple en moyenne lorsqu'un formulaire est remplie, 2 personnes s'inscrivent)
- Tags et Intérêts avec le plus grand nombres d'inscrit (Bar Chart ou Rose Chart)
- Moyenne d'inscription par mois pour chaque Tags et Intérêts (Stacked Bar Chart)

@@ -301,7 +301,7 @@ public partial class EngagementCitoyenDbContext : DbContext
                 .ValueGeneratedOnAdd()
                 .HasColumnName("id_log");
             entity.Property(e => e.TableChange)
-                .HasColumnType("enum('Activite','Public','Interet')")
+                .HasColumnType("enum('Activite','Public','Interet','Citoyen')")
                 .HasColumnName("table_change");
             entity.Property(e => e.AdminResponsable)
                 .HasMaxLength(50)
@@ -313,7 +313,7 @@ public partial class EngagementCitoyenDbContext : DbContext
                 .HasColumnType("datetime(6)")
                 .HasColumnName("date_changment");
             entity.Property(e => e.NatureChangement)
-                .HasColumnType("enum('Modifier','Ajouter','Supprimer','Annuler')")
+                .HasColumnType("enum('Modifier','Ajouter','Supprimer','Annuler','Anonymiser')")
                 .HasColumnName("nature_changement");
         });
 

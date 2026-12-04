@@ -1,11 +1,132 @@
-@using MudBlazor
-@using Microsoft.EntityFrameworkCore
-
-@page "/statistics"
+@page "/admin/statistics"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "administrateur")]
 @rendermode InteractiveServer
 
+@using Microsoft.EntityFrameworkCore
+@using System.Globalization
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 
 <PageTitle>Statistiques</PageTitle>
 
+<main class="admin-page">
+    <header class="admin-header">
+        <div>
+            <p class="admin-eyebrow">Portail 3R · Administration</p>
+            <h1>Statistiques des inscriptions</h1>
+            <p class="admin-intro">Consultez les tendances des inscriptions, y compris les données anonymisées.</p>
+        </div>
 
+        <div class="admin-header__actions">
+            <div class="admin-tools">
+                <a type="button" class="admin-button admin-button--secondary" href="/admin">
+                    Retourner à la page d'administration
+                </a>
+            </div>
+        </div>
+    </header>
+
+    @if (chargement)
+    {
+        <MudProgressCircular Indeterminate="true" />
+    }
+    else
+    {
+        <MudGrid>
+            <MudItem xs="12">
+                <section class="admin-list-card" aria-label="Inscriptions confirmées par mois">
+                    <div class="admin-list-heading">
+                        <div>
+                            <h2>Inscriptions par mois</h2>
+                            <p>Inscriptions confirmées des 12 derniers mois.</p>
+                        </div>
+                        <div class="admin-total">
+                            <strong>@totalMois</strong>
+                            <span>au total</span>
+                        </div>
+                    </div>
+                    <MudChart ChartType="ChartType.Bar" ChartSeries="@seriesMois" ChartLabels="@labelsMois"
+                              Width="100%" Height="350px" Class="mb-2" />
+                </section>
+            </MudItem>
+
+            <MudItem xs="12">
+                <section class="admin-list-card" aria-label="Statut des inscriptions">
+                    <div class="admin-list-heading">
+                        <div>
+                            <h2>Statut des inscriptions</h2>
+                            <p>Répartition de toutes les inscriptions.</p>
+                        </div>
+                        <div class="admin-total">
+                            <strong>@totalStatuts</strong>
+                            <span>au total</span>
+                        </div>
+                    </div>
+                    <MudChart ChartType="ChartType.Donut" ChartSeries="@seriesStatuts" ChartLabels="@labelsStatuts"
+                              Width="300px" Height="300px" Class="mb-2" />
+                </section>
+            </MudItem>
+        </MudGrid>
+    }
+</main>
+
+@code {
+    private bool chargement = true;
+    private int totalMois;
+    private int totalStatuts;
+
+    private List<ChartSeries<double>> seriesMois = new();
+    private string[] labelsMois = [];
+
+    private List<ChartSeries<double>> seriesStatuts = new();
+    private string[] labelsStatuts = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        // 1. Inscriptions confirmées par mois (12 derniers mois)
+        var debut = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-11);
+
+        var parMois = await db.Inscriptions
+            .Where(i => i.Statut == StatutInscription.Confirmee && i.DateInscription >= debut)
+            .GroupBy(i => new { i.DateInscription.Year, i.DateInscription.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Nombre = g.Count() })
+            .ToListAsync();
+
+        var mois = Enumerable.Range(0, 12).Select(n => debut.AddMonths(n)).ToList();
+        var culture = CultureInfo.GetCultureInfo("fr-CA");
+
+        totalMois = parMois.Sum(x => x.Nombre);
+
+        labelsMois = mois.Select(m => m.ToString("MMM yy", culture)).ToArray();
+        seriesMois = [new() {
+            Name = "Inscriptions",
+            Data = mois.Select(m => (double)(parMois
+                .FirstOrDefault(x => x.Year == m.Year && x.Month == m.Month)?.Nombre ?? 0)).ToArray()
+        }];
+
+        // 2. Répartition de toutes les inscriptions selon leur statut
+        var parStatut = await db.Inscriptions
+            .GroupBy(i => i.Statut)
+            .Select(g => new { Statut = g.Key, Nombre = g.Count() })
+            .ToListAsync();
+
+        totalStatuts = parStatut.Sum(x => x.Nombre);
+
+        labelsStatuts = parStatut.Select(x => LibelleStatut(x.Statut)).ToArray();
+        seriesStatuts = [new() { Name = "Inscriptions", Data = parStatut.Select(x => (double)x.Nombre).ToArray() }];
+
+        chargement = false;
+    }
+
+    private static string LibelleStatut(string statut) => statut switch
+    {
+        StatutInscription.Confirmee => "Confirmée",
+        StatutInscription.EnAttente => "En attente",
+        StatutInscription.FileNonConfirmee => "File (non confirmée)",
+        StatutInscription.FileAttente => "File d'attente",
+        StatutInscription.Annulee => "Annulée",
+        StatutInscription.Expiree => "Expirée",
+        _ => statut
+    };
+}

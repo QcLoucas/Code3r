@@ -59,6 +59,7 @@ builder.Services.AddScoped<MailjetEmailService>();
 
 builder.Services.AddSingleton<PlacesNotifier>();
 builder.Services.AddHostedService<ExpirationReservationsService>();
+builder.Services.AddHostedService<AnonymisationService>();
 
 builder.Services.AddHttpClient<AdressesToCoordsService>(client =>
 {
