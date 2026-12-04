@@ -17,7 +17,6 @@
 @inject ActiviteRepository Activites
 @inject InscriptionService Inscriptions
 @inject LogRepository Log
-@inject MailjetEmailService Mailjet
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 @using Microsoft.AspNetCore.Components.Authorization
 
@@ -37,14 +36,6 @@
         <span aria-hidden="true">＋</span> Créer une activité
     </button>
     <div class="admin-tools">
-        <button type="button" class="admin-button admin-button--secondary" data-bs-toggle="modal"
-                data-bs-target="#emailTestModal">
-            Tester un courriel
-        </button>
-        <button type="button" class="admin-button admin-button--quiet" data-bs-toggle="modal"
-                data-bs-target="#passwordHashModal">
-            Générer un hash
-        </button>
         <button type="button" class="admin-button admin-button--quiet" data-bs-toggle="modal"
                 data-bs-target="#interestCRUDModal">
             Gérer les intérêts
@@ -217,46 +208,6 @@ else
 
 </main>
 
-<style>
-    .admin-table-wrap {
-        height: auto;
-        max-height: none;
-        overflow: visible;
-    }
-</style>
-
-<div class="modal fade" id="passwordHashModal" tabindex="-1" aria-labelledby="passwordHashModalLabel" aria-hidden="true"
-     style="z-index: 2010;">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content admin-modal">
-            <div class="modal-header">
-                <div>
-                    <p class="admin-modal__eyebrow">Outil administrateur</p>
-                    <h2 class="modal-title" id="passwordHashModalLabel">Générer un hash</h2>
-                </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-            </div>
-            <form @onsubmit="GeneratePasswordHash" @onsubmit:preventDefault="true">
-                <div class="modal-body">
-                    <label for="passwordToHash" class="form-label">Mot de passe</label>
-                    <input id="passwordToHash" type="password" class="form-control" @bind="passwordToHash" required />
-                    @if (!string.IsNullOrEmpty(passwordHash))
-                    {
-                        <label for="generatedPasswordHash" class="form-label mt-3">Hash à copier</label>
-                        <textarea id="generatedPasswordHash" class="form-control" rows="4" readonly
-                                  @bind="passwordHash"></textarea>
-                    }
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="admin-button admin-button--quiet"
-                            data-bs-dismiss="modal">Fermer</button>
-                    <button type="submit" class="admin-button admin-button--primary">Générer</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
 <div class="modal fade" id="interestCRUDModal" tabindex="-1" aria-labelledby="interestCRUDModalLabel" aria-hidden="true"
      style="z-index: 2010;">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
@@ -378,51 +329,6 @@ else
                             data-bs-dismiss="modal">Fermer</button>
                     <button type="submit" class="admin-button admin-button--primary" disabled="@isSendingAudience">
                         @(isSendingAudience ? "Création…" : "Ajouter le public")
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" id="emailTestModal" tabindex="-1" aria-labelledby="emailTestModalLabel" aria-hidden="true"
-     style="z-index: 2010;">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content admin-modal">
-            <div class="modal-header">
-                <div>
-                    <p class="admin-modal__eyebrow">Vérification du service</p>
-                    <h2 class="modal-title" id="emailTestModalLabel">Tester l’envoi de courriel</h2>
-                </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-            </div>
-            <form @onsubmit="SendTestEmail" @onsubmit:preventDefault="true">
-                <div class="modal-body">
-                    <label for="testEmail" class="form-label">Adresse courriel destinataire</label>
-                    <input id="testEmail" type="email" class="form-control" @bind="testEmail"
-                           placeholder="exemple@domaine.ca" required />
-                    @if (!string.IsNullOrEmpty(emailError))
-                    {
-                        <div class="admin-form-message admin-form-message--error">@emailError</div>
-                    }
-                    @if (!string.IsNullOrEmpty(emailSuccess))
-                    {
-                        <div class="admin-form-message admin-form-message--success">@emailSuccess</div>
-                    }
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="admin-button admin-button--quiet"
-                            data-bs-dismiss="modal">Annuler</button>
-                    <button type="submit" class="admin-button admin-button--primary" disabled="@isSendingEmail">
-                        @if (isSendingEmail)
-                        {
-                            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                            <span>Envoi en cours…</span>
-                        }
-                        else
-                        {
-                            <span>Envoyer le test</span>
-                        }
                     </button>
                 </div>
             </form>
@@ -774,10 +680,6 @@ private string? successMessage;
 private List<IBrowserFile> selectedImages = new();
 private bool isSubmitting;
 
-private string testEmail = "";
-private string? emailError;
-private string? emailSuccess;
-private bool isSendingEmail;
 private string interestName = "";
 private string? interestError;
 private string? interestSuccess;
@@ -786,8 +688,6 @@ private string audienceName = "";
 private string? audienceError;
 private string? audienceSuccess;
 private bool isSendingAudience;
-private string passwordToHash = "";
-private string? passwordHash;
 private string addressCompleteTestValue = "";
 private string? addressCompleteTestResult;
 private bool mobiliteReduite = false;
@@ -1277,39 +1177,6 @@ catch (Exception ex)
     audienceError = "Impossible de supprimer le public : " + ex.Message;
 }
 
-}
-
-private async Task SendTestEmail()
-{
-if (isSendingEmail)
-return;
-
-isSendingEmail = true;
-emailError = null;
-emailSuccess = null;
-
-try
-{
-    await Mailjet.SendTestEmailAsync(testEmail);
-    emailSuccess = "Le courriel de test a été envoyé avec succès.";
-}
-catch (Exception ex)
-{
-    emailError = ex.Message;
-}
-finally
-{
-    isSendingEmail = false;
-}
-
-}
-
-private Task GeneratePasswordHash()
-{
-passwordHash = string.IsNullOrWhiteSpace(passwordToHash)
-? null
-: new PasswordHasher<object>().HashPassword(new object(), passwordToHash);
-return Task.CompletedTask;
 }
 
 private Task HandleImageUpload(InputFileChangeEventArgs e)

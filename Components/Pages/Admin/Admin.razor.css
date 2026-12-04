@@ -379,3 +379,9 @@
     max-height: none;
     overflow: visible;
 }
+
+.admin-table-wrap {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+}

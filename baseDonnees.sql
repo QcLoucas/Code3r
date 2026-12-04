@@ -10,7 +10,6 @@
 -- Si vous avez besoin de reconstruire la base du début : 
 -- SET FOREIGN_KEY_CHECKS = 0;
 -- DROP TABLE IF EXISTS logs;
--- DROP TABLE IF EXISTS journal_audit;
 -- DROP TABLE IF EXISTS consentement;
 -- DROP TABLE IF EXISTS inscription;
 -- DROP TABLE IF EXISTS image_activite;
@@ -203,26 +202,6 @@ CREATE TABLE consentement
         CHECK (date_retrait IS NULL OR date_retrait >= date_consentement)
 ) ENGINE = InnoDB;
 
-CREATE TABLE journal_audit
-(
-    id_journal        BIGINT UNSIGNED AUTO_INCREMENT,
-    id_administrateur INT UNSIGNED NULL,
-    action            VARCHAR(50) NOT NULL,
-    type_entite       VARCHAR(50) NOT NULL,
-    id_entite         INT UNSIGNED NULL,
-    details           VARCHAR(2000) NULL,
-    date_action       DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-
-    CONSTRAINT pk_journal_audit PRIMARY KEY (id_journal),
-    CONSTRAINT fk_journal_audit_administrateur
-        FOREIGN KEY (id_administrateur)
-        REFERENCES administrateur(id_administrateur),
-    CONSTRAINT ck_journal_audit_action_non_vide
-        CHECK (CHAR_LENGTH(TRIM(action)) > 0),
-    CONSTRAINT ck_journal_audit_type_entite_non_vide
-        CHECK (CHAR_LENGTH(TRIM(type_entite)) > 0)
-) ENGINE = InnoDB;
-
 CREATE INDEX ix_activite_date_debut_statut
     ON activite(date_heure_debut, statut);
 
@@ -235,10 +214,6 @@ CREATE INDEX ix_inscription_expiration
 CREATE INDEX ix_image_activite_activite
     ON image_activite(id_activite, est_principale);
 
-CREATE INDEX ix_journal_audit_date_action
-    ON journal_audit(date_action);
-
-
 CREATE TABLE logs
 (
     id_log INT auto_increment PRIMARY KEY,
@@ -248,7 +223,6 @@ CREATE TABLE logs
     date_changment DATETIME (6),
     nature_changement ENUM('Modifier', 'Ajouter','Supprimer','Annuler','Anonymiser','Reouvrir')
 ) ENGINE = InnoDB;
-
 
 DELIMITER //
 
