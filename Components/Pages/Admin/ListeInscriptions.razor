@@ -12,6 +12,8 @@
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.JSInterop
 @using System.Globalization
+@inject LogRepository Log
+@using Microsoft.AspNetCore.Components.Authorization
 
 <PageTitle>Inscriptions</PageTitle>
 
@@ -152,8 +154,10 @@
 @code {
     private const int TaillePage = 20;
 
-    [Parameter] public int IdActivite { get; set; }
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationStateTask { get; set; } = default!;
 
+    [Parameter] public int IdActivite { get; set; }
     // Chargement des inscriptions pour l'activité
     private sealed class InscriptionLigne
     {
@@ -269,12 +273,10 @@
                 return;
             }
 
-            // La contrainte ck_inscription_date_annulation exige une date d'annulation avec ce statut.
             inscription.Statut = "annulee";
             inscription.DateAnnulation = DateTime.Now;
             await context.SaveChangesAsync();
-
-            // Une place s'est libérée : on tente de promouvoir la file d'attente.
+            await logChange("Inscription", inscription.Statut, "Annuler");
             await Inscriptions.PromouvoirFileAttenteAsync((uint)IdActivite);
 
             actionMessage = $"L'inscription de {NomCitoyen(ligne)} a été annulée.";
@@ -348,5 +350,22 @@
         pageCourante = 1;
     }
 
+    async public Task logChange(string tableChanged, string changeName, string changeNature){
+
+            var utilisateur = (await AuthenticationStateTask).User;
+            var prenomAdmin = utilisateur.FindFirst("prenom")?.Value ?? "";
+            var nomAdmin = utilisateur.FindFirst("nom")?.Value ?? "";
+            
+            var log = new Log
+            {
+                TableChange = tableChanged,
+                AdminResponsable = $"{prenomAdmin} {nomAdmin}".Trim(),
+                NomChangement = changeName,
+                DateChangement = DateTime.Now,
+                NatureChangement = changeNature
+            };  
+
+            await Log.AjouterAsync(log);
+    }
 
 }
