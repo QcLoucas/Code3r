@@ -115,6 +115,13 @@ public sealed class ActiviteRepository(
         return (activite.Nom, estReouverte);
     }
 
+    // Réutilisé par la page admin lorsqu’elle enregistre les autres champs
+    // et les relations de l’activité avec son propre DbContext.
+    public Task<string> ObtenirCoordonneesPourLieuAsync(string lieu)
+    {
+        return ObtenirCoordonneesAsync(lieu);
+    }
+
     private async Task<string> ObtenirCoordonneesAsync(string lieu)
     {
         var coordinates =
@@ -144,5 +151,7 @@ public sealed class ActiviteRepository(
         if (!StatutsPermis.Contains(activite.Statut))
             throw new InvalidOperationException("Le statut est invalide.");
     }
-
 }
+
+
+

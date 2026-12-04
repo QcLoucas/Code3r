@@ -513,12 +513,13 @@ else
             }
             else
             {
-                <div class="admin-edit-location">
-                    <strong>Lieu actuel</strong>
-                    <span>@editLieu</span>
-                </div>
-
                     <div class="admin-form-grid">
+                        <div class="admin-form-field admin-form-field--wide">
+                            <label for="editLieu" class="form-label">Emplacement</label>
+                            <input id="editLieu" type="text" class="form-control"
+                                   @bind="editLieu" @bind:event="oninput"
+                                   placeholder="Adresse ou lieu de l’activité (facultatif)" />
+                        </div>
                         <div class="admin-form-field admin-form-field--wide">
                             <label for="editNom" class="form-label">Nom de l’activité</label>
                             <input id="editNom" type="text" class="form-control" @bind="editNom" required />
@@ -1428,6 +1429,13 @@ try
 
     activite.Nom = editNom.Trim();
     activite.Description = editDescription.Trim();
+    var nouveauLieu = editLieu.Trim();
+    if (!string.Equals(activite.Lieu, nouveauLieu, StringComparison.OrdinalIgnoreCase))
+    {
+        activite.Coordonnees =
+            await Activites.ObtenirCoordonneesPourLieuAsync(nouveauLieu);
+    }
+    activite.Lieu = nouveauLieu;
     activite.DateHeureDebut = debut;
     activite.DateHeureFin = fin;
     activite.NombrePlaces = (uint)editNombrePlaces;
