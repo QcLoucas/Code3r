@@ -69,6 +69,8 @@ public sealed class MailjetEmailService(IOptions<MailjetOptions> options)
         var unsubscribeUrl =
             $"{options.PublicBaseUrl.TrimEnd('/')}/unsubscribe/{Uri.EscapeDataString(registration.InscriptionToken)}";
         var mapsUrl = $"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(registration.ActivityLocation)}";
+        const string surveyUrl = "https://forms.gle/VQUvjmesgxgf9PeD6";
+        const string surveyLabel = "La ville veut votre avis: formulaire de satisfaction";
         var calendarUrl =
             $"{options.PublicBaseUrl.TrimEnd('/')}/calendrier/{Uri.EscapeDataString(registration.InscriptionToken)}.ics";
 
@@ -80,7 +82,8 @@ public sealed class MailjetEmailService(IOptions<MailjetOptions> options)
             $"Voici les détails de l'activité:\n" +
             $"Description : {description}\nDate : {date}\nHeure : {heure}\n\n" +
             $"Pour se rendre à l'activité : {mapsUrl}\n\n" +
-            $"Si vous changez d'avis, vous pouvez vous désinscrire Sans frais en visitant le lien suivant : {unsubscribeUrl}",
+            $"Si vous changez d'avis, vous pouvez vous désinscrire Sans frais en visitant le lien suivant : {unsubscribeUrl}\n\n" +
+            $"{surveyLabel} : {surveyUrl}",
             $"<p>Bonjour,</p>" +
             $"<p>{intro}: " +
             $"<strong>{WebUtility.HtmlEncode(registration.ActivityName)}</strong>.</p>" +
@@ -91,7 +94,8 @@ public sealed class MailjetEmailService(IOptions<MailjetOptions> options)
             $"<p>Pour se rendre à l'activité : <a href=\"{WebUtility.HtmlEncode(mapsUrl)}\">{WebUtility.HtmlEncode(registration.ActivityLocation)}</a></p>" +
             $"<p><a href=\"{WebUtility.HtmlEncode(calendarUrl)}\" style=\"display:inline-block;background-color:#198754;color:#ffffff;padding:12px 20px;text-decoration:none;border-radius:4px;\">Ajouter au calendrier</a></p>" +
             $"<p>Si vous changez d'avis, vous pouvez cliquer sur le bouton ci-dessous pour vous désinscrire <strong>Sans frais</strong> :</p>" +
-            $"<p><a href=\"{WebUtility.HtmlEncode(unsubscribeUrl)}\" style=\"display:inline-block;background-color:#0d6efd;color:#ffffff;padding:12px 20px;text-decoration:none;border-radius:4px;\">Se désinscrire</a></p>");
+            $"<p><a href=\"{WebUtility.HtmlEncode(unsubscribeUrl)}\" style=\"display:inline-block;background-color:#0d6efd;color:#ffffff;padding:12px 20px;text-decoration:none;border-radius:4px;\">Se désinscrire</a></p>" +
+            $"<p><a href=\"{WebUtility.HtmlEncode(surveyUrl)}\" style=\"display:inline-block;background-color:#0d6efd;color:#ffffff;padding:12px 20px;text-decoration:none;border-radius:4px;\">{WebUtility.HtmlEncode(surveyLabel)}</a></p>");
     }
 
     // Courriel envoyé juste après le formulaire : contient le lien de confirmation.
