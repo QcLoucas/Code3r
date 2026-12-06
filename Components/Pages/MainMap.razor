@@ -3,8 +3,10 @@
 @rendermode InteractiveServer
 @using Portail3R.Data.Entities
 
-<ActivityFilter @bind-ResultatsFiltres="activitesFiltrees"
-                @bind-AucuneActivite="aucuneActivite" />
+<div class="filtre-carte">
+    <ActivityFilter @bind-ResultatsFiltres="activitesFiltrees"
+                    @bind-AucuneActivite="aucuneActivite" />
+</div>
 
 <ActivityMap Activites="activitesFiltrees" />
 

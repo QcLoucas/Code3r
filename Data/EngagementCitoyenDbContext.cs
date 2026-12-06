@@ -273,7 +273,7 @@ public partial class EngagementCitoyenDbContext : DbContext
                 .HasMaxLength(50)
                 .HasColumnName("admin_responsable");
             entity.Property(e => e.NomChangement)
-                .HasMaxLength(50)
+                .HasMaxLength(100)
                 .HasColumnName("nom_changement");
             entity.Property(e => e.DateChangement)
                 .HasColumnType("datetime(6)")

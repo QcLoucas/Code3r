@@ -1,0 +1,9 @@
+.filtre-carte {
+    padding-inline: 0.75rem;
+}
+
+@media (min-width: 48rem) {
+    .filtre-carte {
+        padding-inline: 1rem;
+    }
+}

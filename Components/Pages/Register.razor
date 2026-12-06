@@ -9,7 +9,8 @@
 @inject IDbContextFactory<EngagementCitoyenDbContext> DbFactory
 @inject MailjetEmailService MailjetEmailService
 @inject PlacesNotifier PlacesNotifier
-@implements IDisposable
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <PageTitle>Inscription @activity?.Nom</PageTitle>
 
@@ -253,6 +254,9 @@
 
     private int placesPrises;
 
+    // Module JS qui cache le bouton flottant quand le formulaire est visible
+    private IJSObjectReference? moduleBoutonFlottant;
+
     private int PlacesRestantes => activity is null
         ? 0
         : Math.Max(0, (int)activity.NombrePlaces - placesPrises);
@@ -328,9 +332,33 @@
         });
     }
 
-    public void Dispose()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // On attend que l'activité soit chargée pour que #inscription existe
+        if (moduleBoutonFlottant is not null || activity is null)
+            return;
+
+        moduleBoutonFlottant = await JS.InvokeAsync<IJSObjectReference>(
+            "import", "./Components/Pages/Register.razor.js");
+        await moduleBoutonFlottant.InvokeVoidAsync("observerFormulaire", "inscription");
+    }
+
+    public async ValueTask DisposeAsync()
     {
         PlacesNotifier.PlacesModifiees -= SurPlacesModifiees;
+
+        if (moduleBoutonFlottant is not null)
+        {
+            try
+            {
+                await moduleBoutonFlottant.InvokeVoidAsync("arreterObservation");
+                await moduleBoutonFlottant.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                
+            }
+        }
     }
 
     private async Task ChargerActivitesSimilaires()

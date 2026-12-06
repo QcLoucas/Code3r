@@ -1480,8 +1480,8 @@ try
     foreach (var image in imagesSupprimees)
         SupprimerFichierImage(image.NomFichier);
 
-        await logChange("Activite", activite.Nom, "Modifier");
         await Inscriptions.PromouvoirFileAttenteAsync(activite.IdActivite);
+        await logChange("Activite", activite.Nom, "Modifier");
 
     actionMessage = "L’activité a été modifiée avec succès.";
     editImagesActuelles = TrierImages(activite.Images);
@@ -1572,7 +1572,14 @@ async public Task logChange(string tableChanged, string changeName, string chang
             NatureChangement = changeNature
         };  
 
-        await Log.AjouterAsync(log);
+        try
+        {
+            await Log.AjouterAsync(log);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Échec du log ({changeName}) : {ex.Message}");
+        }
 }
 
 }
