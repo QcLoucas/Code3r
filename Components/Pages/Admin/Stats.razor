@@ -31,45 +31,150 @@
     }
     else
     {
-        <MudGrid>
-            <MudItem xs="12">
-                <section class="admin-list-card" aria-label="Inscriptions confirmées par mois">
-                    <div class="admin-list-heading">
-                        <div>
-                            <h2>Inscriptions par mois</h2>
-                            <p>Inscriptions confirmées des 12 derniers mois.</p>
-                        </div>
-                        <div class="admin-total">
-                            <strong>@totalMois</strong>
-                            <span>au total</span>
-                        </div>
-                    </div>
-                    <MudChart ChartType="ChartType.Bar" ChartSeries="@seriesMois" ChartLabels="@labelsMois"
-                              Width="100%" Height="350px" Class="mb-2" />
-                </section>
-            </MudItem>
+        <div class="stats-layout">
+            <aside class="stats-sidebar">
+                <fieldset>
+                    <legend>Statistiques</legend>
 
-            <MudItem xs="12">
-                <section class="admin-list-card" aria-label="Statut des inscriptions">
-                    <div class="admin-list-heading">
-                        <div>
-                            <h2>Statut des inscriptions</h2>
-                            <p>Répartition de toutes les inscriptions.</p>
-                        </div>
-                        <div class="admin-total">
-                            <strong>@totalStatuts</strong>
-                            <span>au total</span>
-                        </div>
-                    </div>
-                    <MudChart ChartType="ChartType.Donut" ChartSeries="@seriesStatuts" ChartLabels="@labelsStatuts"
-                              Width="300px" Height="300px" Class="mb-2" />
-                </section>
-            </MudItem>
-        </MudGrid>
+                    @foreach (var option in optionsStatistiques)
+                    {
+                        <label class="stats-option @(statistiqueChoisie == option.Valeur ? "stats-option--active" : "")">
+                            <span>@option.Libelle</span>
+                            <input type="radio"
+                                   name="statistique"
+                                   checked="@(statistiqueChoisie == option.Valeur)"
+                                   @onchange="() => statistiqueChoisie = option.Valeur" />
+                        </label>
+                    }
+                </fieldset>
+            </aside>
+
+            <div class="stats-content">
+                @switch (statistiqueChoisie)
+                {
+                    case Statistique.InscriptionsParMois:
+                        <section class="admin-list-card" aria-label="Inscriptions confirmées par mois">
+                            <div class="admin-list-heading">
+                                <div>
+                                    <h2>Inscriptions par mois</h2>
+                                    <p>Inscriptions confirmées des 12 derniers mois.</p>
+                                </div>
+                                <div class="admin-total">
+                                    <strong>@totalMois</strong>
+                                    <span>au total</span>
+                                </div>
+                            </div>
+                            <div class="stats-chart">
+                                <MudChart ChartType="ChartType.Bar" ChartSeries="@seriesMois" ChartLabels="@labelsMois"
+                                          Width="100%" Height="350px" Class="mb-2" />
+                            </div>
+                        </section>
+                        break;
+
+                    case Statistique.StatutsInscriptions:
+                        <section class="admin-list-card" aria-label="Statut des inscriptions">
+                            <div class="admin-list-heading">
+                                <div>
+                                    <h2>Statut des inscriptions</h2>
+                                    <p>Répartition de toutes les inscriptions.</p>
+                                </div>
+                                <div class="admin-total">
+                                    <strong>@totalStatuts</strong>
+                                    <span>au total</span>
+                                </div>
+                            </div>
+                            <div class="stats-chart stats-chart--centre">
+                                <MudChart ChartType="ChartType.Donut" ChartSeries="@seriesStatuts" ChartLabels="@labelsStatuts"
+                                          Width="300px" Height="300px" Class="mb-2" />
+                            </div>
+                        </section>
+                        break;
+
+                    case Statistique.TauxRemplissage:
+                        <section class="admin-list-card" aria-label="Taux de remplissage par activité">
+                            <div class="admin-list-heading">
+                                <div>
+                                    <h2>Taux de remplissage</h2>
+                                    <p>Inscriptions confirmées par rapport aux places offertes, pour les activités des 12 derniers mois et à venir.</p>
+                                </div>
+                                <div class="admin-total">
+                                    <strong>@moyenneRemplissage %</strong>
+                                    <span>en moyenne</span>
+                                </div>
+                            </div>
+                            @if (lignesRemplissage.Count == 0)
+                            {
+                                <p class="stats-vide">Aucune activité pour cette période.</p>
+                            }
+                            else
+                            {
+                                <ul class="stats-remplissage">
+                                    @foreach (var ligne in lignesRemplissage)
+                                    {
+                                        <li class="stats-remplissage__ligne">
+                                            <div class="stats-remplissage__entete">
+                                                <span class="stats-remplissage__nom">@ligne.Nom</span>
+                                                <span class="stats-remplissage__date">@ligne.Debut.ToString("d MMMM yyyy", cultureFr)</span>
+                                                <span class="stats-remplissage__valeur">@ligne.Inscrits / @ligne.Places places · @ligne.Pourcentage %</span>
+                                            </div>
+                                            <div class="stats-remplissage__barre" role="progressbar" aria-label="@ligne.Nom"
+                                                 aria-valuenow="@ligne.Pourcentage" aria-valuemin="0" aria-valuemax="100">
+                                                <div class="stats-remplissage__progression" style="width: @(Math.Min(ligne.Pourcentage, 100))%"></div>
+                                            </div>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        </section>
+                        break;
+
+                    case Statistique.MobiliteReduite:
+                        <section class="admin-list-card" aria-label="Activités accessibles en mobilité réduite">
+                            <div class="admin-list-heading">
+                                <div>
+                                    <h2>Accessibilité en mobilité réduite</h2>
+                                    <p>Répartition de toutes les activités.</p>
+                                </div>
+                                <div class="admin-total">
+                                    <strong>@totalActivites</strong>
+                                    <span>activités</span>
+                                </div>
+                            </div>
+                            <div class="stats-chart stats-chart--centre">
+                                <MudChart ChartType="ChartType.Donut" ChartSeries="@seriesMobilite" ChartLabels="@labelsMobilite"
+                                          Width="300px" Height="300px" Class="mb-2" />
+                            </div>
+                        </section>
+                        break;
+                }
+            </div>
+        </div>
     }
 </main>
 
 @code {
+    private enum Statistique
+    {
+        InscriptionsParMois,
+        StatutsInscriptions,
+        TauxRemplissage,
+        MobiliteReduite
+    }
+
+    private static readonly (Statistique Valeur, string Libelle)[] optionsStatistiques =
+    [
+        (Statistique.InscriptionsParMois, "Inscriptions par mois"),
+        (Statistique.StatutsInscriptions, "Statut des inscriptions"),
+        (Statistique.TauxRemplissage, "Taux de remplissage"),
+        (Statistique.MobiliteReduite, "Mobilité réduite")
+    ];
+
+    private record LigneRemplissage(string Nom, DateTime Debut, int Inscrits, int Places, int Pourcentage);
+
+    private static readonly CultureInfo cultureFr = CultureInfo.GetCultureInfo("fr-CA");
+
+    private Statistique statistiqueChoisie = Statistique.InscriptionsParMois;
+
     private bool chargement = true;
     private int totalMois;
     private int totalStatuts;
@@ -79,6 +184,13 @@
 
     private List<ChartSeries<double>> seriesStatuts = new();
     private string[] labelsStatuts = [];
+
+    private int totalActivites;
+    private int moyenneRemplissage;
+    private List<LigneRemplissage> lignesRemplissage = new();
+
+    private List<ChartSeries<double>> seriesMobilite = new();
+    private string[] labelsMobilite = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -116,7 +228,54 @@
         labelsStatuts = parStatut.Select(x => LibelleStatut(x.Statut)).ToArray();
         seriesStatuts = [new() { Name = "Inscriptions", Data = parStatut.Select(x => (double)x.Nombre).ToArray() }];
 
+        await ChargerRemplissageAsync(db, debut);
+        await ChargerMobiliteAsync(db);
+
         chargement = false;
+    }
+
+    private async Task ChargerRemplissageAsync(EngagementCitoyenDbContext db, DateTime debut)
+    {
+        var activites = await db.Activites
+            .Where(a => a.DateHeureDebut >= debut)
+            .Select(a => new
+            {
+                a.Nom,
+                a.DateHeureDebut,
+                a.NombrePlaces,
+                Inscrits = a.Inscriptions.Count(i => i.Statut == StatutInscription.Confirmee)
+            })
+            .ToListAsync();
+
+        lignesRemplissage = activites
+            .Select(a => new LigneRemplissage(
+                a.Nom,
+                a.DateHeureDebut,
+                a.Inscrits,
+                (int)a.NombrePlaces,
+                a.NombrePlaces == 0 ? 0 : (int)Math.Round(100.0 * a.Inscrits / a.NombrePlaces)))
+            .OrderByDescending(l => l.Pourcentage)
+            .ThenBy(l => l.Debut)
+            .ToList();
+
+        moyenneRemplissage = lignesRemplissage.Count == 0
+            ? 0
+            : (int)Math.Round(lignesRemplissage.Average(l => l.Pourcentage));
+    }
+
+    private async Task ChargerMobiliteAsync(EngagementCitoyenDbContext db)
+    {
+        var parMobilite = await db.Activites
+            .GroupBy(a => a.MobiliteReduite)
+            .Select(g => new { Adaptee = g.Key, Nombre = g.Count() })
+            .ToListAsync();
+
+        parMobilite = parMobilite.OrderByDescending(x => x.Adaptee).ToList();
+
+        totalActivites = parMobilite.Sum(x => x.Nombre);
+
+        labelsMobilite = parMobilite.Select(x => x.Adaptee ? "Adaptée" : "Non adaptée").ToArray();
+        seriesMobilite = [new() { Name = "Activités", Data = parMobilite.Select(x => (double)x.Nombre).ToArray() }];
     }
 
     private static string LibelleStatut(string statut) => statut switch
