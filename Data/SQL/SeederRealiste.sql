@@ -49,77 +49,77 @@ INSERT INTO activite
   (nom, description, date_heure_debut, date_heure_fin, lieu, coordonnees, nombre_places, statut, id_administrateur, MobiliteReduite)
 VALUES
 -- 1 : activité normale
-('Corvée printanière de nettoyage des berges du Saint-Laurent',
+('Nettoyage des berges',
  'Participez à un grand nettoyage collectif des berges du fleuve afin de préserver la faune et la flore locales. Les gants de travail, les pinces et les sacs biodégradables sont fournis sur place par la Ville. Apportez votre bouteille d''eau réutilisable et des chaussures fermées confortables.',
  @base + INTERVAL 3 DAY + INTERVAL 9 HOUR, @base + INTERVAL 3 DAY + INTERVAL 12 HOUR, 'Parc portuaire', '46.3425, -72.5410', 40, 'ouverte', @admin, FALSE),
 
 -- 2 : activité normale (avec image 2.jpg dédiée)
-('Atelier pratique de compostage domestique et réduction des déchets',
+('Atelier de compostage',
  'Apprenez les bases du compostage à la maison : choix du bac adapté à votre terrain, équilibre entre matières vertes et brunes, et résolution des problèmes d''odeurs. Chaque participant repartira avec un guide complet et des astuces concrètes pour réduire son bac à ordures de moitié.',
  @base + INTERVAL 7 DAY + INTERVAL 18 HOUR, @base + INTERVAL 7 DAY + INTERVAL 20 HOUR, 'Bibliothèque municipale', '46.3490, -72.5530', 25, 'ouverte', @admin, FALSE),
 
 -- 3 : activité normale
-('Tournoi amical de volleyball de plage sur gazon',
+('Tournoi de volleyball',
  'Venez profiter d''un tournoi récréatif mixte dans une ambiance décontractée et sportive, avec des équipes de six joueurs. L''inscription se fait sur une base individuelle et les équipes équilibrées sont formées directement sur place par nos animateurs avant le début des matchs.',
  @base + INTERVAL 10 DAY + INTERVAL 13 HOUR, @base + INTERVAL 10 DAY + INTERVAL 17 HOUR, 'Parc Pie-XII', '46.3585, -72.5650', 36, 'ouverte', @admin, FALSE),
 
 -- 4 : MOBILITÉ RÉDUITE
-('Consultation publique sur le réaménagement du parc de quartier',
+('Consultation sur le parc',
  'Venez échanger et donner votre avis sur le futur aménagement du parc de quartier en compagnie des urbanistes et architectes paysagistes de la Ville. Vos suggestions concernant les aires de jeux, les sentiers accessibles et le mobilier urbain guideront les plans définitifs du projet.',
  @base + INTERVAL 13 DAY + INTERVAL 19 HOUR, @base + INTERVAL 13 DAY + INTERVAL 21 HOUR, 'Hôtel de Ville', '46.3432, -72.5477', 80, 'ouverte', @admin, TRUE),
 
 -- 5 : MOBILITÉ RÉDUITE (avec image 5.jpg)
-('Café-rencontre intergénérationnel et partage d''histoires',
+('Café intergénérationnel',
  'Une discussion informelle et chaleureuse entre aînés et jeunes du quartier autour d''un bon café et de viennoiseries locales. Aucune préparation n''est requise : venez simplement écouter, raconter vos souvenirs de la ville et tisser des liens durables entre les générations.',
  @base + INTERVAL 15 DAY + INTERVAL 14 HOUR, @base + INTERVAL 15 DAY + INTERVAL 16 HOUR, 'Centre communautaire', '46.3510, -72.5590', 20, 'ouverte', @admin, TRUE),
 
 -- 6 : activité normale
-('Journée familiale de plantation d''arbres indigènes',
+('Plantation d''arbres',
  'Participez activement au verdissement de notre milieu de vie en plantant de jeunes arbres et arbustes indigènes dans le quartier. Cette activité éducative est spécialement adaptée aux enfants dès 6 ans, qui recevront un certificat de jeune protecteur de la forêt urbaine.',
  @base + INTERVAL 17 DAY + INTERVAL 10 HOUR, @base + INTERVAL 17 DAY + INTERVAL 13 HOUR, 'Parc Champlain', '46.3380, -72.5360', 60, 'ouverte', @admin, FALSE),
 
 -- 7 : activité normale
-('Atelier collaboratif d''entretien et de réparation de vélos',
+('Atelier de réparation de vélos',
  'Des mécaniciens bénévoles expérimentés vous accompagnent étape par étape pour entretenir, ajuster les freins et réparer votre vélo en toute autonomie. Apportez votre bicyclette ainsi que vos propres outils de base si vous en possédez, des pièces courantes seront disponibles sur place.',
  @base + INTERVAL 24 DAY + INTERVAL 10 HOUR, @base + INTERVAL 24 DAY + INTERVAL 15 HOUR, 'Atelier communautaire', '46.3470, -72.5520', 15, 'ouverte', @admin, FALSE),
 
 -- 8 : UNE SEULE PLACE (test de la dernière place : le premier qui remplit le formulaire l'emporte)
-('Initiation personnalisée au numérique et aux téléphones intelligents',
+('Initiation au numérique',
  'Apprenez à maîtriser les fonctions essentielles de votre téléphone intelligent, la gestion de vos courriels et l''accès sécuritaire aux services en ligne de la Ville. Cet accompagnement individuel très prisé permet de répondre précisément à vos questions techniques à votre propre rythme.',
  @base + INTERVAL 27 DAY + INTERVAL 13 HOUR, @base + INTERVAL 27 DAY + INTERVAL 15 HOUR, 'Bibliothèque municipale', '46.3490, -72.5530', 1, 'ouverte', @admin, FALSE),
 
 -- 9 : activité normale
-('Marche exploratoire sur la sécurité et l''accessibilité urbaine',
+('Marche exploratoire urbaine',
  'Prenez part à un parcours collectif à pied dans les rues avoisinantes pour repérer les obstacles physiques et les points à améliorer en matière de sécurité piétonne. Vos observations concrètes sur l''éclairage, les traverses et l''accessibilité seront compilées dans un rapport remis aux élus.',
  @base + INTERVAL 29 DAY + INTERVAL 18 HOUR, @base + INTERVAL 29 DAY + INTERVAL 20 HOUR, 'Place de l''Église', '46.3440, -72.5450', 30, 'ouverte', @admin, FALSE),
 
 -- 10 : activité normale
-('Soirée de cinéma québécois en plein air sous les étoiles',
+('Cinéma en plein air',
  'Profitez d''une projection gratuite d''un grand succès du cinéma québécois sur écran géant, idéale pour une soirée magique en famille ou entre amis. N''oubliez pas d''apporter vos couvertures chaudes, vos chaises pliantes et vos collations pour un confort optimal à la tombée de la nuit.',
  @base + INTERVAL 31 DAY + INTERVAL 20 HOUR, @base + INTERVAL 31 DAY + INTERVAL 22 HOUR, 'Parc portuaire', '46.3425, -72.5410', 150, 'ouverte', @admin, FALSE),
 
 -- 11 : activité normale
-('Cuisine collective économique et découverte des saveurs locales',
+('Cuisine collective',
  'Participez à la préparation conviviale de plusieurs recettes saines et économiques en groupe, suivie de la répartition équitable des portions à rapporter chez vous. Tous les ingrédients frais et les contenants sont inclus, permettant d''apprendre de nouvelles techniques culinaires tout en économisant.',
  @base + INTERVAL 33 DAY + INTERVAL 9 HOUR, @base + INTERVAL 33 DAY + INTERVAL 13 HOUR, 'Centre communautaire', '46.3510, -72.5590', 14, 'ouverte', @admin, FALSE),
 
 -- 12 : INSCRIPTIONS FERMÉES (commence dans 12 h, donc moins de 24 h)
-('Séance d''information sur la préparation aux situations d''urgence',
+('Préparation aux urgences',
  'Découvrez comment préparer efficacement votre trousse d''urgence 72 heures, élaborer un plan familial et adopter les bons réflexes en cas de sinistre majeur. Cette conférence pratique est animée par des préventionnistes expérimentés du service de sécurité incendie de la municipalité.',
  NOW() + INTERVAL 12 HOUR, NOW() + INTERVAL 13 HOUR + INTERVAL 30 MINUTE, 'Caserne centrale', '46.3500, -72.5480', 50, 'ouverte', @admin, FALSE),
 
 -- 13 : VRAIMENT COMPLÈTE (8 places, 8 inscriptions confirmées + 1 personne en liste d'attente, plus bas)
-('Atelier d''écriture créative et exploration du récit court',
+('Atelier d''écriture créative',
  'Explorez les techniques de narration, la création de personnages marquants et le style littéraire lors de cet atelier intensif en petit groupe. Animée par une autrice locale, cette séance propose des exercices d''écriture guidés et des retours constructifs sur vos premiers textes.',
  @base + INTERVAL 2 DAY + INTERVAL 18 HOUR, @base + INTERVAL 2 DAY + INTERVAL 20 HOUR, 'Bibliothèque municipale', '46.3490, -72.5530', 8, 'complete', @admin, FALSE),
 
 -- 14 : ANNULÉE (ne doit pas apparaître dans les listes)
-('Randonnée cycliste commentée le long du littoral',
+('Randonnée cycliste guidée',
  'En raison des prévisions météorologiques défavorables et des forts vents annoncés, cette sortie guidée à vélo autour de l''île est malheureusement annulée. Les participants inscrits seront contactés directement par courriel dès qu''une nouvelle date de reprise aura été fixée par l''équipe.',
  @base + INTERVAL 4 DAY + INTERVAL 9 HOUR, @base + INTERVAL 4 DAY + INTERVAL 12 HOUR, 'Île Saint-Quentin', '46.3555, -72.5155', 30, 'annulee', @admin, FALSE),
 
 -- 15 : PASSÉE (ne doit pas apparaître dans les listes)
-('Grande fête annuelle des voisins et barbecue communautaire',
+('Fête des voisins',
  'Retour sur notre rencontre conviviale tenue le mois dernier, qui a rassemblé des dizaines de familles autour d''un barbecue, de jeux gonflables et d''animations musicales. Merci à tous les bénévoles et citoyens qui ont contribué au succès mémorable de cette journée festive.',
  @base - INTERVAL 10 DAY + INTERVAL 15 HOUR, @base - INTERVAL 10 DAY + INTERVAL 18 HOUR, 'Parc Champlain', '46.3380, -72.5360', 50, 'terminee', @admin, FALSE);
 
